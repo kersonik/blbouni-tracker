@@ -1,43 +1,45 @@
 {% extends "base.html" %}
 
-{% block title %}Srovnávací statistiky hráčů{% endblock %}
+{% block title %}Statistiky{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-5">
 
     <!-- Hlavička stránky -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800">
         <div>
-            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase flex items-center gap-2.5">
-                <span class="text-amber-400">📊</span> Srovnávací statistiky
+            <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight uppercase">
+                Statistiky
             </h1>
-            <p class="text-slate-400 text-sm mt-1">
-                Komplexní tabulka všech aktivních hráčů s docházkou v CW/CWL a zisky v Clan Games a Raid Weekendech.
+            <p class="text-slate-400 text-xs mt-0.5">
+                Srovnání docházky v CW/CWL a bodových zisků v Clan Games a Raid Weekendech.
             </p>
         </div>
         <div class="flex items-center gap-2">
             <span class="text-xs text-slate-400">Aktivních hráčů:</span>
-            <span id="stats-visible-count" class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-sm">
+            <span id="stats-visible-count" class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-xs font-mono tabular-nums">
                 {{ total_count }}
             </span>
         </div>
     </div>
 
     <!-- Filtrační panel -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
-        <form method="get" action="/stats" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5 sm:p-4 space-y-3">
+        <form method="get" action="/stats" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             
             <!-- Živé vyhledávání podle jména nebo tagu -->
             <div class="md:col-span-4 relative">
-                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 text-sm">
-                    🔍
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
                 </span>
                 <input 
                     type="text" 
                     data-filter-table="#stats-table" 
                     data-count-target="#stats-visible-count"
-                    placeholder="Filtrovat jméno hráče v tabulce..." 
-                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-sm text-slate-100 placeholder-slate-500 transition-colors"
+                    placeholder="Hledat hráče v tabulce..." 
+                    class="w-full pl-9 pr-3 py-2 rounded-md bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-xs text-slate-100 placeholder-slate-500 transition-colors"
                 >
             </div>
 
@@ -46,7 +48,7 @@
                 <select 
                     name="clan" 
                     onchange="this.form.submit();" 
-                    class="w-full py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 cursor-pointer"
+                    class="w-full py-2 px-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 cursor-pointer"
                 >
                     <option value="">Všechny klany</option>
                     {% for c in clans %}
@@ -68,7 +70,7 @@
                     value="{{ date_from }}" 
                     title="Od data" 
                     placeholder="Od"
-                    class="flex-1 py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-amber-500"
+                    class="flex-1 py-1.5 px-2.5 rounded-md bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-amber-500"
                 >
                 <span class="text-slate-500 text-xs">–</span>
                 <input 
@@ -77,14 +79,14 @@
                     value="{{ date_to }}" 
                     title="Do data" 
                     placeholder="Do"
-                    class="flex-1 py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-amber-500"
+                    class="flex-1 py-1.5 px-2.5 rounded-md bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-amber-500"
                 >
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors shadow-md shadow-amber-500/20 whitespace-nowrap">
-                    Použít
+                <button type="submit" class="px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors whitespace-nowrap">
+                    Filtrovat
                 </button>
                 {% if date_from or date_to or current_clan %}
-                <a href="/stats" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700" title="Resetovat filtry">
-                    ✕
+                <a href="/stats" class="px-2 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700" title="Resetovat filtry">
+                    Reset
                 </a>
                 {% endif %}
             </div>
@@ -93,31 +95,31 @@
     </div>
 
     <!-- Srovnávací řaditelná tabulka -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+    <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
         <div class="overflow-x-auto">
             <table id="stats-table" class="w-full text-left text-xs sm:text-sm text-slate-300" data-sortable>
-                <thead class="bg-slate-950 text-slate-400 uppercase text-xs font-bold tracking-wider border-b border-slate-800">
+                <thead class="bg-slate-950 text-slate-400 uppercase text-xs font-semibold tracking-wider border-b border-slate-800">
                     <tr>
-                        <th class="py-3.5 px-3 w-10 text-center" data-sort="number">#</th>
-                        <th class="py-3.5 px-3" data-sort="text">Hráč</th>
-                        <th class="py-3.5 px-3" data-sort="text">Klan</th>
-                        <th class="py-3.5 px-3 text-center" data-sort="text">Pref.</th>
-                        <th class="py-3.5 px-3 text-center" data-sort="percent" title="Účast v povinných válkách: SUM(použité) / SUM(možné) * 100">
+                        <th class="py-3 px-3 w-10 text-center" data-sort="number">#</th>
+                        <th class="py-3 px-3 text-left" data-sort="text">Hráč</th>
+                        <th class="py-3 px-3 text-left" data-sort="clan">Klan</th>
+                        <th class="py-3 px-3 text-center" data-sort="text">Pref.</th>
+                        <th class="py-3 px-3 text-center" data-sort="percent" title="Účast v povinných válkách: SUM(použité) / SUM(možné) * 100">
                             CW % (pov.)
                         </th>
-                        <th class="py-3.5 px-3 text-center" data-sort="number" title="Dobrovolné útoky: když byl hráč OUT a přesto nasazen">
+                        <th class="py-3 px-3 text-right" data-sort="number" title="Dobrovolné útoky: hráč byl OUT a přesto nasazen">
                             CW Dobr.
                         </th>
-                        <th class="py-3.5 px-3 text-center" data-sort="percent" title="Procento odehraných útoků v CWL kolech">
+                        <th class="py-3 px-3 text-center" data-sort="percent" title="Procento odehraných útoků v CWL kolech">
                             CWL %
                         </th>
-                        <th class="py-3.5 px-3 text-right" data-sort="number" title="Body v Clan Games v daném období">
+                        <th class="py-3 px-3 text-right" data-sort="number" title="Body v Clan Games v daném období">
                             CG Body
                         </th>
-                        <th class="py-3.5 px-3 text-center" data-sort="percent" title="Využití útoků v Raid Weekendech">
+                        <th class="py-3 px-3 text-center" data-sort="percent" title="Využití útoků v Raid Weekendech">
                             RW Útoky
                         </th>
-                        <th class="py-3.5 px-3 text-right" data-sort="number" title="Celkový získaný Capital Gold v období">
+                        <th class="py-3 px-3 text-right" data-sort="number" title="Celkový získaný Capital Gold v období">
                             RW Capital Gold
                         </th>
                     </tr>
@@ -126,22 +128,22 @@
                     {% for p in players %}
                     <tr class="hover:bg-slate-850/80 transition-colors group">
                         <!-- Pořadí # -->
-                        <td class="py-3 px-3 text-center text-xs text-slate-500 font-mono row-index">
+                        <td class="py-2.5 px-3 text-center text-xs text-slate-500 font-mono row-index tabular-nums">
                             {{ loop.index }}
                         </td>
 
                         <!-- Hráč -->
-                        <td class="py-3 px-3 whitespace-nowrap">
-                            <a href="/players/{{ p.tag|clean_tag }}{% if date_from or date_to %}?from={{ date_from }}&to={{ date_to }}{% endif %}" class="font-bold text-white group-hover:text-amber-400 transition-colors flex items-center gap-1.5">
-                                <span>{{ p.name }}</span>
+                        <td class="py-2.5 px-3 text-left whitespace-nowrap">
+                            <a href="/players/{{ p.tag|clean_tag }}{% if date_from or date_to %}?from={{ date_from }}&to={{ date_to }}{% endif %}" class="font-bold text-white group-hover:text-amber-400 transition-colors">
+                                {{ p.name }}
                             </a>
                             <div class="text-[10px] font-mono text-slate-400">{{ p.tag }}</div>
                         </td>
 
                         <!-- Klan -->
-                        <td class="py-3 px-3 whitespace-nowrap">
+                        <td class="py-2.5 px-3 text-left whitespace-nowrap" data-val="{{ p.clan_name or '' }}">
                             {% if p.clan_name %}
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold border {{ p.clan_name|clan_badge }}">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border {{ p.clan_name|clan_badge }}">
                                     {{ p.clan_name }}
                                 </span>
                             {% else %}
@@ -150,13 +152,13 @@
                         </td>
 
                         <!-- Preference (IN / OUT) -->
-                        <td class="py-3 px-3 text-center whitespace-nowrap" data-val="{{ p.last_war_preference or 'none' }}">
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap" data-val="{{ p.last_war_preference or 'none' }}">
                             {% if p.last_war_preference == 'in' %}
-                                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-black">
+                                <span class="inline-block px-1.5 py-0.5 rounded-md bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
                                     IN
                                 </span>
                             {% elif p.last_war_preference == 'out' %}
-                                <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-black">
+                                <span class="inline-block px-1.5 py-0.5 rounded-md bg-rose-950/80 text-rose-300 border border-rose-500/30 text-[11px] font-bold">
                                     OUT
                                 </span>
                             {% else %}
@@ -165,7 +167,7 @@
                         </td>
 
                         <!-- CW % povinných útoků -->
-                        <td class="py-3 px-3 text-center whitespace-nowrap" data-val="{{ p.cw_pct if p.cw_pct is not none else -1 }}">
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ p.cw_pct if p.cw_pct is not none else -1 }}">
                             {% if p.cw_pct is not none %}
                                 <span class="font-mono font-bold {% if p.cw_pct >= 90 %}text-emerald-400{% elif p.cw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %}">
                                     {{ p.cw_pct|pct_cz }}
@@ -177,9 +179,9 @@
                         </td>
 
                         <!-- CW Dobrovolné útoky -->
-                        <td class="py-3 px-3 text-center font-mono whitespace-nowrap" data-val="{{ p.cw_vol_used }}">
+                        <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap tabular-nums" data-val="{{ p.cw_vol_used }}">
                             {% if p.cw_vol_used > 0 %}
-                                <span class="font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                                <span class="font-bold text-amber-300">
                                     {{ p.cw_vol_used }}
                                 </span>
                             {% else %}
@@ -188,7 +190,7 @@
                         </td>
 
                         <!-- CWL % -->
-                        <td class="py-3 px-3 text-center whitespace-nowrap" data-val="{{ p.cwl_pct if p.cwl_pct is not none else -1 }}">
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ p.cwl_pct if p.cwl_pct is not none else -1 }}">
                             {% if p.cwl_pct is not none %}
                                 <span class="font-mono font-bold text-amber-400">
                                     {{ p.cwl_pct|pct_cz }}
@@ -200,7 +202,7 @@
                         </td>
 
                         <!-- CG Body -->
-                        <td class="py-3 px-3 text-right font-mono whitespace-nowrap" data-val="{{ p.cg_total_points or p.cg_achievement_points or 0 }}">
+                        <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap tabular-nums" data-val="{{ p.cg_total_points or p.cg_achievement_points or 0 }}">
                             {% if p.cg_total_points > 0 %}
                                 <span class="font-bold text-amber-400">{{ p.cg_total_points|num_cz }}</span>
                             {% else %}
@@ -209,7 +211,7 @@
                         </td>
 
                         <!-- RW Útoky -->
-                        <td class="py-3 px-3 text-center whitespace-nowrap" data-val="{{ p.rw_pct if p.rw_pct is not none else -1 }}">
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ p.rw_pct if p.rw_pct is not none else -1 }}">
                             {% if p.rw_attack_limit > 0 %}
                                 <span class="font-mono font-bold {% if p.rw_pct >= 90 %}text-emerald-400{% elif p.rw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %}">
                                     {{ p.rw_attacks_used }}/{{ p.rw_attack_limit }}
@@ -221,9 +223,9 @@
                         </td>
 
                         <!-- RW Capital Gold -->
-                        <td class="py-3 px-3 text-right font-mono font-bold text-amber-400 whitespace-nowrap text-sm" data-val="{{ p.rw_capital_gold }}">
+                        <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400 whitespace-nowrap tabular-nums" data-val="{{ p.rw_capital_gold }}">
                             {% if p.rw_capital_gold > 0 %}
-                                {{ p.rw_capital_gold|num_cz }} 💰
+                                {{ p.rw_capital_gold|num_cz }}
                             {% else %}
                                 <span class="text-slate-600 font-normal">0</span>
                             {% endif %}
@@ -231,8 +233,7 @@
                     </tr>
                     {% else %}
                     <tr class="no-filter">
-                        <td colspan="10" class="py-12 text-center text-slate-500 text-sm">
-                            <span class="text-3xl block mb-2">📊</span>
+                        <td colspan="10" class="py-8 text-center text-slate-500 text-xs">
                             Nenalezen žádný hráč odpovídající zadaným kritériím.
                         </td>
                     </tr>
@@ -242,9 +243,9 @@
         </div>
     </div>
     
-    <div class="text-xs text-slate-500 flex flex-col sm:flex-row justify-between gap-2 px-1">
-        <div>* Kliknutím na záhlaví kteréhokoliv sloupce můžete tabulku vzestupně či sestupně seřadit.</div>
-        <div>* U CG bodů označených hvězdičkou (*) je zobrazen celkový Games Champion achievement.</div>
+    <div class="text-[11px] text-slate-500 flex flex-col sm:flex-row justify-between gap-1 px-0.5">
+        <div>Kliknutím na záhlaví sloupce tabulku seřadíte (hlavní klan BLBOUNI se řadí jako první).</div>
+        <div>* Hvězdičkou jsou označeny celkové body z achievementu Games Champion.</div>
     </div>
 
 </div>

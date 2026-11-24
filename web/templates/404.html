@@ -3,20 +3,20 @@
 {% block title %}Stránka nenalezena (404){% endblock %}
 
 {% block content %}
-<div class="py-16 text-center max-w-lg mx-auto">
-    <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-4xl mb-6 shadow-xl shadow-amber-500/10">
-        🛡️
+<div class="py-16 text-center max-w-md mx-auto">
+    <div class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono font-bold text-lg mb-4">
+        404
     </div>
-    <h1 class="text-3xl font-black tracking-tight text-white mb-3">404 - Stránka nenalezena</h1>
-    <p class="text-slate-400 mb-8 leading-relaxed">
-        {{ detail or 'Požadovaná stránka, hráč nebo záznam klanové události neexistuje nebo byla přesunuta.' }}
+    <h1 class="text-2xl font-bold text-white mb-2">Stránka nenalezena</h1>
+    <p class="text-slate-400 text-sm mb-6 leading-relaxed">
+        {{ detail or 'Požadovaná stránka, profil hráče nebo záznam klanové události neexistuje.' }}
     </p>
-    <div class="flex items-center justify-center gap-4">
-        <a href="/" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all shadow-lg shadow-amber-500/20">
-            🏠 Zpět na Přehled
+    <div class="flex items-center justify-center gap-3">
+        <a href="/" class="px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors">
+            Zpět na Přehled
         </a>
-        <a href="/players" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition-all">
-            👥 Seznam hráčů
+        <a href="/players" class="px-4 py-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition-colors">
+            Seznam hráčů
         </a>
     </div>
 </div>

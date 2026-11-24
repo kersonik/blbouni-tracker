@@ -21,6 +21,30 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 /**
+ * Porovnání názvů klanů tak, aby byl hlavní klan BLBOUNI vždy na 1. místě,
+ * poté BÉČKO BLBOUNI a následně ostatní dle abecedy.
+ */
+function compareClans(valA, valB) {
+    const cleanA = (valA || "").trim().toUpperCase();
+    const cleanB = (valB || "").trim().toUpperCase();
+    if (cleanA === cleanB) return 0;
+
+    // Hlavní klan BLBOUNI je vždy první
+    const isMainA = cleanA === "BLBOUNI";
+    const isMainB = cleanB === "BLBOUNI";
+    if (isMainA && !isMainB) return -1;
+    if (!isMainA && isMainB) return 1;
+
+    // BÉČKO BLBOUNI následuje po hlavním klanu
+    const isBeckA = cleanA.includes("BÉČKO") || cleanA.includes("BECKO");
+    const isBeckB = cleanB.includes("BÉČKO") || cleanB.includes("BECKO");
+    if (isBeckA && !isBeckB) return -1;
+    if (!isBeckA && isBeckB) return 1;
+
+    return cleanA.localeCompare(cleanB, "cs", { sensitivity: "base" });
+}
+
+/**
  * Inicializuje klientské řazení pro všechny tabulky s atributem [data-sortable].
  */
 function initTableSorting() {
@@ -37,8 +61,8 @@ function initTableSorting() {
             // Přidání vizuálního indikátoru řazení
             if (!header.querySelector(".sort-indicator")) {
                 const indicator = document.createElement("span");
-                indicator.className = "sort-indicator ml-1.5 text-xs text-slate-500 inline-block";
-                indicator.innerHTML = "↕";
+                indicator.className = "sort-indicator ml-1 text-xs text-slate-500 inline-block font-mono";
+                indicator.textContent = "↕";
                 header.appendChild(indicator);
             }
 
@@ -62,11 +86,11 @@ function initTableSorting() {
                     const ind = h.querySelector(".sort-indicator");
                     if (ind) {
                         if (idx === colIndex) {
-                            ind.innerHTML = isAscending ? "▲" : "▼";
-                            ind.className = "sort-indicator ml-1.5 text-xs text-amber-400 font-bold inline-block";
+                            ind.textContent = isAscending ? "▲" : "▼";
+                            ind.className = "sort-indicator ml-1 text-xs text-amber-400 font-bold inline-block font-mono";
                         } else {
-                            ind.innerHTML = "↕";
-                            ind.className = "sort-indicator ml-1.5 text-xs text-slate-600 inline-block";
+                            ind.textContent = "↕";
+                            ind.className = "sort-indicator ml-1 text-xs text-slate-600 inline-block font-mono";
                         }
                     }
                 });
@@ -82,7 +106,10 @@ function initTableSorting() {
                     const valA = cellA.getAttribute("data-val") || cellA.textContent.trim();
                     const valB = cellB.getAttribute("data-val") || cellB.textContent.trim();
 
-                    if (sortType === "number" || sortType === "percent") {
+                    if (sortType === "clan") {
+                        const res = compareClans(valA, valB);
+                        return isAscending ? res : -res;
+                    } else if (sortType === "number" || sortType === "percent") {
                         const numA = parseNumeric(valA);
                         const numB = parseNumeric(valB);
                         if (isNaN(numA) && isNaN(numB)) return 0;
@@ -183,9 +210,8 @@ function initLiveSearch() {
                     noResultRow.className = "no-results-row no-filter";
                     const colCount = table.querySelectorAll("thead th").length || 6;
                     noResultRow.innerHTML = `
-                        <td colspan="${colCount}" class="py-8 text-center text-slate-400">
-                            <span class="text-2xl block mb-2">🔍</span>
-                            Nenalezen žádný záznam odpovídající výrazu "<span class="text-amber-400 font-medium">${query}</span>".
+                        <td colspan="${colCount}" class="py-6 text-center text-slate-400 text-sm">
+                            Nenalezen žádný záznam pro hledaný výraz "<span class="text-amber-400 font-medium">${query}</span>".
                         </td>
                     `;
                     tbody.appendChild(noResultRow);
@@ -218,7 +244,7 @@ function initTabs() {
         // Deaktivovat všechny tlačítka
         tabButtons.forEach((btn) => {
             btn.classList.remove("border-amber-500", "text-amber-400", "bg-slate-800/80");
-            btn.classList.add("border-transparent", "text-slate-400", "hover:text-slate-200", "hover:border-slate-600");
+            btn.classList.add("border-transparent", "text-slate-400", "hover:text-slate-200", "hover:border-slate-700");
         });
 
         // Aktivovat vybraný panel a tlačítko
@@ -229,7 +255,7 @@ function initTabs() {
 
         const activeBtn = document.querySelector(`[data-tab-target="${targetId}"]`);
         if (activeBtn) {
-            activeBtn.classList.remove("border-transparent", "text-slate-400", "hover:border-slate-600");
+            activeBtn.classList.remove("border-transparent", "text-slate-400", "hover:border-slate-700");
             activeBtn.classList.add("border-amber-500", "text-amber-400", "bg-slate-800/80");
         }
     }

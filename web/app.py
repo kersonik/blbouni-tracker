@@ -148,7 +148,11 @@ def get_db():
 
 
 def get_all_clans(conn):
-    return conn.execute("SELECT * FROM clans ORDER BY name ASC").fetchall()
+    # Hlavní klan BLBOUNI (#208JPY02U) musí být vždy první, poté BÉČKO BLBOUNI a další
+    return conn.execute("""
+        SELECT * FROM clans 
+        ORDER BY CASE WHEN tag = '#208JPY02U' OR name = 'BLBOUNI' THEN 0 ELSE 1 END, name ASC
+    """).fetchall()
 
 
 # --- Routy aplikace ---
@@ -164,7 +168,7 @@ def page_index(request: Request):
                 (SELECT COUNT(*) FROM players WHERE current_clan_tag = c.tag AND is_active = 1) AS active_members,
                 (SELECT COUNT(*) FROM players WHERE current_clan_tag = c.tag) AS total_members
             FROM clans c
-            ORDER BY c.name ASC
+            ORDER BY CASE WHEN c.tag = '#208JPY02U' OR c.name = 'BLBOUNI' THEN 0 ELSE 1 END, c.name ASC
         """).fetchall()
 
         # Souhrnné statistiky klanové rodiny

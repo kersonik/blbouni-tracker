@@ -3,57 +3,57 @@
 {% block title %}Clan Games Sezóna {{ event.season }} ({{ event.clan_name }}){% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-5">
 
     <!-- Drobečková navigace -->
     <div class="flex items-center gap-2 text-xs text-slate-400">
         <a href="/" class="hover:text-white transition-colors">Přehled</a>
         <span>/</span>
-        <a href="/cg" class="hover:text-white transition-colors">Clan Games</a>
+        <a href="/cg" class="hover:text-white transition-colors">Klanové hry</a>
         <span>/</span>
         <span class="text-amber-400 font-semibold">{{ event.clan_name }} – Sezóna {{ event.season }}</span>
     </div>
 
     <!-- 1. HLAVIČKA A PROGRES KLANU -->
-    <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 border border-slate-800 p-6 sm:p-8 shadow-xl">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div class="rounded-lg bg-slate-900 border border-slate-800 p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div>
-                <span class="px-3 py-1 rounded-lg text-xs font-bold border mb-2 inline-block {{ event.clan_name|clan_badge }}">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold border mb-1.5 inline-block {{ event.clan_name|clan_badge }}">
                     {{ event.clan_name }}
                 </span>
-                <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
-                    Clan Games – Sezóna <span class="text-amber-400">{{ event.season }}</span>
+                <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    Klanové hry – Sezóna <span class="text-amber-400 font-mono">{{ event.season }}</span>
                 </h1>
-                <div class="text-xs text-slate-400 mt-1">
+                <div class="text-xs text-slate-400 mt-0.5 font-mono tabular-nums">
                     Zaznamenáno: {{ event.created_at|date_cz }}
                 </div>
             </div>
 
-            <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800 text-right min-w-[200px]">
-                <div class="text-xs text-slate-400">Celkem bodů klanu</div>
-                <div class="text-3xl font-black text-amber-400 font-mono">
+            <div class="bg-slate-950/70 p-3.5 rounded-md border border-slate-800 text-right min-w-[180px]">
+                <div class="text-xs text-slate-400">Body klanu</div>
+                <div class="text-2xl font-bold text-amber-400 font-mono tabular-nums">
                     {{ event.clan_total_points|num_cz }}
                 </div>
                 <div class="text-xs text-slate-400 mt-0.5">
-                    z cíle <strong class="text-white">{{ event.target_points|num_cz }}</strong> bodů
+                    z cíle <strong class="text-white tabular-nums">{{ event.target_points|num_cz }}</strong> bodů
                 </div>
             </div>
         </div>
 
-        <!-- Velký progres bar plnění klanových her -->
-        <div class="mt-8">
-            <div class="flex justify-between items-baseline mb-2">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
+        <!-- Progres bar plnění klanových her -->
+        <div class="mt-6">
+            <div class="flex justify-between items-baseline mb-1.5">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">
                     Postup klanu k odměnám (Tier VI)
                 </span>
-                <span class="text-xl font-black text-amber-400 font-mono">
+                <span class="text-lg font-bold text-amber-400 font-mono tabular-nums">
                     {{ completion_pct|round(1) }} %
                 </span>
             </div>
 
-            <div class="w-full h-4 rounded-full bg-slate-950 overflow-hidden border border-slate-800 p-0.5">
+            <div class="w-full h-3 rounded bg-slate-950 overflow-hidden border border-slate-800">
                 <div 
-                    class="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 shadow-md shadow-amber-500/20" 
+                    class="h-full rounded transition-all duration-500 bg-amber-500" 
                     style="width: {{ completion_pct if completion_pct <= 100 else 100 }}%;"
                 ></div>
             </div>
@@ -61,94 +61,99 @@
             <!-- Milníky odměn (Tiers) -->
             <div class="grid grid-cols-6 gap-1 text-[11px] text-slate-400 mt-3 pt-3 border-t border-slate-800/80 text-center font-mono">
                 <div>
-                    <span class="block font-bold text-slate-300">Tier I</span>
-                    <span class="text-[10px] text-slate-500">3 000</span>
+                    <span class="block font-medium text-slate-300">Tier I</span>
+                    <span class="text-[10px] text-slate-500 tabular-nums">3 000</span>
                 </div>
                 <div>
-                    <span class="block font-bold text-slate-300">Tier II</span>
-                    <span class="text-[10px] text-slate-500">7 500</span>
+                    <span class="block font-medium text-slate-300">Tier II</span>
+                    <span class="text-[10px] text-slate-500 tabular-nums">7 500</span>
                 </div>
                 <div>
-                    <span class="block font-bold text-slate-300">Tier III</span>
-                    <span class="text-[10px] text-slate-500">12 000</span>
+                    <span class="block font-medium text-slate-300">Tier III</span>
+                    <span class="text-[10px] text-slate-500 tabular-nums">12 000</span>
                 </div>
                 <div>
-                    <span class="block font-bold text-slate-300">Tier IV</span>
-                    <span class="text-[10px] text-slate-500">18 000</span>
+                    <span class="block font-medium text-slate-300">Tier IV</span>
+                    <span class="text-[10px] text-slate-500 tabular-nums">18 000</span>
                 </div>
                 <div>
-                    <span class="block font-bold text-slate-300">Tier V</span>
-                    <span class="text-[10px] text-slate-500">30 000</span>
+                    <span class="block font-medium text-slate-300">Tier V</span>
+                    <span class="text-[10px] text-slate-500 tabular-nums">30 000</span>
                 </div>
                 <div>
-                    <span class="block font-bold text-amber-400">Tier VI 🏆</span>
-                    <span class="text-[10px] text-slate-500">50 000</span>
+                    <span class="block font-bold text-amber-400">Tier VI</span>
+                    <span class="text-[10px] text-slate-500 tabular-nums">50 000</span>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- 2. TABULKA HRÁČŮ S BODY -->
-    <div class="space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 class="text-xl font-black text-white tracking-wide uppercase flex items-center gap-2">
-                <span class="text-amber-400">👥</span> Příspěvky jednotlivých hráčů ({{ results|length }})
+    <div class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="text-sm font-bold text-white uppercase tracking-wider text-slate-300">
+                Příspěvky jednotlivých hráčů ({{ results|length }})
             </h2>
             {% if results %}
-            <div class="w-full sm:w-64">
+            <div class="relative w-full sm:w-60">
+                <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-500">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </span>
                 <input 
                     type="text" 
                     data-filter-table="#cg-results-table" 
                     placeholder="Hledat hráče..." 
-                    class="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 placeholder-slate-500 focus:border-amber-500"
+                    class="w-full pl-8 pr-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-xs text-slate-200 placeholder-slate-500 focus:border-amber-500"
                 >
             </div>
             {% endif %}
         </div>
 
         {% if results %}
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
             <div class="overflow-x-auto">
                 <table id="cg-results-table" class="w-full text-left text-xs sm:text-sm text-slate-300" data-sortable>
-                    <thead class="bg-slate-950 text-slate-400 uppercase text-xs font-bold tracking-wider border-b border-slate-800">
+                    <thead class="bg-slate-950 text-slate-400 uppercase text-xs font-semibold tracking-wider border-b border-slate-800">
                         <tr>
-                            <th class="py-3 px-4 w-12 text-center" data-sort="number">#</th>
-                            <th class="py-3 px-4" data-sort="text">Hráč</th>
-                            <th class="py-3 px-4 text-right" data-sort="number">Získané body</th>
-                            <th class="py-3 px-4 text-center" data-sort="percent">Splnění (z 4 000)</th>
-                            <th class="py-3 px-4" data-sort="text">Zdroj</th>
-                            <th class="py-3 px-4" data-sort="text">Poznámka</th>
+                            <th class="py-2.5 px-3 w-10 text-center" data-sort="number">#</th>
+                            <th class="py-2.5 px-3 text-left" data-sort="text">Hráč</th>
+                            <th class="py-2.5 px-3 text-right" data-sort="number">Získané body</th>
+                            <th class="py-2.5 px-3 text-center" data-sort="percent">Splnění (z 4 000)</th>
+                            <th class="py-2.5 px-3 text-left" data-sort="text">Zdroj</th>
+                            <th class="py-2.5 px-3 text-left" data-sort="text">Poznámka</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800/60 font-medium">
                         {% for r in results %}
                         {% set personal_pct = (r.points / 4000 * 100) %}
                         <tr class="hover:bg-slate-850/80 transition-colors">
-                            <td class="py-3 px-4 text-center text-xs text-slate-500 font-mono row-index">{{ loop.index }}</td>
-                            <td class="py-3 px-4 whitespace-nowrap">
+                            <td class="py-2.5 px-3 text-center text-xs text-slate-500 font-mono row-index tabular-nums">{{ loop.index }}</td>
+                            <td class="py-2.5 px-3 text-left whitespace-nowrap">
                                 <a href="/players/{{ r.player_tag|clean_tag }}" class="font-bold text-white hover:text-amber-400">
                                     {{ r.player_name }}
                                 </a>
                                 <div class="text-[10px] font-mono text-slate-500">{{ r.player_tag }}</div>
                             </td>
-                            <td class="py-3 px-4 text-right font-mono font-black text-amber-400 text-base whitespace-nowrap" data-val="{{ r.points }}">
+                            <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400 whitespace-nowrap tabular-nums" data-val="{{ r.points }}">
                                 {{ r.points|num_cz }}
                             </td>
-                            <td class="py-3 px-4 text-center whitespace-nowrap" data-val="{{ personal_pct }}">
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ personal_pct }}">
                                 <div class="inline-flex items-center gap-2">
-                                    <div class="w-20 h-2 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+                                    <div class="w-16 h-1.5 rounded bg-slate-950 overflow-hidden border border-slate-800">
                                         <div 
-                                            class="h-full rounded-full {% if r.points >= 4000 %}bg-emerald-400{% else %}bg-amber-400{% endif %}" 
+                                            class="h-full rounded {% if r.points >= 4000 %}bg-emerald-400{% else %}bg-amber-400{% endif %}" 
                                             style="width: {{ personal_pct if personal_pct <= 100 else 100 }}%;"
                                         ></div>
                                     </div>
-                                    <span class="font-mono text-xs font-bold {% if r.points >= 4000 %}text-emerald-400{% else %}text-slate-300{% endif %}">
+                                    <span class="font-mono text-xs font-semibold {% if r.points >= 4000 %}text-emerald-400{% else %}text-slate-300{% endif %}">
                                         {{ personal_pct|round(0)|int }} %
                                     </span>
                                 </div>
                             </td>
-                            <td class="py-3 px-4 text-xs text-slate-400 whitespace-nowrap">{{ r.source }}</td>
-                            <td class="py-3 px-4 text-xs text-slate-400">{{ r.note or '—' }}</td>
+                            <td class="py-2.5 px-3 text-xs text-slate-400 whitespace-nowrap text-left">{{ r.source }}</td>
+                            <td class="py-2.5 px-3 text-xs text-slate-400 text-left">{{ r.note or '—' }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -156,9 +161,7 @@
             </div>
         </div>
         {% else %}
-        <!-- Graceful empty state -->
-        <div class="py-12 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <span class="text-3xl block mb-2">🎯</span>
+        <div class="py-10 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-lg p-5 text-xs">
             V této sezóně zatím nejsou zaznamenány podrobné body jednotlivých hráčů.
         </div>
         {% endif %}

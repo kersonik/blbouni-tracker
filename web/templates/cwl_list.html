@@ -3,21 +3,21 @@
 {% block title %}Clan War League (CWL){% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-5">
 
     <!-- Hlavička stránky -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800">
         <div>
-            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase flex items-center gap-2.5">
-                <span class="text-amber-400">🏆</span> Clan War League (CWL)
+            <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight uppercase">
+                Clan War League (CWL)
             </h1>
-            <p class="text-slate-400 text-sm mt-1">
-                Přehled ligových sezón, jednotlivých kol a docházky nasazených hráčů.
+            <p class="text-slate-400 text-xs mt-0.5">
+                Ligové sezóny, kola a docházka nasazených hráčů.
             </p>
         </div>
         <div class="flex items-center gap-2">
             <span class="text-xs text-slate-400">Zaznamenáno:</span>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-sm">
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-xs font-mono tabular-nums">
                 {{ seasons|length }}
             </span>
             <span class="text-xs text-slate-500">sezón</span>
@@ -25,13 +25,13 @@
     </div>
 
     <!-- Filtr klanu -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
-        <form method="get" action="/cwl" class="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="w-full sm:w-72">
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5 sm:p-4">
+        <form method="get" action="/cwl" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="w-full sm:w-64">
                 <select 
                     name="clan" 
                     onchange="this.form.submit();" 
-                    class="w-full py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 cursor-pointer"
+                    class="w-full py-2 px-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 cursor-pointer"
                 >
                     <option value="">Všechny klany</option>
                     {% for c in clans %}
@@ -52,25 +52,25 @@
 
     <!-- Seznam sezón -->
     {% if seasons %}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {% for s in seasons %}
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-amber-500/40 transition-all group">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-5 flex flex-col justify-between hover:border-slate-700 transition-colors group">
             <div>
-                <div class="flex items-center justify-between mb-3">
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold border {{ s.clan_name|clan_badge }}">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="px-2 py-0.5 rounded-md text-xs font-bold border {{ s.clan_name|clan_badge }}">
                         {{ s.clan_name }}
                     </span>
                     <span class="text-xs font-mono text-slate-500">{{ s.clan_tag }}</span>
                 </div>
-                <div class="text-2xl font-black text-amber-400 my-2">
+                <div class="text-xl font-bold text-amber-400 my-1 font-mono">
                     Sezóna {{ s.season }}
                 </div>
-                <div class="text-xs text-slate-400 my-3">
-                    Počet odehraných kol: <strong class="text-white">{{ s.battles_count or 0 }}</strong>
+                <div class="text-xs text-slate-400 my-2">
+                    Odehraných kol: <strong class="text-white tabular-nums">{{ s.battles_count or 0 }}</strong>
                 </div>
             </div>
-            <div class="pt-4 border-t border-slate-800">
-                <a href="/cwl/{{ s.id }}" class="w-full py-2 px-4 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 font-bold text-xs transition-colors flex items-center justify-center gap-2">
+            <div class="pt-3 border-t border-slate-800">
+                <a href="/cwl/{{ s.id }}" class="w-full py-1.5 px-3 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5">
                     Detail kol a sestavy →
                 </a>
             </div>
@@ -79,16 +79,13 @@
     </div>
     {% else %}
     <!-- Graceful empty state -->
-    <div class="py-16 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-xl mx-auto shadow-xl">
-        <div class="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-3xl flex items-center justify-center mx-auto mb-4">
-            🏆
-        </div>
-        <h3 class="text-lg font-bold text-white mb-2">Zatím žádné CWL sezóny v databázi</h3>
-        <p class="text-slate-400 text-xs sm:text-sm leading-relaxed mb-6">
-            Záznamy Clan War League se v databázi objeví automaticky během nebo po skončení ligového týdne (obvykle první týden v měsíci).
+    <div class="py-12 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-lg p-6 max-w-lg mx-auto">
+        <h3 class="text-sm font-semibold text-white mb-1">Zatím žádné CWL sezóny v databázi</h3>
+        <p class="text-slate-400 text-xs leading-relaxed mb-4">
+            Záznamy Clan War League se zobrazí během ligového týdne.
         </p>
-        <a href="/" class="inline-block px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors">
-            🏠 Zpět na Přehled
+        <a href="/" class="inline-block px-3.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">
+            Zpět na Přehled
         </a>
     </div>
     {% endif %}
