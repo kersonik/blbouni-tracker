@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}Detail války vs {{ war.opponent_name }} (CW){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Drobečková navigace -->
+    <div class="flex items-center gap-2 text-xs text-slate-400">
+        <a href="/" class="hover:text-white transition-colors">Přehled</a>
+        <span>/</span>
+        <a href="/cw" class="hover:text-white transition-colors">Války (CW)</a>
+        <span>/</span>
+        <span class="text-amber-400 font-semibold">{{ war.clan_name }} vs {{ war.opponent_name }}</span>
+    </div>
+
+    <!-- 1. HLAVIČKA VÁLKY -->
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 border border-slate-800 p-6 sm:p-8 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            
+            <!-- Klany -->
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="px-3 py-1 rounded-lg text-xs font-bold border {{ war.clan_name|clan_badge }}">
+                        {{ war.clan_name }}
+                    </span>
+                    <span class="text-xs font-mono text-slate-500">{{ war.clan_tag }}</span>
+                </div>
+
+                <div class="text-2xl sm:text-4xl font-black text-white tracking-tight flex items-center gap-3">
+                    <span class="text-amber-400">vs</span>
+                    <span>{{ war.opponent_name or 'Neznámý soupeř' }}</span>
+                </div>
+                <div class="text-xs font-mono text-slate-500 mt-1">Tag soupeře: {{ war.opponent_tag }}</div>
+            </div>
+
+            <!-- Stav války & Zámek -->
+            <div class="flex flex-wrap lg:flex-col items-start lg:items-end gap-3">
+                <div>
+                    {% if war.state == 'preparation' %}
+                        <span class="px-4 py-1.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold uppercase tracking-wider">
+                            Příprava (Preparation)
+                        </span>
+                    {% elif war.state == 'inWar' %}
+                        <span class="px-4 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold uppercase tracking-wider animate-pulse">
+                            Bojový den (In War)
+                        </span>
+                    {% else %}
+                        <span class="px-4 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-xs font-bold uppercase tracking-wider">
+                            Ukončeno (War Ended)
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div class="text-xs text-slate-400 flex items-center gap-2">
+                    <span>Zámek preferencí:</span>
+                    {% if war.pref_locked %}
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-semibold text-[11px]">🔒 Zamknuto</span>
+                    {% else %}
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold text-[11px]">🔓 Otevřeno (před startem)</span>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Časová osa války -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-6 border-t border-slate-800 text-xs">
+            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400 block mb-1">Začátek přípravy:</span>
+                <span class="font-mono text-slate-200 font-semibold text-sm">{{ war.preparation_start|date_cz }}</span>
+            </div>
+            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400 block mb-1">Začátek bojového dne:</span>
+                <span class="font-mono text-amber-400 font-semibold text-sm">{{ war.start_time|date_cz }}</span>
+            </div>
+            <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400 block mb-1">Konec války:</span>
+                <span class="font-mono text-slate-200 font-semibold text-sm">{{ war.end_time|date_cz }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. SOUHRNNÉ STATISTIKY VÁLKY -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg">
+            <div class="text-xs text-slate-400 font-semibold">Nasazeno hráčů</div>
+            <div class="text-2xl font-black text-white mt-1">
+                {{ deployed_count }} <span class="text-xs text-slate-500 font-normal">/ {{ war.team_size }}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">v základní sestavě</div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg">
+            <div class="text-xs text-slate-400 font-semibold">Povinné útoky</div>
+            <div class="text-2xl font-black {% if mand_pct is not none and mand_pct >= 90 %}text-emerald-400{% elif mand_pct is not none and mand_pct >= 70 %}text-amber-400{% else %}text-white{% endif %} mt-1">
+                {{ mand_used }} <span class="text-xs text-slate-500 font-normal">/ {{ mand_possible }}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1">Úspěšnost: <strong class="text-amber-400">{{ mand_pct|pct_cz }}</strong></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg">
+            <div class="text-xs text-slate-400 font-semibold">Dobrovolné útoky</div>
+            <div class="text-2xl font-black text-amber-400 mt-1">
+                {{ vol_attacks }}
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">hráči s pref. OUT</div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg">
+            <div class="text-xs text-slate-400 font-semibold">Chybějící povinné útoky</div>
+            <div class="text-2xl font-black {% if missing_mand_attacks > 0 %}text-rose-400{% else %}text-emerald-400{% endif %} mt-1">
+                {{ missing_mand_attacks }}
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">z povinných útoků</div>
+        </div>
+
+    </div>
+
+    <!-- 3. DETAIL SOUPISKY ÚČASTNÍKŮ -->
+    <div class="space-y-4">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <h3 class="text-lg font-black text-white tracking-wide uppercase flex items-center gap-2">
+                <span class="text-amber-400">🛡️</span> Sestava a kontrola docházky ({{ participants|length }} členů)
+            </h3>
+            
+            <!-- Rychlé vyhledávání v sestavě -->
+            <div class="relative w-full sm:w-64">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 text-xs">
+                    🔍
+                </span>
+                <input 
+                    type="text" 
+                    data-filter-table="#cw-roster-table" 
+                    placeholder="Hledat hráče..." 
+                    class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 placeholder-slate-500 focus:border-amber-500"
+                >
+            </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+            <div class="overflow-x-auto">
+                <table id="cw-roster-table" class="w-full text-left text-xs sm:text-sm text-slate-300" data-sortable>
+                    <thead class="bg-slate-950 text-slate-400 uppercase text-xs font-bold tracking-wider border-b border-slate-800">
+                        <tr>
+                            <th class="py-3 px-3 w-10 text-center" data-sort="number">#</th>
+                            <th class="py-3 px-3" data-sort="text">Hráč</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">Preference</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">Nasazen</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">Povinná účast</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">1. útok</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">2. útok</th>
+                            <th class="py-3 px-3 text-center font-mono" data-sort="number">Celkem útoků</th>
+                            <th class="py-3 px-3" data-sort="text">Poznámka</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60 font-medium">
+                        {% for p in participants %}
+                        <tr class="hover:bg-slate-850/80 transition-colors {% if p.deployed %}bg-slate-900/40{% else %}opacity-60 hover:opacity-100{% endif %}">
+                            <!-- Pořadí # -->
+                            <td class="py-3 px-3 text-center text-xs text-slate-500 font-mono row-index">
+                                {{ loop.index }}
+                            </td>
+
+                            <!-- Hráč -->
+                            <td class="py-3 px-3 whitespace-nowrap">
+                                <a href="/players/{{ p.player_tag|clean_tag }}" class="font-bold text-white hover:text-amber-400 transition-colors flex items-center gap-1.5">
+                                    <span>{{ p.player_name }}</span>
+                                </a>
+                                <div class="text-[10px] font-mono text-slate-400">{{ p.player_tag }}</div>
+                            </td>
+
+                            <!-- Preference (IN / OUT) -->
+                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                                {% if p.war_preference == 'in' %}
+                                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold">
+                                        ⚔️ IN
+                                    </span>
+                                {% elif p.war_preference == 'out' %}
+                                    <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold">
+                                        🛡️ OUT
+                                    </span>
+                                {% else %}
+                                    <span class="text-slate-600 text-xs">—</span>
+                                {% endif %}
+                                {% if p.pref_verified %}
+                                    <span class="text-[9px] text-emerald-500 block font-normal" title="Preference byla ověřena před startem">✓ ověřeno</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Nasazen -->
+                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                                {% if p.deployed %}
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Ano
+                                    </span>
+                                {% else %}
+                                    <span class="text-slate-500 text-xs">Ne (střídačka)</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Povinná účast -->
+                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                                {% if p.is_mandatory %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold">
+                                        ⚠️ POVINNÉ
+                                    </span>
+                                {% elif p.deployed %}
+                                    <span class="text-xs text-sky-400 font-medium">Dobrovolné</span>
+                                {% else %}
+                                    <span class="text-slate-600 text-xs">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- 1. útok -->
+                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                                {% if p.deployed %}
+                                    {% if p.attack_1_done %}
+                                        <span class="text-emerald-400 text-base" title="1. útok odehrán">✅</span>
+                                    {% else %}
+                                        <span class="text-rose-500 text-base" title="1. útok neodehrán">❌</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-slate-600">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- 2. útok -->
+                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                                {% if p.deployed %}
+                                    {% if p.attack_2_done %}
+                                        <span class="text-emerald-400 text-base" title="2. útok odehrán">✅</span>
+                                    {% else %}
+                                        <span class="text-rose-500 text-base" title="2. útok neodehrán">❌</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-slate-600">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Celkem útoků -->
+                            <td class="py-3 px-3 text-center font-mono font-bold whitespace-nowrap" data-val="{{ p.attacks_used if p.deployed else -1 }}">
+                                {% if p.deployed %}
+                                    <span class="text-sm {% if p.attacks_used == 2 %}text-emerald-400{% elif p.attacks_used == 1 %}text-amber-400{% else %}text-rose-400{% endif %}">
+                                        {{ p.attacks_used }} / 2
+                                    </span>
+                                {% else %}
+                                    <span class="text-slate-600">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Poznámka / Manual override -->
+                            <td class="py-3 px-3 text-xs text-slate-400">
+                                {% if p.manual_override %}
+                                    <span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold mr-1">Rukodělné</span>
+                                {% endif %}
+                                {{ p.note or '—' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Raid Weekend (RW){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Hlavička stránky -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase flex items-center gap-2.5">
+                <span class="text-amber-400">🏰</span> Raid Weekendy (Klanové nájezdy)
+            </h1>
+            <p class="text-slate-400 text-sm mt-1">
+                Historie nájezdů na Clan Capital, celkový získaný Capital Gold a žebříčky rabování.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Zaznamenáno:</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-sm">
+                {{ weekends|length }}
+            </span>
+            <span class="text-xs text-slate-500">víkendů</span>
+        </div>
+    </div>
+
+    <!-- Filtr klanu -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <form method="get" action="/rw" class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="w-full sm:w-72">
+                <select 
+                    name="clan" 
+                    onchange="this.form.submit();" 
+                    class="w-full py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 cursor-pointer"
+                >
+                    <option value="">Všechny klany</option>
+                    {% for c in clans %}
+                        <option 
+                            value="{{ c.tag|clean_tag }}" 
+                            {% if current_clan == c.tag %}selected{% endif %}
+                        >
+                            {{ c.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if current_clan %}
+            <a href="/rw" class="text-xs text-slate-400 hover:text-white">Resetovat filtr</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Seznam Raid Weekendů -->
+    {% if weekends %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for rw in weekends %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-amber-500/40 transition-all group">
+            <div>
+                <!-- Klan a stav -->
+                <div class="flex items-center justify-between mb-3">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold border {{ rw.clan_name|clan_badge }}">
+                        {{ rw.clan_name }}
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-xs font-semibold uppercase">
+                        {{ 'Ukončeno' if rw.state == 'ended' else rw.state }}
+                    </span>
+                </div>
+
+                <!-- Termín -->
+                <div class="text-base font-bold text-white mb-2">
+                    {{ rw.start_time|date_short }} – {{ rw.end_time|date_short }}
+                </div>
+
+                <!-- Celkový zisk -->
+                <div class="my-4 p-4 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <div class="text-xs text-slate-400 mb-0.5">Celkem uloupeno:</div>
+                    <div class="text-2xl font-black text-amber-400 font-mono">
+                        {{ rw.capital_total_loot|num_cz }} 💰
+                    </div>
+                </div>
+
+                <div class="text-xs text-slate-400 space-y-1 mb-4">
+                    <div class="flex justify-between">
+                        <span>Zúčastněných hráčů:</span>
+                        <strong class="text-white">{{ rw.participants_count or 0 }}</strong>
+                    </div>
+                    {% if rw.participants_count and rw.participants_count > 0 %}
+                    <div class="flex justify-between">
+                        <span>Průměr na hráče:</span>
+                        <strong class="text-amber-300 font-mono">{{ (rw.capital_total_loot / rw.participants_count)|round|int|num_cz }} 💰</strong>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800">
+                <a href="/rw/{{ rw.id }}" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors flex items-center justify-center gap-2 shadow-md shadow-amber-500/10">
+                    <span>🏰 Zobrazit žebříček hráčů</span>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="py-16 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-xl mx-auto shadow-xl">
+        <span class="text-4xl block mb-3">🏰</span>
+        Nebyly nalezeny žádné Raid Weekendy.
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

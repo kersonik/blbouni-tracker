@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Klasické války (CW){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Hlavička stránky -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-800">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase flex items-center gap-2.5">
+                <span class="text-amber-400">⚔️</span> Klasické války (CW)
+            </h1>
+            <p class="text-slate-400 text-sm mt-1">
+                Historie klanových válek, soupisky, kontrola preferencí IN/OUT a docházky v bojovém dni.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Celkem zaznamenáno:</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-sm">
+                {{ wars|length }}
+            </span>
+            <span class="text-xs text-slate-500">válek</span>
+        </div>
+    </div>
+
+    <!-- Filtrační panel -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <form method="get" action="/cw" class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            
+            <!-- Filtr klanu -->
+            <div class="sm:col-span-5">
+                <label class="block text-xs text-slate-400 font-semibold mb-1">Filtr klanu:</label>
+                <select 
+                    name="clan" 
+                    onchange="this.form.submit();" 
+                    class="w-full py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 cursor-pointer"
+                >
+                    <option value="">Všechny klany</option>
+                    {% for c in clans %}
+                        <option 
+                            value="{{ c.tag|clean_tag }}" 
+                            {% if current_clan == c.tag %}selected{% endif %}
+                        >
+                            {{ c.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Filtr stavu -->
+            <div class="sm:col-span-5">
+                <label class="block text-xs text-slate-400 font-semibold mb-1">Stav války:</label>
+                <select 
+                    name="state" 
+                    onchange="this.form.submit();" 
+                    class="w-full py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 cursor-pointer"
+                >
+                    <option value="">Všechny stavy</option>
+                    <option value="preparation" {% if current_state == 'preparation' %}selected{% endif %}>Příprava (Preparation)</option>
+                    <option value="inWar" {% if current_state == 'inWar' %}selected{% endif %}>Bojový den (In War)</option>
+                    <option value="warEnded" {% if current_state == 'warEnded' %}selected{% endif %}>Ukončeno (War Ended)</option>
+                </select>
+            </div>
+
+            <!-- Reset -->
+            <div class="sm:col-span-2 flex items-end">
+                {% if current_clan or current_state %}
+                <a href="/cw" class="w-full py-2.5 px-3 text-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-colors">
+                    Resetovat
+                </a>
+                {% endif %}
+            </div>
+
+        </form>
+    </div>
+
+    <!-- Seznam válek (karty) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% for war in wars %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-amber-500/40 transition-all group">
+            <div>
+                <!-- Hlavička karty: klany a stav -->
+                <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold border mb-2 {{ war.clan_name|clan_badge }}">
+                            {{ war.clan_name }}
+                        </span>
+                        <div class="text-lg font-black text-white group-hover:text-amber-400 transition-colors flex items-center gap-2">
+                            <span>vs</span>
+                            <span>{{ war.opponent_name or 'Neznámý soupeř' }}</span>
+                        </div>
+                        <div class="text-xs font-mono text-slate-500">{{ war.opponent_tag }}</div>
+                    </div>
+                    <div>
+                        {% if war.state == 'preparation' %}
+                            <span class="px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold uppercase tracking-wider">
+                                Příprava
+                            </span>
+                        {% elif war.state == 'inWar' %}
+                            <span class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold uppercase tracking-wider animate-pulse">
+                                Bojový den
+                            </span>
+                        {% else %}
+                            <span class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-xs font-bold uppercase tracking-wider">
+                                Ukončeno
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Detaily války v mřížce -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 py-3 border-y border-slate-800/80 my-4 text-xs">
+                    <div class="bg-slate-950/60 p-2.5 rounded-xl">
+                        <span class="text-slate-400 block mb-0.5">Velikost týmu:</span>
+                        <span class="font-bold text-white text-sm">{{ war.team_size }} vs {{ war.team_size }}</span>
+                    </div>
+                    <div class="bg-slate-950/60 p-2.5 rounded-xl">
+                        <span class="text-slate-400 block mb-0.5">Nasazeno hráčů:</span>
+                        <span class="font-bold text-amber-400 text-sm">{{ war.deployed_count or 0 }}</span>
+                    </div>
+                    <div class="bg-slate-950/60 p-2.5 rounded-xl col-span-2 sm:col-span-1">
+                        <span class="text-slate-400 block mb-0.5">Povinné útoky:</span>
+                        <span class="font-bold text-white text-sm">
+                            {{ war.mand_attacks_used or 0 }} / {{ war.mand_attacks_possible or 0 }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Časové údaje -->
+                <div class="text-xs text-slate-400 space-y-1 mb-4">
+                    <div class="flex justify-between">
+                        <span>Příprava od:</span>
+                        <span class="font-mono text-slate-300">{{ war.preparation_start|date_cz }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Bojový den (start):</span>
+                        <span class="font-mono text-slate-300">{{ war.start_time|date_cz }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Konec války:</span>
+                        <span class="font-mono text-slate-300">{{ war.end_time|date_cz }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tlačítko na detail -->
+            <div class="pt-3 border-t border-slate-800/80">
+                <a href="/cw/{{ war.id }}" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-amber-500/10">
+                    <span>⚔️ Zobrazit detail sestavy a útoků</span>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-span-2 py-16 text-center text-slate-500 text-sm bg-slate-900 border border-slate-800 rounded-2xl">
+            <span class="text-4xl block mb-3">⚔️</span>
+            Nebyly nalezeny žádné války odpovídající zadaným filtrům.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}
