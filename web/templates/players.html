@@ -3,74 +3,77 @@
 {% block title %}Hráči{% endblock %}
 
 {% block content %}
-<div class="space-y-5">
+<div class="space-y-6">
 
     <!-- Hlavička stránky s počítadlem -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
         <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight uppercase">
+            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-400/10 text-amber-400 border border-amber-400/20 mb-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Klanová soupiska
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 Hráči
             </h1>
-            <p class="text-slate-400 text-xs mt-0.5">
-                Evidence hráčů, válečné preference a klanové body.
-            </p>
         </div>
-        <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-400">Zobrazeno:</span>
-            <span id="visible-count" class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-xs font-mono tabular-nums">
+        <div class="flex items-center gap-2 text-xs text-zinc-400">
+            <span>Zobrazeno:</span>
+            <span id="visible-count" class="px-2.5 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-amber-400 font-bold font-mono tabular-nums shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
                 {{ total_count }}
             </span>
-            <span class="text-xs text-slate-500">hráčů</span>
+            <span class="text-zinc-500">hráčů</span>
         </div>
     </div>
 
-    <!-- Filtrační panel -->
-    <div class="bg-slate-900 border border-slate-800 rounded-lg p-3.5 sm:p-4 space-y-3">
+    <!-- Ovládací panel / Filtry -->
+    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             
             <!-- Živé vyhledávání podle jména nebo tagu -->
             <div class="md:col-span-5 relative">
-                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                 </span>
                 <input 
                     type="text" 
+                    id="player-search-input"
                     data-filter-table="#players-table" 
                     data-count-target="#visible-count"
                     placeholder="Hledat hráče podle jména nebo tagu..." 
-                    class="w-full pl-9 pr-3 py-2 rounded-md bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-xs text-slate-100 placeholder-slate-500 transition-colors"
+                    class="w-full pl-9 pr-3 py-2 rounded-md bg-zinc-950 border border-white/[0.08] focus:border-amber-400 focus:ring-1 focus:ring-amber-400 text-xs text-zinc-100 placeholder-zinc-500 transition-colors font-sans"
                 >
             </div>
 
-            <!-- Přepínač Momentální členi / Bývalí členi / Všichni -->
-            <div class="md:col-span-4 flex rounded-md bg-slate-950 p-1 border border-slate-800 text-xs font-medium">
+            <!-- Segmentovaný přepínač stavu (Momentální / Bývalí / Všichni) -->
+            <div class="md:col-span-4 flex rounded-md bg-zinc-950 p-1 border border-white/[0.08] text-xs font-medium">
                 <a 
                     href="/players?status=active{% if current_clan %}&clan={{ current_clan|clean_tag }}{% endif %}" 
-                    class="flex-1 py-1 text-center rounded transition-colors {% if current_status == 'active' %}bg-amber-500 text-slate-950 font-bold{% else %}text-slate-400 hover:text-white{% endif %}"
+                    class="flex-1 py-1 text-center rounded transition-all {% if current_status == 'active' %}bg-amber-400 text-zinc-950 font-bold shadow-sm{% else %}text-zinc-400 hover:text-white{% endif %}"
                 >
-                    Momentální členi
+                    Momentální
                 </a>
                 <a 
                     href="/players?status=archived{% if current_clan %}&clan={{ current_clan|clean_tag }}{% endif %}" 
-                    class="flex-1 py-1 text-center rounded transition-colors {% if current_status == 'archived' %}bg-amber-500 text-slate-950 font-bold{% else %}text-slate-400 hover:text-white{% endif %}"
+                    class="flex-1 py-1 text-center rounded transition-all {% if current_status == 'archived' %}bg-amber-400 text-zinc-950 font-bold shadow-sm{% else %}text-zinc-400 hover:text-white{% endif %}"
                 >
-                    Bývalí členi
+                    Bývalí
                 </a>
                 <a 
                     href="/players?status=all{% if current_clan %}&clan={{ current_clan|clean_tag }}{% endif %}" 
-                    class="flex-1 py-1 text-center rounded transition-colors {% if current_status == 'all' %}bg-amber-500 text-slate-950 font-bold{% else %}text-slate-400 hover:text-white{% endif %}"
+                    class="flex-1 py-1 text-center rounded transition-all {% if current_status == 'all' %}bg-amber-400 text-zinc-950 font-bold shadow-sm{% else %}text-zinc-400 hover:text-white{% endif %}"
                 >
                     Všichni
                 </a>
             </div>
 
-            <!-- Filtr podle klanu -->
+            <!-- Výběr klanu -->
             <div class="md:col-span-3">
                 <select 
+                    id="player-clan-filter-page"
                     onchange="location = this.value;" 
-                    class="w-full py-2 px-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:border-amber-500 focus:ring-1 focus:ring-amber-500 cursor-pointer"
+                    class="w-full py-2 px-3 rounded-md bg-zinc-950 border border-white/[0.08] text-zinc-200 text-xs focus:border-amber-400 focus:ring-1 focus:ring-amber-400 cursor-pointer font-sans"
                 >
                     <option value="/players?status={{ current_status }}">Všechny klany</option>
                     {% for c in clans %}
@@ -87,57 +90,65 @@
         </div>
     </div>
 
-    <!-- Tabulka hráčů -->
-    <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
-        <div class="overflow-x-auto">
-            <table id="players-table" class="w-full text-left text-xs sm:text-sm text-slate-300" data-sortable>
-                <thead class="bg-slate-950 text-slate-400 uppercase text-xs font-semibold tracking-wider border-b border-slate-800">
+    <!-- Tabulka hráčů s pevnou ergonomií na mobilu -->
+    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+        <div class="overflow-x-auto relative">
+            <table id="players-table" class="w-full text-left text-xs sm:text-sm text-zinc-300" data-sortable>
+                <thead class="bg-zinc-950 text-zinc-400 uppercase text-[10px] sm:text-xs font-semibold tracking-wider border-b border-white/[0.08]">
                     <tr>
                         <th class="py-3 px-3 w-10 text-center" data-sort="number">#</th>
-                        <th class="py-3 px-3 text-left" data-sort="text">Hráč</th>
+                        <!-- Fixní sloupec pro hráče na mobilu při horizontálním scrollu -->
+                        <th class="py-3 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-sort="text">Hráč</th>
                         <th class="py-3 px-3 text-left" data-sort="clan">Klan</th>
                         <th class="py-3 px-3 text-center" data-sort="text">Stav</th>
                         <th class="py-3 px-3 text-center" data-sort="text">Preference</th>
                         <th class="py-3 px-3 text-right" data-sort="number">Games Champion</th>
-                        <th class="py-3 px-3 text-center w-20">Akce</th>
+                        <th class="py-3 px-3 text-center w-24">Profil</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/60 font-medium">
+                <tbody class="divide-y divide-white/[0.04] font-medium">
                     {% for p in players %}
-                    <tr class="hover:bg-slate-850/80 transition-colors group">
+                    <tr class="hover:bg-white/[0.03] transition-colors group">
                         <!-- Číslo řádku -->
-                        <td class="py-2.5 px-3 text-center text-xs text-slate-500 font-mono row-index tabular-nums">
+                        <td class="py-2.5 px-3 text-center text-xs text-zinc-500 font-mono row-index tabular-nums">
                             {{ loop.index }}
                         </td>
 
-                        <!-- Hráč (jméno + tag) -->
-                        <td class="py-2.5 px-3 text-left">
-                            <a href="/players/{{ p.tag|clean_tag }}" class="font-bold text-white group-hover:text-amber-400 transition-colors">
-                                {{ p.name }}
-                            </a>
-                            <div class="text-[11px] font-mono text-slate-400">{{ p.tag }}</div>
+                        <!-- Hráč (jméno + tag) - na mobilu sticky left -->
+                        <td class="py-2.5 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
+                            <div class="flex items-center gap-2">
+                                <a href="/players/{{ p.tag|clean_tag }}" class="font-bold text-white group-hover:text-amber-400 transition-colors truncate max-w-[150px] sm:max-w-none">
+                                    {{ p.name }}
+                                </a>
+                                <button type="button" data-copy="{{ p.tag }}" class="text-zinc-500 hover:text-amber-400 transition-colors p-0.5 rounded" title="Kopírovat tag hráče">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="text-[11px] font-mono text-zinc-500">{{ p.tag }}</div>
                         </td>
 
                         <!-- Klan -->
                         <td class="py-2.5 px-3 text-left whitespace-nowrap" data-val="{{ p.clan_name or '' }}">
                             {% if p.clan_name %}
-                                <a href="/players?clan={{ p.current_clan_tag|clean_tag }}" class="inline-block px-2 py-0.5 rounded-md text-xs font-bold border transition-colors {{ p.clan_name|clan_badge }}">
+                                <a href="/players?clan={{ p.current_clan_tag|clean_tag }}" class="inline-block px-2 py-0.5 rounded text-xs font-bold border transition-colors {{ p.clan_name|clan_badge }}">
                                     {{ p.clan_name }}
                                 </a>
                             {% else %}
-                                <span class="text-slate-500 text-xs italic">Bez klanu</span>
+                                <span class="text-zinc-600 text-xs italic">Bez klanu</span>
                             {% endif %}
                         </td>
 
                         <!-- Stav (Momentální / Bývalý člen) -->
                         <td class="py-2.5 px-3 text-center whitespace-nowrap">
                             {% if p.is_active %}
-                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-medium">
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-xs font-medium">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Momentální
                                 </span>
                             {% else %}
-                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700 text-xs font-medium">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Bývalý člen
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-white/[0.06] text-xs font-medium">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span> Bývalý
                                 </span>
                             {% endif %}
                         </td>
@@ -145,15 +156,15 @@
                         <!-- Válečná preference (IN / OUT) -->
                         <td class="py-2.5 px-3 text-center whitespace-nowrap" data-val="{{ p.last_war_preference or 'none' }}">
                             {% if p.last_war_preference == 'in' %}
-                                <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-950/80 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
+                                <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold">
                                     IN
                                 </span>
                             {% elif p.last_war_preference == 'out' %}
-                                <span class="inline-block px-2 py-0.5 rounded-md bg-rose-950/80 text-rose-300 border border-rose-500/30 text-xs font-bold">
+                                <span class="inline-block px-2.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/30 text-xs font-bold">
                                     OUT
                                 </span>
                             {% else %}
-                                <span class="text-slate-600 text-xs">—</span>
+                                <span class="text-zinc-600 text-xs font-mono">—</span>
                             {% endif %}
                         </td>
 
@@ -164,14 +175,14 @@
 
                         <!-- Tlačítko Detail -->
                         <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                            <a href="/players/{{ p.tag|clean_tag }}" class="inline-block px-2.5 py-1 rounded-md bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-300 font-semibold text-xs border border-slate-700 transition-colors">
-                                Detail
+                            <a href="/players/{{ p.tag|clean_tag }}" class="inline-block px-3 py-1 rounded bg-white/[0.05] hover:bg-amber-400 hover:text-zinc-950 text-zinc-200 font-semibold text-xs border border-white/[0.08] transition-all">
+                                Detail →
                             </a>
                         </td>
                     </tr>
                     {% else %}
                     <tr class="no-filter">
-                        <td colspan="7" class="py-8 text-center text-slate-500 text-xs">
+                        <td colspan="7" class="py-12 text-center text-zinc-500 text-xs">
                             Nenalezen žádný hráč odpovídající zadaným kritériím.
                         </td>
                     </tr>

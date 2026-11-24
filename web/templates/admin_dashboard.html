@@ -9,112 +9,112 @@
         <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-3">
             <span>Přehled administrace</span>
         </h1>
-        <p class="text-sm text-slate-400 mt-1">
+        <p class="text-sm text-zinc-400 mt-1">
             Centrální správa kroniky: poznámky vedení, ruční úpravy účastí a importy výsledků.
         </p>
     </div>
 
     <!-- Metrické karty -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <div class="bg-slate-900 border border-slate-800 rounded-md p-4">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Poznámky k hráčům</div>
-            <div class="text-2xl font-extrabold text-white mt-1 tabular-nums">{{ counts.notes }}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">interních zápisů</div>
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Poznámky k hráčům</div>
+            <div class="text-2xl font-extrabold text-white mt-1 font-mono tabular-nums">{{ counts.notes }}</div>
+            <div class="text-[11px] text-zinc-500 mt-0.5">interních zápisů</div>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-md p-4">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">CW Úpravy</div>
-            <div class="text-2xl font-extrabold text-amber-400 mt-1 tabular-nums">{{ counts.cw_overrides }}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">ručních override</div>
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">CW Úpravy</div>
+            <div class="text-2xl font-extrabold text-amber-400 mt-1 font-mono tabular-nums">{{ counts.cw_overrides }}</div>
+            <div class="text-[11px] text-zinc-500 mt-0.5">ručních override</div>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-md p-4">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">CWL Úpravy</div>
-            <div class="text-2xl font-extrabold text-amber-400 mt-1 tabular-nums">{{ counts.cwl_overrides }}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">ručních override</div>
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">CWL Úpravy</div>
+            <div class="text-2xl font-extrabold text-amber-400 mt-1 font-mono tabular-nums">{{ counts.cwl_overrides }}</div>
+            <div class="text-[11px] text-zinc-500 mt-0.5">ručních override</div>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-md p-4">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">RW Úpravy</div>
-            <div class="text-2xl font-extrabold text-amber-400 mt-1 tabular-nums">{{ counts.rw_overrides }}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">ručních override</div>
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">RW Úpravy</div>
+            <div class="text-2xl font-extrabold text-amber-400 mt-1 font-mono tabular-nums">{{ counts.rw_overrides }}</div>
+            <div class="text-[11px] text-zinc-500 mt-0.5">ručních override</div>
         </div>
 
-        <div class="bg-slate-900 border {% if counts.cg_unmatched > 0 %}border-amber-500/40 bg-amber-500/5{% else %}border-slate-800{% endif %} rounded-md p-4">
-            <div class="text-[11px] font-semibold uppercase tracking-wider {% if counts.cg_unmatched > 0 %}text-amber-400{% else %}text-slate-400{% endif %}">Nespárované CG</div>
-            <div class="text-2xl font-extrabold {% if counts.cg_unmatched > 0 %}text-amber-400{% else %}text-white{% endif %} mt-1 tabular-nums">{{ counts.cg_unmatched }}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">čeká na přiřazení</div>
+        <div class="bg-zinc-900/80 border {% if counts.cg_unmatched > 0 %}border-amber-400/40 bg-amber-400/5{% else %}border-white/[0.08]{% endif %} rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="text-[11px] font-semibold uppercase tracking-wider {% if counts.cg_unmatched > 0 %}text-amber-400{% else %}text-zinc-400{% endif %}">Nespárované CG</div>
+            <div class="text-2xl font-extrabold {% if counts.cg_unmatched > 0 %}text-amber-400{% else %}text-white{% endif %} mt-1 font-mono tabular-nums">{{ counts.cg_unmatched }}</div>
+            <div class="text-[11px] text-zinc-500 mt-0.5">čeká na přiřazení</div>
         </div>
     </div>
 
     <!-- Rychlé rozcestníky modulů -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <a href="/admin/notes" class="group bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-amber-500/40 rounded-lg p-5 transition-colors">
+        <a href="/admin/notes" class="group bg-zinc-900/80 hover:bg-zinc-850 border border-white/[0.08] hover:border-amber-400/40 rounded-lg p-5 transition-all shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
             <div class="flex items-center justify-between mb-3">
-                <div class="w-9 h-9 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                <div class="w-9 h-9 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
                     </svg>
                 </div>
                 <span class="text-xs font-semibold text-amber-400 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                    Otevřít &rarr;
+                    Otevřít →
                 </span>
             </div>
             <h2 class="text-base font-bold text-white group-hover:text-amber-300 transition-colors">Poznámky k hráčům</h2>
-            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+            <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
                 Vkládání a mazání interních poznámek vedení k jednotlivým členům. Tyto poznámky se zobrazují na veřejném profilu hráče.
             </p>
         </a>
 
-        <a href="/admin/overrides" class="group bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-amber-500/40 rounded-lg p-5 transition-colors">
+        <a href="/admin/overrides" class="group bg-zinc-900/80 hover:bg-zinc-850 border border-white/[0.08] hover:border-amber-400/40 rounded-lg p-5 transition-all shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
             <div class="flex items-center justify-between mb-3">
-                <div class="w-9 h-9 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                <div class="w-9 h-9 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
                 </div>
                 <span class="text-xs font-semibold text-amber-400 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                    Otevřít &rarr;
+                    Otevřít →
                 </span>
             </div>
             <h2 class="text-base font-bold text-white group-hover:text-amber-300 transition-colors">Ruční opravy & Omluvenky</h2>
-            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+            <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
                 Úprava povinností, počtu útoků a omluvenek pro CW, CWL i RW. Záznamy jsou trvale chráněny proti automatickému přepsání syncem.
             </p>
         </a>
 
-        <a href="/admin/cg-import" class="group bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-amber-500/40 rounded-lg p-5 transition-colors">
+        <a href="/admin/cg-import" class="group bg-zinc-900/80 hover:bg-zinc-850 border border-white/[0.08] hover:border-amber-400/40 rounded-lg p-5 transition-all shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
             <div class="flex items-center justify-between mb-3">
-                <div class="w-9 h-9 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                <div class="w-9 h-9 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                     </svg>
                 </div>
                 <span class="text-xs font-semibold text-amber-400 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                    Otevřít &rarr;
+                    Otevřít →
                 </span>
             </div>
             <h2 class="text-base font-bold text-white group-hover:text-amber-300 transition-colors">Import Clan Games</h2>
-            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+            <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
                 Vložení textového výpisu bodů z Discordu, automatické spárování s hráči klanu a ruční přiřazení nespárovaných nicků.
             </p>
         </a>
     </div>
 
     <!-- Poslední akce v Audit Logu -->
-    <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+        <div class="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
             <div>
-                <h3 class="text-base font-bold text-white">Poslední záznamy v audit logu</h3>
-                <p class="text-xs text-slate-400 mt-0.5">Historie administrátorských zásahů zapsaná v tabulce audit_logs</p>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider">Poslední záznamy v audit logu</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Historie administrátorských zásahů zapsaná v tabulce audit_logs</p>
             </div>
-            <span class="text-xs text-slate-500 font-mono">Posledních 40 operací</span>
+            <span class="text-xs text-zinc-500 font-mono">Posledních 40 operací</span>
         </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
                         <th class="py-2.5 px-4">Datum a čas</th>
                         <th class="py-2.5 px-4">Správce</th>
                         <th class="py-2.5 px-4">Sekce</th>
@@ -123,38 +123,38 @@
                         <th class="py-2.5 px-4">Podrobnosti změny</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/60 font-normal">
+                <tbody class="divide-y divide-white/[0.04] font-normal font-sans">
                     {% for log in recent_audits %}
-                    <tr class="hover:bg-slate-850/60 transition-colors">
-                        <td class="py-2.5 px-4 text-slate-400 whitespace-nowrap font-mono text-[11px]">
+                    <tr class="hover:bg-white/[0.02] transition-colors">
+                        <td class="py-2.5 px-4 text-zinc-400 whitespace-nowrap font-mono text-[11px] tabular-nums">
                             {{ log.created_at | date_cz }}
                         </td>
                         <td class="py-2.5 px-4 text-white font-medium whitespace-nowrap">
                             {{ log.admin_user }}
                         </td>
                         <td class="py-2.5 px-4 whitespace-nowrap">
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06]">
                                 {{ log.table_name }}
                             </span>
                         </td>
-                        <td class="py-2.5 px-4 font-mono text-slate-400 text-[11px] whitespace-nowrap">
+                        <td class="py-2.5 px-4 font-mono text-zinc-400 text-[11px] whitespace-nowrap tabular-nums">
                             #{{ log.record_id }}
                         </td>
-                        <td class="py-2.5 px-4 text-slate-200">
+                        <td class="py-2.5 px-4 text-zinc-200">
                             {{ log.reason or "—" }}
                         </td>
-                        <td class="py-2.5 px-4 text-slate-400 text-[11px] font-mono break-all max-w-md">
+                        <td class="py-2.5 px-4 text-zinc-400 text-[11px] font-mono break-all max-w-md">
                             {% if log.new_value %}
                                 <span class="text-emerald-400/90">{{ log.new_value }}</span>
                             {% endif %}
                             {% if log.old_value %}
-                                <div class="text-slate-500 line-through text-[10px] mt-0.5">{{ log.old_value }}</div>
+                                <div class="text-zinc-600 line-through text-[10px] mt-0.5">{{ log.old_value }}</div>
                             {% endif %}
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="py-8 text-center text-slate-500">
+                        <td colspan="6" class="py-8 text-center text-zinc-500">
                             Zatím nebyly zaznamenány žádné administrátorské zásahy.
                         </td>
                     </tr>

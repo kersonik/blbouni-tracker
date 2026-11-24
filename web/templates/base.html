@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Klanová kronika{% endblock %} | BLBOUNI</title>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS přes oficiální CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -11,9 +17,15 @@
             darkMode: 'class',
             theme: {
                 extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+                    },
                     colors: {
-                        amber: {
-                            450: '#f7ab0a',
+                        zinc: {
+                            850: '#1c1c21',
+                            925: '#111114',
+                            950: '#09090b',
                         }
                     }
                 }
@@ -22,125 +34,154 @@
     </script>
     <style>
         ::-webkit-scrollbar {
-            width: 7px;
-            height: 7px;
+            width: 6px;
+            height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #090d16;
+            background: #09090b;
         }
         ::-webkit-scrollbar-thumb {
-            background: #1e293b;
-            border-radius: 4px;
+            background: #27272a;
+            border-radius: 3px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #334155;
+            background: #3f3f46;
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-slate-950">
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-amber-400/25 selection:text-amber-200 relative">
 
-    <!-- Horní navigační lišta -->
-    <header class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-14 sm:h-16">
-                <!-- Logo & Brand -->
-                <div class="flex items-center gap-3">
-                    <a href="/" class="flex items-center gap-2.5 group">
-                        <div class="w-8 h-8 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-500/20 transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" />
-                            </svg>
-                        </div>
-                        <div>
-                            <div class="text-base font-bold tracking-wide text-white group-hover:text-amber-400 transition-colors uppercase flex items-center gap-2">
-                                BLBOUNI <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-mono">KRONIKA</span>
+    <!-- Jemné radiální zlaté světlo nahoře -->
+    <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(245,158,11,0.06),transparent_70%)] z-0"></div>
+
+    <div class="relative z-10 flex flex-col min-h-screen">
+        <!-- Horní navigační lišta -->
+        <header class="sticky top-0 z-50 bg-zinc-950/80 backdrop-blur-md border-b border-white/[0.08]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-14 sm:h-16">
+                    <!-- Logo & Brand -->
+                    <div class="flex items-center gap-3">
+                        <a href="/" class="flex items-center gap-2.5 group">
+                            <div class="w-8 h-8 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-400/20 group-hover:border-amber-400/50 transition-all shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" />
+                                </svg>
                             </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-base font-bold tracking-wider text-white group-hover:text-amber-400 transition-colors uppercase">
+                                    BLBOUNI
+                                </span>
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-white/[0.06] font-mono tracking-tight">
+                                    KRONIKA
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Desktop Navigace -->
+                    <nav class="hidden md:flex items-center space-x-1 lg:space-x-1.5 text-xs font-medium">
+                        <a href="/" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path == '/' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Přehled
+                        </a>
+                        <a href="/players" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/players') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Hráči
+                        </a>
+                        <a href="/cw" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cw') and not request.url.path.startswith('/cwl') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Války (CW)
+                        </a>
+                        <a href="/cwl" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cwl') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Liga (CWL)
+                        </a>
+                        <a href="/cg" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cg') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Klanové hry
+                        </a>
+                        <a href="/rw" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/rw') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Raid Weekend
+                        </a>
+                        <a href="/stats" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/stats') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Statistiky
+                        </a>
+                    </nav>
+
+                    <!-- Pravá část: Indikátor synchronizace & mobilní tlačítko -->
+                    <div class="flex items-center gap-3">
+                        {% if last_sync_info %}
+                        <div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-900/90 border border-white/[0.08] text-[11px] font-mono text-zinc-400 cursor-default shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]" title="Poslední synchronizace: {{ last_sync_info.full_str }}">
+                            <span class="relative flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                            </span>
+                            <span>Sync <span class="text-zinc-200 tabular-nums font-semibold">{{ last_sync_info.time_str }}</span></span>
                         </div>
-                    </a>
+                        {% endif %}
+
+                        <!-- Mobilní menu tlačítko -->
+                        <div class="flex md:hidden">
+                            <button id="mobile-menu-btn" type="button" class="p-2 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] border border-white/[0.06] transition-colors focus:outline-none" aria-label="Otevřít navigaci">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Desktop Navigace -->
-                <nav class="hidden md:flex items-center space-x-1 lg:space-x-1.5 text-xs font-semibold">
-                    <a href="/" class="px-2.5 py-1.5 rounded-md transition-colors {% if request.url.path == '/' %}bg-amber-500/10 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                <!-- Mobilní rozbalovací navigace -->
+                <div id="mobile-menu" class="hidden md:hidden py-3 border-t border-white/[0.08] space-y-1 text-sm font-medium">
+                    <a href="/" class="block px-3 py-2 rounded-md {% if request.url.path == '/' %}bg-amber-400/10 text-amber-400 font-semibold border border-amber-400/30{% else %}text-zinc-300 hover:bg-white/[0.04]{% endif %}">
                         Přehled
                     </a>
-                    <a href="/players" class="px-2.5 py-1.5 rounded-md transition-colors {% if request.url.path.startswith('/players') %}bg-amber-500/10 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                    <a href="/players" class="block px-3 py-2 rounded-md {% if request.url.path.startswith('/players') %}bg-amber-400/10 text-amber-400 font-semibold border border-amber-400/30{% else %}text-zinc-300 hover:bg-white/[0.04]{% endif %}">
                         Hráči
                     </a>
-                    <a href="/cw" class="px-2.5 py-1.5 rounded-md transition-colors {% if request.url.path.startswith('/cw') and not request.url.path.startswith('/cwl') %}bg-amber-500/10 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                    <a href="/cw" class="block px-3 py-2 rounded-md {% if request.url.path.startswith('/cw') and not request.url.path.startswith('/cwl') %}bg-amber-400/10 text-amber-400 font-semibold border border-amber-400/30{% else %}text-zinc-300 hover:bg-white/[0.04]{% endif %}">
                         Války (CW)
                     </a>
-                    <a href="/cwl" class="px-2.5 py-1.5 rounded-md transition-colors {% if request.url.path.startswith('/cwl') %}bg-amber-500/10 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                    <a href="/cwl" class="block px-3 py-2 rounded-md {% if request.url.path.startswith('/cwl') %}bg-amber-400/10 text-amber-400 font-semibold border border-amber-400/30{% else %}text-zinc-300 hover:bg-white/[0.04]{% endif %}">
                         Liga (CWL)
                     </a>
-                    <a href="/cg" class="px-2.5 py-1.5 rounded-md transition-colors {% if request.url.path.startswith('/cg') %}bg-amber-500/10 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                    <a href="/cg" class="block px-3 py-2 rounded-md {% if request.url.path.startswith('/cg') %}bg-amber-400/10 text-amber-400 font-semibold border border-amber-400/30{% else %}text-zinc-300 hover:bg-white/[0.04]{% endif %}">
                         Klanové hry
                     </a>
-                    <a href="/rw" class="px-2.5 py-1.5 rounded-md transition-colors {% if request.url.path.startswith('/rw') %}bg-amber-500/10 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                    <a href="/rw" class="block px-3 py-2 rounded-md {% if request.url.path.startswith('/rw') %}bg-amber-400/10 text-amber-400 font-semibold border border-amber-400/30{% else %}text-zinc-300 hover:bg-white/[0.04]{% endif %}">
                         Raid Weekend
                     </a>
-                    <a href="/stats" class="px-2.5 py-1.5 rounded-md transition-colors {% if request.url.path.startswith('/stats') %}bg-amber-500/10 text-amber-400 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                    <a href="/stats" class="block px-3 py-2 rounded-md {% if request.url.path.startswith('/stats') %}bg-amber-400/10 text-amber-400 font-semibold border border-amber-400/30{% else %}text-zinc-300 hover:bg-white/[0.04]{% endif %}">
                         Statistiky
                     </a>
-                </nav>
-
-                <!-- Mobilní menu tlačítko -->
-                <div class="flex md:hidden">
-                    <button id="mobile-menu-btn" type="button" class="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none" aria-label="Otevřít menu">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                    </button>
                 </div>
             </div>
+        </header>
 
-            <!-- Mobilní rozbalovací navigace -->
-            <div id="mobile-menu" class="hidden md:hidden py-2.5 border-t border-slate-800 space-y-1 text-sm font-medium">
-                <a href="/" class="block px-3 py-1.5 rounded-md {% if request.url.path == '/' %}bg-amber-500/10 text-amber-400 font-semibold{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
-                    Přehled
-                </a>
-                <a href="/players" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/players') %}bg-amber-500/10 text-amber-400 font-semibold{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
-                    Hráči
-                </a>
-                <a href="/cw" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/cw') and not request.url.path.startswith('/cwl') %}bg-amber-500/10 text-amber-400 font-semibold{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
-                    Války (CW)
-                </a>
-                <a href="/cwl" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/cwl') %}bg-amber-500/10 text-amber-400 font-semibold{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
-                    Liga (CWL)
-                </a>
-                <a href="/cg" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/cg') %}bg-amber-500/10 text-amber-400 font-semibold{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
-                    Klanové hry
-                </a>
-                <a href="/rw" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/rw') %}bg-amber-500/10 text-amber-400 font-semibold{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
-                    Raid Weekend
-                </a>
-                <a href="/stats" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/stats') %}bg-amber-500/10 text-amber-400 font-semibold{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
-                    Statistiky
-                </a>
+        <!-- Hlavní obsah stránky -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Zápatí webu -->
+        <footer class="bg-zinc-950 border-t border-white/[0.08] text-zinc-500 text-xs py-8 mt-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-zinc-400">
+                    <span class="font-semibold text-zinc-200">Klanová kronika BLBOUNI</span>
+                    <span class="text-zinc-700">•</span>
+                    <span>Clash of Clans</span>
+                    <span class="text-zinc-700">•</span>
+                    <button type="button" data-copy="#208JPY02U" class="inline-flex items-center gap-1 font-mono hover:text-amber-400 transition-colors" title="Kopírovat tag klanu">
+                        #208JPY02U
+                    </button>
+                    <span class="text-zinc-700">/</span>
+                    <button type="button" data-copy="#2YVQ9J2Y2" class="inline-flex items-center gap-1 font-mono hover:text-amber-400 transition-colors" title="Kopírovat tag klanu">
+                        #2YVQ9J2Y2
+                    </button>
+                </div>
+                <div class="text-zinc-500 text-[11px] font-mono">
+                    Automatická synchronizace z oficiálního Supercell API
+                </div>
             </div>
-        </div>
-    </header>
+        </footer>
+    </div>
 
-    <!-- Hlavní obsah stránky -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {% block content %}{% endblock %}
-    </main>
-
-    <!-- Zápatí webu -->
-    <footer class="bg-slate-900 border-t border-slate-800 text-slate-400 text-xs py-6 mt-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <span class="font-semibold text-slate-300">Klanová kronika BLBOUNI</span>
-                <span class="text-slate-600">•</span>
-                <span>Clash of Clans evidence</span>
-            </div>
-            <div class="text-slate-500">
-                Automatická synchronizace z CoC API
-            </div>
-        </div>
-    </footer>
-
-    <!-- Klientský skript pro řazení, vyhledávání a taby -->
+    <!-- Klientský skript pro řazení, vyhledávání, schránku a taby -->
     <script src="/static/js/main.js"></script>
     {% block scripts %}{% endblock %}
 </body>

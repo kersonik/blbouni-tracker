@@ -2,7 +2,7 @@ import os
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -115,6 +115,21 @@ def format_percent(val: Optional[float], decimals: int = 1) -> str:
         return "—"
 
 
+# Oficiální odznaky klanů z CoC CDN
+CLAN_BADGES = {
+    "#208JPY02U": "https://api-assets.clashofclans.com/badges/512/dkVSMg8m9hgPQPBDjg8maSyeAfb2-E1FMPC6JASKuds.png",
+    "#2YVQ9J2Y2": "https://api-assets.clashofclans.com/badges/512/CA8ZWoWZJHELBBqCiwgITL7uJreCcSB_HZvyZkkN0Go.png",
+}
+
+
+def get_clan_badge_url(tag: Optional[str]) -> str:
+    """Vrátí URL oficiálního odznaku klanu z CoC API CDN."""
+    if not tag:
+        return CLAN_BADGES["#208JPY02U"]
+    norm = normalize_tag(tag)
+    return CLAN_BADGES.get(norm, CLAN_BADGES["#208JPY02U"])
+
+
 def clan_badge_classes(clan_name: Optional[str]) -> str:
     """Vrátí Tailwind třídy pro vizuální odlišení klanů."""
     name = (clan_name or "").upper()
@@ -135,17 +150,10 @@ templates.env.filters["date_short"] = lambda s: format_date_cz(s, with_time=Fals
 templates.env.filters["num_cz"] = format_number
 templates.env.filters["pct_cz"] = format_percent
 templates.env.filters["clan_badge"] = clan_badge_classes
+templates.env.filters["clan_badge_url"] = get_clan_badge_url
 
-
-def render(request: Request, template_name: str, context: Optional[dict] = None, status_code: int = 200):
-    """Pomocná funkce pro bezpečné vykreslení šablon kompatibilní s novou verzí Starlette."""
-    ctx = context or {}
-    return templates.TemplateResponse(
-        request=request,
-        name=template_name,
-        context=ctx,
-        status_code=status_code,
-    )
+templates.env.globals["CLAN_BADGES"] = CLAN_BADGES
+templates.env.globals["get_clan_badge"] = get_clan_badge_url
 
 
 # --- Databázový kontext ---
@@ -160,6 +168,51 @@ def get_db():
         yield conn
     finally:
         conn.close()
+
+
+def get_last_sync_info() -> Optional[dict]:
+    """Získá informaci o posledním úspěšném běhu synchronizace."""
+    try:
+        with get_db() as conn:
+            row = conn.execute("SELECT * FROM sync_logs WHERE status = 'ok' ORDER BY id DESC LIMIT 1").fetchone()
+            if not row or not row["created_at"]:
+                return None
+            raw = str(row["created_at"]).rstrip("Z")
+            dt_utc = datetime.fromisoformat(raw).replace(tzinfo=timezone.utc)
+            dt_local = dt_utc.astimezone()
+            now_local = datetime.now().astimezone()
+            diff_mins = max(0, int((now_local - dt_local).total_seconds() // 60))
+            if diff_mins < 1:
+                ago = "právě teď"
+            elif diff_mins < 60:
+                ago = f"před {diff_mins} min"
+            elif diff_mins < 1440:
+                ago = f"před {diff_mins // 60} h"
+            else:
+                ago = dt_local.strftime("%d. %m.")
+            return {
+                "time_str": dt_local.strftime("%H:%M"),
+                "full_str": dt_local.strftime("%d. %m. %Y %H:%M"),
+                "ago_str": ago,
+                "scope": row["scope"],
+                "message": row["message"],
+                "clan_tag": row["clan_tag"],
+            }
+    except Exception:
+        return None
+
+
+def render(request: Request, template_name: str, context: Optional[dict] = None, status_code: int = 200):
+    """Pomocná funkce pro bezpečné vykreslení šablon kompatibilní s novou verzí Starlette."""
+    ctx = context or {}
+    if "last_sync_info" not in ctx:
+        ctx["last_sync_info"] = get_last_sync_info()
+    return templates.TemplateResponse(
+        request=request,
+        name=template_name,
+        context=ctx,
+        status_code=status_code,
+    )
 
 
 def get_all_clans(conn):
@@ -293,7 +346,7 @@ def parse_cg_discord_text(text: str) -> dict:
         m = player_pattern.match(line)
         if m:
             pts = int(m.group(1))
-            # Zachovat mezery i speciální znaky jako BLB✨Abtík_. nebo Dozert cz
+            # Zachovat mezery i speciální znaky jako BLB_Abtík_. nebo Dozert cz
             pname = m.group(2).strip().strip("`*")
             if pname:
                 result["players"].append((pname, pts))
@@ -389,15 +442,20 @@ def match_player_in_db(conn, tag: Optional[str], name: str, clan_tag: Optional[s
 def page_index(request: Request):
     """1. Hlavní stránka (Přehled)"""
     with get_db() as conn:
-        # Přehled klanů s počtem aktivních a celkových členů
-        clans = conn.execute("""
+        # Přehled klanů s počtem aktivních a celkových členů a nejnovějšími KPI
+        clans_raw = conn.execute("""
             SELECT 
                 c.*,
                 (SELECT COUNT(*) FROM players WHERE current_clan_tag = c.tag AND is_active = 1) AS active_members,
-                (SELECT COUNT(*) FROM players WHERE current_clan_tag = c.tag) AS total_members
+                (SELECT COUNT(*) FROM players WHERE current_clan_tag = c.tag) AS total_members,
+                (SELECT capital_total_loot FROM rw_events WHERE clan_tag = c.tag ORDER BY start_time DESC LIMIT 1) AS latest_rw_loot,
+                (SELECT state FROM cw_events WHERE clan_tag = c.tag ORDER BY created_at DESC LIMIT 1) AS latest_cw_state,
+                (SELECT opponent_name FROM cw_events WHERE clan_tag = c.tag ORDER BY created_at DESC LIMIT 1) AS latest_cw_opponent,
+                (SELECT clan_total_points FROM cg_events WHERE clan_tag = c.tag ORDER BY season DESC LIMIT 1) AS latest_cg_points
             FROM clans c
             ORDER BY CASE WHEN c.tag = '#208JPY02U' OR c.name = 'BLBOUNI' THEN 0 ELSE 1 END, c.name ASC
         """).fetchall()
+        clans = [dict(c, badge_url=get_clan_badge_url(c["tag"])) for c in clans_raw]
 
         # Souhrnné statistiky klanové rodiny
         global_stats = conn.execute("""
@@ -485,6 +543,7 @@ def page_index(request: Request):
 
 
 @app.get("/players")
+@app.head("/players")
 def page_players(request: Request, status: str = "active", clan: Optional[str] = None):
     """2. Seznam hráčů s přepínačem Aktivní / Archivovaní / Všichni a filtrem klanu."""
     normalized_clan = normalize_tag(clan) if clan else None
@@ -746,6 +805,7 @@ def page_player_detail(
 
 
 @app.get("/cw")
+@app.head("/cw")
 def page_cw_list(request: Request, clan: Optional[str] = None, state: Optional[str] = None):
     """4. Seznam válek (CW) s filtrem klanu a stavu války."""
     normalized_clan = normalize_tag(clan) if clan else None
@@ -842,6 +902,7 @@ def page_cw_detail(request: Request, war_id: int):
 
 
 @app.get("/cwl")
+@app.head("/cwl")
 def page_cwl_list(request: Request, clan: Optional[str] = None):
     """5. Seznam CWL sezón."""
     normalized_clan = normalize_tag(clan) if clan else None
@@ -917,6 +978,7 @@ def page_cwl_detail(request: Request, cwl_id: int):
 
 
 @app.get("/cg")
+@app.head("/cg")
 def page_cg_list(request: Request, clan: Optional[str] = None):
     """6. Seznam Clan Games sezón."""
     normalized_clan = normalize_tag(clan) if clan else None
@@ -985,6 +1047,7 @@ def page_cg_detail(request: Request, cg_id: int):
 
 
 @app.get("/rw")
+@app.head("/rw")
 def page_rw_list(request: Request, clan: Optional[str] = None):
     """7. Seznam Raid Weekendů."""
     normalized_clan = normalize_tag(clan) if clan else None
@@ -1060,6 +1123,7 @@ def page_rw_detail(request: Request, rw_id: int):
 
 
 @app.get("/stats")
+@app.head("/stats")
 def page_stats(
     request: Request,
     clan: Optional[str] = None,
@@ -1237,6 +1301,7 @@ def page_stats(
 # --- Administrace (skrytý /admin portál pro vedení) ---
 
 @app.get("/admin/login")
+@app.head("/admin/login")
 def admin_login_page(request: Request, next: Optional[str] = "/admin", error: Optional[str] = None):
     if is_admin_authenticated(request):
         return RedirectResponse(url=next or "/admin", status_code=303)
