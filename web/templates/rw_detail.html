@@ -44,7 +44,11 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-slate-800 text-xs">
             <div class="bg-slate-950/60 p-2.5 rounded-md border border-slate-800/80">
                 <span class="text-slate-400 block mb-0.5">Zúčastněných hráčů:</span>
-                <span class="font-bold text-white text-base tabular-nums">{{ results|length }}</span>
+                {% if results|length == 0 and weekend.capital_total_loot > 0 %}
+                    <span class="font-medium text-slate-400 text-xs">— (bez rozpisu z API)</span>
+                {% else %}
+                    <span class="font-bold text-white text-base tabular-nums">{{ results|length }}</span>
+                {% endif %}
             </div>
             <div class="bg-slate-950/60 p-2.5 rounded-md border border-slate-800/80">
                 <span class="text-slate-400 block mb-0.5">Odehráno útoků:</span>
@@ -139,8 +143,13 @@
             </div>
         </div>
         {% else %}
-        <div class="py-10 text-center text-slate-500 bg-slate-900 border border-slate-800 rounded-lg p-5 text-xs">
-            V tomto Raid Weekendu zatím nejsou zaznamenány žádné výsledky hráčů.
+        <div class="py-10 px-6 text-center bg-slate-900 border border-slate-800 rounded-lg max-w-xl mx-auto space-y-2">
+            <div class="text-sm font-semibold text-slate-300">
+                Pro tento starší víkend není v CoC API k dispozici historický rozpis po jednotlivých hráčích.
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+                Supercell API poskytuje jmennou soupisku účastníků pouze pro aktuální/poslední odehraný víkend. Podrobný rozpis po hráčích se ukládá automaticky od spuštění klanové synchronizace.
+            </p>
         </div>
         {% endif %}
     </div>

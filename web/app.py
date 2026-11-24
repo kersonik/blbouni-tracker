@@ -1,4 +1,5 @@
 import os
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
@@ -6,14 +7,28 @@ from typing import Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 
 # Načtení proměnných prostředí
 load_dotenv("/var/www/blbouni/.env")
 DB_PATH = os.getenv("DB_PATH", "/var/www/blbouni/data/coc.db")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "blbouni_admin_2026")
+SECRET_KEY = os.getenv("SECRET_KEY", "blbouni_secret_key_8f7b2c9e1a4d")
 
 app = FastAPI(title="Klanová kronika Clash of Clans", docs_url=None, redoc_url=None)
+
+# Správa session pro zabezpečenou administraci
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    session_cookie="blbouni_admin_session",
+    max_age=86400 * 7,
+    same_site="lax",
+    https_only=False,
+)
 
 # Zajištění existence složky web/static
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
@@ -155,9 +170,222 @@ def get_all_clans(conn):
     """).fetchall()
 
 
+# --- Administrační pomocné funkce ---
+
+def is_admin_authenticated(request: Request) -> bool:
+    """Zkontroluje, zda má aktuální session platné přihlášení administrátora."""
+    return bool(request.session.get("is_admin"))
+
+
+def require_admin(request: Request) -> Optional[RedirectResponse]:
+    """Pokud uživatel není přihlášen jako admin, přesměruje ho na /admin/login."""
+    if not is_admin_authenticated(request):
+        next_path = request.url.path
+        if request.url.query:
+            next_path += f"?{request.url.query}"
+        return RedirectResponse(url=f"/admin/login?next={next_path}", status_code=303)
+    return None
+
+
+def log_audit(
+    conn,
+    admin_user: str,
+    table_name: str,
+    record_id: str,
+    old_value: Optional[str] = None,
+    new_value: Optional[str] = None,
+    reason: Optional[str] = None,
+):
+    """Zaznamená provedenou administrátorskou operaci do tabulky audit_logs."""
+    ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    conn.execute(
+        """
+        INSERT INTO audit_logs (admin_user, table_name, record_id, old_value, new_value, reason, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            admin_user or "Vedení",
+            table_name,
+            str(record_id),
+            str(old_value) if old_value is not None else None,
+            str(new_value) if new_value is not None else None,
+            reason or "",
+            ts,
+        ),
+    )
+
+
+def parse_cg_discord_text(text: str) -> dict:
+    """
+    Vyparsuje výsledky Clan Games z Discord exportu (primárně formát bota ClashPerk).
+    Vrací slovník s klíči:
+      - clan_tag: Optional[str] (detekovaný z textu (#TAG))
+      - season: Optional[str] (detekovaná ze záhlaví YYYY-MM)
+      - clan_total_points: Optional[int] (z patičky nebo součet)
+      - target_points: Optional[int] (z patičky)
+      - players: list[tuple[str, int]] (seznam dvojic jméno_hráče, body)
+    """
+    result = {
+        "clan_tag": None,
+        "season": None,
+        "clan_total_points": None,
+        "target_points": None,
+        "players": [],
+    }
+
+    raw_text = text.strip()
+    if not raw_text:
+        return result
+
+    # 1. Volitelná hlavička: tag klanu v závorce (#TAG)
+    tag_match = re.search(r"\((#[0289PYLQGRJCUV]+)\)", raw_text, re.IGNORECASE)
+    if tag_match:
+        result["clan_tag"] = tag_match.group(1).upper()
+
+    # 2. Volitelná hlavička: sezóna v nadpisu Clan Games Scoreboard (YYYY-MM) nebo (YYYY-MM)
+    season_match = re.search(r"Clan Games Scoreboard[^\n]*\((\d{4}-\d{2})\)", raw_text, re.IGNORECASE)
+    if not season_match:
+        season_match = re.search(r"\((\d{4}-\d{2})\)", raw_text)
+    if not season_match:
+        season_match = re.search(r"\b(\d{4}-\d{2})\b", raw_text)
+    if season_match:
+        result["season"] = season_match.group(1)
+
+    # 3. Patička s celkovým skóre a cílem: (\d+)\s*-+\s*(\d+) (např. 32300 -------------- 50000 (Tier 6))
+    for line in raw_text.splitlines():
+        clean_line = line.strip()
+        lower_line = clean_line.lower()
+        if "scoreboard" in lower_line or "clan" in lower_line or "# points" in lower_line:
+            continue
+        fm = re.search(r"(\d+)\s*-{2,}\s*(\d+)", clean_line)
+        if not fm:
+            fm = re.search(r"^\s*(\d+)\s*-+\s*(\d+)", clean_line)
+            if fm and len(fm.group(1)) == 4 and len(fm.group(2)) == 2:
+                # Jedná se o datum YYYY-MM, nikoliv o patičku
+                fm = None
+        if fm:
+            result["clan_total_points"] = int(fm.group(1))
+            result["target_points"] = int(fm.group(2))
+            break
+
+    # 4. Řádky hráčů (hlavičku # POINTS NAME ignorovat):
+    # Regex pro každý datový řádek: ^\s*\d+\s+(\d+)\s+(.+?)\s*$
+    player_pattern = re.compile(r"^\s*\d+\s+(\d+)\s+(.+?)\s*$")
+    header_pattern = re.compile(r"^\s*#\s*POINTS\s*NAME\s*$", re.IGNORECASE)
+
+    for raw_line in raw_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        # Ignorovat hlavičku '# POINTS NAME'
+        if header_pattern.match(line) or re.match(r"^#\s*POINTS\s*NAME", line, re.IGNORECASE):
+            continue
+        # Ignorovat řádek s patičkou
+        if re.search(r"\d+\s*-{2,}\s*\d+", line) or (result["clan_total_points"] and str(result["clan_total_points"]) in line and "tier" in line.lower()):
+            continue
+        # Ignorovat řádek se záhlavím Scoreboard
+        if "scoreboard" in line.lower():
+            continue
+        # Ignorovat řádek klanu pokud obsahuje pouze název a tag
+        if result["clan_tag"] and result["clan_tag"] in line and not player_pattern.match(line):
+            continue
+
+        m = player_pattern.match(line)
+        if m:
+            pts = int(m.group(1))
+            # Zachovat mezery i speciální znaky jako BLB✨Abtík_. nebo Dozert cz
+            pname = m.group(2).strip().strip("`*")
+            if pname:
+                result["players"].append((pname, pts))
+
+    # Fallback pro alternativní textové formáty, pokud ClashPerk formát nenašel žádné hráče
+    if not result["players"]:
+        for raw_line in raw_text.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            lower = line.lower()
+            if any(lower.startswith(kw) for kw in ["clan games", "výsledky", "vysledky", "sezóna", "sezona", "body", "top", "===", "---"]):
+                continue
+
+            tag_m = re.search(r"#[0289PYLQGRJCUV]+", line, re.IGNORECASE)
+            ptag = tag_m.group(0).upper() if tag_m else None
+
+            cleaned = re.sub(r"^(?:#|\d+[\.\)\-:]|\d+\s+)\s*", "", line)
+            if ptag:
+                cleaned = cleaned.replace(ptag, "").replace(ptag.lower(), "")
+
+            pts_matches = list(re.finditer(r"(?:^|[^\w#])(\d{1,2}[\s,]?\d{3}|\d{1,5})(?:\s*(?:bod[ůy]|b|pts))?(?:$|[^\w#])", cleaned, re.IGNORECASE))
+            if not pts_matches:
+                continue
+            chosen_match = pts_matches[-1]
+            try:
+                pts = int(chosen_match.group(1).replace(" ", "").replace(",", ""))
+            except ValueError:
+                continue
+
+            name_part = cleaned[:chosen_match.start()] + " " + cleaned[chosen_match.end():]
+            name = re.sub(r"[\(\)\[\]\{\}\<\>\"\'`]", "", name_part)
+            name = re.sub(r"^[\s\-_:|\t/]+|[\s\-_:|\t/]+$", "", name).strip()
+            if not name and ptag:
+                name = ptag
+            elif not name:
+                name = "Neznámý hráč"
+
+            result["players"].append((name, pts))
+
+    # 5. Pokud patička chybí, spočítat celkové body jako součet všech naparsovaných hráčů
+    if result["clan_total_points"] is None and result["players"]:
+        result["clan_total_points"] = sum(p[1] for p in result["players"])
+
+    return result
+
+
+def match_player_in_db(conn, tag: Optional[str], name: str, clan_tag: Optional[str] = None) -> Optional[dict]:
+    """Vyhledá hráče v databázi podle tagu nebo přesné shody LOWER(TRIM(name)) (preferuje hráče v daném klanu)."""
+    # 1. Shoda podle tagu (pokud je předán)
+    if tag:
+        row = conn.execute("SELECT tag, name, current_clan_tag FROM players WHERE tag = ?", (tag,)).fetchone()
+        if row:
+            return dict(row)
+
+    clean_name = name.strip()
+    if not clean_name:
+        return None
+
+    # 2. Přesná shoda LOWER(TRIM(name)) v daném klanu
+    if clan_tag:
+        row = conn.execute(
+            "SELECT tag, name, current_clan_tag FROM players WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) AND current_clan_tag = ?",
+            (clean_name, clan_tag),
+        ).fetchone()
+        if row:
+            return dict(row)
+
+    # 3. Přesná shoda LOWER(TRIM(name)) mezi aktivními hráči
+    row = conn.execute(
+        "SELECT tag, name, current_clan_tag FROM players WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) AND is_active = 1 LIMIT 1",
+        (clean_name,),
+    ).fetchone()
+    if row:
+        return dict(row)
+
+    # 4. Přesná shoda LOWER(TRIM(name)) napříč všemi hráči
+    row = conn.execute(
+        "SELECT tag, name, current_clan_tag FROM players WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) ORDER BY is_active DESC LIMIT 1",
+        (clean_name,),
+    ).fetchone()
+    if row:
+        return dict(row)
+
+    return None
+
+
+
 # --- Routy aplikace ---
 
 @app.get("/")
+@app.head("/")
 def page_index(request: Request):
     """1. Hlavní stránka (Přehled)"""
     with get_db() as conn:
@@ -550,11 +778,16 @@ def page_cw_list(request: Request, clan: Optional[str] = None, state: Optional[s
         query += " ORDER BY COALESCE(ce.start_time, ce.created_at) DESC"
         wars = conn.execute(query, params).fetchall()
 
+        blbouni_cw_count = conn.execute(
+            "SELECT COUNT(*) FROM cw_events WHERE clan_tag = '#208JPY02U'"
+        ).fetchone()[0]
+
     return render(request, "cw_list.html", {
         "wars": wars,
         "clans": clans,
         "current_clan": normalized_clan,
         "current_state": state or "",
+        "blbouni_cw_count": blbouni_cw_count,
     })
 
 
@@ -999,6 +1232,665 @@ def page_stats(
         "date_to": to_date or "",
         "total_count": len(processed_players),
     })
+
+
+# --- Administrace (skrytý /admin portál pro vedení) ---
+
+@app.get("/admin/login")
+def admin_login_page(request: Request, next: Optional[str] = "/admin", error: Optional[str] = None):
+    if is_admin_authenticated(request):
+        return RedirectResponse(url=next or "/admin", status_code=303)
+    return render(request, "admin_login.html", {"next": next or "/admin", "error": error})
+
+
+@app.post("/admin/login")
+async def admin_login_submit(request: Request):
+    form = await request.form()
+    password = form.get("password", "")
+    next_url = form.get("next", "/admin") or "/admin"
+
+    if password == ADMIN_PASSWORD:
+        request.session["is_admin"] = True
+        request.session["admin_user"] = "Vedení"
+        return RedirectResponse(url=next_url, status_code=303)
+
+    return render(
+        request,
+        "admin_login.html",
+        {"next": next_url, "error": "Nesprávné administrátorské heslo."},
+        status_code=401,
+    )
+
+
+@app.get("/admin/logout")
+@app.post("/admin/logout")
+def admin_logout(request: Request):
+    request.session.clear()
+    return RedirectResponse(url="/admin/login", status_code=303)
+
+
+@app.get("/admin")
+def admin_dashboard(request: Request):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    with get_db() as conn:
+        counts = {
+            "notes": conn.execute("SELECT COUNT(*) FROM player_notes").fetchone()[0],
+            "cw_overrides": conn.execute("SELECT COUNT(*) FROM cw_participants WHERE manual_override = 1").fetchone()[0],
+            "cwl_overrides": conn.execute("SELECT COUNT(*) FROM cwl_participants WHERE manual_override = 1").fetchone()[0],
+            "rw_overrides": conn.execute("SELECT COUNT(*) FROM rw_results WHERE manual_override = 1").fetchone()[0],
+            "cg_unmatched": conn.execute("SELECT COUNT(*) FROM cg_unmatched WHERE resolved = 0").fetchone()[0],
+        }
+
+        recent_audits = conn.execute("""
+            SELECT * FROM audit_logs 
+            ORDER BY id DESC 
+            LIMIT 40
+        """).fetchall()
+
+    return render(request, "admin_dashboard.html", {
+        "counts": counts,
+        "recent_audits": recent_audits,
+        "active_tab": "dashboard",
+    })
+
+
+@app.get("/admin/notes")
+def admin_notes_page(request: Request, success: Optional[str] = None):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    with get_db() as conn:
+        notes = conn.execute("""
+            SELECT pn.*, p.name AS player_name, c.name AS clan_name
+            FROM player_notes pn
+            JOIN players p ON pn.player_tag = p.tag
+            LEFT JOIN clans c ON p.current_clan_tag = c.tag
+            ORDER BY pn.created_at DESC
+        """).fetchall()
+
+        players = conn.execute("""
+            SELECT p.tag, p.name, p.is_active, c.name AS clan_name
+            FROM players p
+            LEFT JOIN clans c ON p.current_clan_tag = c.tag
+            ORDER BY 
+                p.is_active DESC,
+                CASE WHEN p.current_clan_tag = '#208JPY02U' THEN 0 WHEN p.current_clan_tag = '#2YVQ9J2Y2' THEN 1 ELSE 2 END,
+                p.name COLLATE NOCASE ASC
+        """).fetchall()
+
+    return render(request, "admin_notes.html", {
+        "notes": notes,
+        "players": players,
+        "success": success,
+        "active_tab": "notes",
+    })
+
+
+@app.post("/admin/notes/add")
+async def admin_notes_add(request: Request):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    form = await request.form()
+    player_tag = normalize_tag(form.get("player_tag", ""))
+    author = (form.get("author") or "Vedení").strip()
+    content = (form.get("content") or "").strip()
+
+    if not player_tag or not content:
+        return RedirectResponse(url="/admin/notes?error=missing_data", status_code=303)
+
+    ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    with get_db() as conn:
+        cursor = conn.execute(
+            "INSERT INTO player_notes (player_tag, author, content, created_at) VALUES (?, ?, ?, ?)",
+            (player_tag, author, content, ts),
+        )
+        note_id = cursor.lastrowid
+        log_audit(
+            conn,
+            request.session.get("admin_user", "Vedení"),
+            "player_notes",
+            str(note_id),
+            old_value=None,
+            new_value=f"Hráč: {player_tag}, Autor: {author}, Obsah: {content}",
+            reason="Přidána poznámka k hráči",
+        )
+        conn.commit()
+
+    return RedirectResponse(url="/admin/notes?success=created", status_code=303)
+
+
+@app.post("/admin/notes/delete/{note_id}")
+def admin_notes_delete(request: Request, note_id: int):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    with get_db() as conn:
+        note = conn.execute("SELECT * FROM player_notes WHERE id = ?", (note_id,)).fetchone()
+        if note:
+            conn.execute("DELETE FROM player_notes WHERE id = ?", (note_id,))
+            log_audit(
+                conn,
+                request.session.get("admin_user", "Vedení"),
+                "player_notes",
+                str(note_id),
+                old_value=f"Hráč: {note['player_tag']}, Autor: {note['author']}, Obsah: {note['content']}",
+                new_value=None,
+                reason="Smazána poznámka k hráči",
+            )
+            conn.commit()
+
+    return RedirectResponse(url="/admin/notes?success=deleted", status_code=303)
+
+
+@app.get("/admin/overrides")
+def admin_overrides_page(
+    request: Request,
+    event_type: str = "cw",
+    event_id: Optional[int] = None,
+    success: Optional[str] = None,
+):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    event_type = event_type.lower()
+    if event_type not in ("cw", "cwl", "rw"):
+        event_type = "cw"
+
+    with get_db() as conn:
+        cw_events = []
+        cwl_battles = []
+        rw_events = []
+        selected_event = None
+        participants = []
+
+        if event_type == "cw":
+            cw_events = conn.execute("""
+                SELECT ce.id, ce.clan_tag, ce.opponent_name, ce.state, ce.start_time, c.name AS clan_name
+                FROM cw_events ce
+                LEFT JOIN clans c ON ce.clan_tag = c.tag
+                ORDER BY ce.id DESC
+                LIMIT 25
+            """).fetchall()
+
+            chosen_id = event_id or (cw_events[0]["id"] if cw_events else None)
+            if chosen_id:
+                selected_event = conn.execute("""
+                    SELECT ce.*, c.name AS clan_name
+                    FROM cw_events ce
+                    LEFT JOIN clans c ON ce.clan_tag = c.tag
+                    WHERE ce.id = ?
+                """, (chosen_id,)).fetchone()
+
+                participants = conn.execute("""
+                    SELECT cp.*, p.name AS player_name, p.current_clan_tag
+                    FROM cw_participants cp
+                    JOIN players p ON cp.player_tag = p.tag
+                    WHERE cp.cw_event_id = ?
+                    ORDER BY cp.deployed DESC, cp.manual_override DESC, p.name COLLATE NOCASE ASC
+                """, (chosen_id,)).fetchall()
+
+        elif event_type == "cwl":
+            cwl_battles = conn.execute("""
+                SELECT cb.id, cb.round_number, cb.state, cb.opponent_name, cb.start_time, ce.clan_tag, ce.season, c.name AS clan_name
+                FROM cwl_battles cb
+                JOIN cwl_events ce ON cb.cwl_event_id = ce.id
+                LEFT JOIN clans c ON ce.clan_tag = c.tag
+                ORDER BY cb.id DESC
+                LIMIT 30
+            """).fetchall()
+
+            chosen_id = event_id or (cwl_battles[0]["id"] if cwl_battles else None)
+            if chosen_id:
+                selected_event = conn.execute("""
+                    SELECT cb.*, ce.clan_tag, ce.season, c.name AS clan_name
+                    FROM cwl_battles cb
+                    JOIN cwl_events ce ON cb.cwl_event_id = ce.id
+                    LEFT JOIN clans c ON ce.clan_tag = c.tag
+                    WHERE cb.id = ?
+                """, (chosen_id,)).fetchone()
+
+                participants = conn.execute("""
+                    SELECT cp.*, p.name AS player_name, p.current_clan_tag
+                    FROM cwl_participants cp
+                    JOIN players p ON cp.player_tag = p.tag
+                    WHERE cp.battle_id = ?
+                    ORDER BY cp.deployed DESC, cp.manual_override DESC, p.name COLLATE NOCASE ASC
+                """, (chosen_id,)).fetchall()
+
+        elif event_type == "rw":
+            rw_events = conn.execute("""
+                SELECT re.id, re.clan_tag, re.start_time, re.end_time, re.state, re.capital_total_loot, c.name AS clan_name
+                FROM rw_events re
+                LEFT JOIN clans c ON re.clan_tag = c.tag
+                ORDER BY re.id DESC
+                LIMIT 25
+            """).fetchall()
+
+            chosen_id = event_id or (rw_events[0]["id"] if rw_events else None)
+            if chosen_id:
+                selected_event = conn.execute("""
+                    SELECT re.*, c.name AS clan_name
+                    FROM rw_events re
+                    LEFT JOIN clans c ON re.clan_tag = c.tag
+                    WHERE re.id = ?
+                """, (chosen_id,)).fetchone()
+
+                participants = conn.execute("""
+                    SELECT rr.*, p.name AS player_name, p.current_clan_tag
+                    FROM rw_results rr
+                    JOIN players p ON rr.player_tag = p.tag
+                    WHERE rr.rw_event_id = ?
+                    ORDER BY rr.manual_override DESC, rr.capital_gold DESC, p.name COLLATE NOCASE ASC
+                """, (chosen_id,)).fetchall()
+
+    return render(request, "admin_overrides.html", {
+        "event_type": event_type,
+        "cw_events": cw_events,
+        "cwl_battles": cwl_battles,
+        "rw_events": rw_events,
+        "selected_event": selected_event,
+        "participants": participants,
+        "success": success,
+        "active_tab": "overrides",
+    })
+
+
+@app.post("/admin/overrides/cw/{participant_id}")
+async def admin_override_cw(request: Request, participant_id: int):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    form = await request.form()
+    event_id = form.get("event_id")
+    is_mandatory = 1 if form.get("is_mandatory") == "1" else 0
+    attacks_used = min(2, max(0, int(form.get("attacks_used", 0))))
+    a1 = 1 if attacks_used >= 1 else 0
+    a2 = 1 if attacks_used >= 2 else 0
+    note = (form.get("note") or "").strip()
+    reset_override = form.get("reset_override") == "1"
+    manual_override = 0 if reset_override else 1
+
+    ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    with get_db() as conn:
+        old_row = conn.execute("SELECT * FROM cw_participants WHERE id = ?", (participant_id,)).fetchone()
+        if not old_row:
+            raise HTTPException(status_code=404, detail="Účastník CW nebyl nalezen.")
+
+        conn.execute(
+            """
+            UPDATE cw_participants 
+            SET is_mandatory = ?, attack_1_done = ?, attack_2_done = ?, attacks_used = ?, note = ?, manual_override = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (is_mandatory, a1, a2, attacks_used, note if note else None, manual_override, ts, participant_id),
+        )
+
+        old_desc = f"povinnost={old_row['is_mandatory']}, útoky={old_row['attacks_used']}, pozn={old_row['note']}, override={old_row['manual_override']}"
+        new_desc = f"povinnost={is_mandatory}, útoky={attacks_used}, pozn={note}, override={manual_override}"
+        log_audit(
+            conn,
+            request.session.get("admin_user", "Vedení"),
+            "cw_participants",
+            str(participant_id),
+            old_value=old_desc,
+            new_value=new_desc,
+            reason=f"Ruční úprava CW (hráč {old_row['player_tag']})",
+        )
+        conn.commit()
+
+    redirect_url = f"/admin/overrides?event_type=cw&event_id={event_id}&success=updated"
+    return RedirectResponse(url=redirect_url, status_code=303)
+
+
+@app.post("/admin/overrides/cwl/{participant_id}")
+async def admin_override_cwl(request: Request, participant_id: int):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    form = await request.form()
+    battle_id = form.get("battle_id")
+    deployed = 1 if form.get("deployed") == "1" else 0
+    attack_done = 1 if form.get("attack_done") == "1" else 0
+    note = (form.get("note") or "").strip()
+    reset_override = form.get("reset_override") == "1"
+    manual_override = 0 if reset_override else 1
+
+    ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    with get_db() as conn:
+        old_row = conn.execute("SELECT * FROM cwl_participants WHERE id = ?", (participant_id,)).fetchone()
+        if not old_row:
+            raise HTTPException(status_code=404, detail="Účastník CWL nebyl nalezen.")
+
+        conn.execute(
+            """
+            UPDATE cwl_participants 
+            SET deployed = ?, attack_done = ?, note = ?, manual_override = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (deployed, attack_done, note if note else None, manual_override, ts, participant_id),
+        )
+
+        old_desc = f"nasazen={old_row['deployed']}, útok={old_row['attack_done']}, pozn={old_row['note']}, override={old_row['manual_override']}"
+        new_desc = f"nasazen={deployed}, útok={attack_done}, pozn={note}, override={manual_override}"
+        log_audit(
+            conn,
+            request.session.get("admin_user", "Vedení"),
+            "cwl_participants",
+            str(participant_id),
+            old_value=old_desc,
+            new_value=new_desc,
+            reason=f"Ruční úprava CWL (hráč {old_row['player_tag']})",
+        )
+        conn.commit()
+
+    redirect_url = f"/admin/overrides?event_type=cwl&event_id={battle_id}&success=updated"
+    return RedirectResponse(url=redirect_url, status_code=303)
+
+
+@app.post("/admin/overrides/rw/{result_id}")
+async def admin_override_rw(request: Request, result_id: int):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    form = await request.form()
+    event_id = form.get("event_id")
+    attacks_used = max(0, min(6, int(form.get("attacks_used", 0))))
+    attack_limit = max(1, min(6, int(form.get("attack_limit", 6))))
+    capital_gold = max(0, int(form.get("capital_gold", 0)))
+    note = (form.get("note") or "").strip()
+    reset_override = form.get("reset_override") == "1"
+    manual_override = 0 if reset_override else 1
+
+    ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    with get_db() as conn:
+        old_row = conn.execute("SELECT * FROM rw_results WHERE id = ?", (result_id,)).fetchone()
+        if not old_row:
+            raise HTTPException(status_code=404, detail="Záznam RW nebyl nalezen.")
+
+        conn.execute(
+            """
+            UPDATE rw_results 
+            SET attacks_used = ?, attack_limit = ?, capital_gold = ?, note = ?, manual_override = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (attacks_used, attack_limit, capital_gold, note if note else None, manual_override, ts, result_id),
+        )
+
+        old_desc = f"útoky={old_row['attacks_used']}/{old_row['attack_limit']}, zlato={old_row['capital_gold']}, pozn={old_row['note']}, override={old_row['manual_override']}"
+        new_desc = f"útoky={attacks_used}/{attack_limit}, zlato={capital_gold}, pozn={note}, override={manual_override}"
+        log_audit(
+            conn,
+            request.session.get("admin_user", "Vedení"),
+            "rw_results",
+            str(result_id),
+            old_value=old_desc,
+            new_value=new_desc,
+            reason=f"Ruční úprava RW (hráč {old_row['player_tag']})",
+        )
+        conn.commit()
+
+    redirect_url = f"/admin/overrides?event_type=rw&event_id={event_id}&success=updated"
+    return RedirectResponse(url=redirect_url, status_code=303)
+
+
+@app.get("/admin/cg-import")
+def admin_cg_import_page(
+    request: Request,
+    success: Optional[str] = None,
+    matched: Optional[int] = None,
+    unmatched: Optional[int] = None,
+):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    with get_db() as conn:
+        clans = get_all_clans(conn)
+
+        # Poslední importované Clan Games akce
+        events = conn.execute("""
+            SELECT ce.*, c.name AS clan_name,
+                   (SELECT COUNT(*) FROM cg_results WHERE cg_event_id = ce.id) AS results_count,
+                   (SELECT COUNT(*) FROM cg_unmatched WHERE cg_event_id = ce.id AND resolved = 0) AS unresolved_count
+            FROM cg_events ce
+            LEFT JOIN clans c ON ce.clan_tag = c.tag
+            ORDER BY ce.id DESC
+            LIMIT 15
+        """).fetchall()
+
+        # Nespárované záznamy
+        unmatched_items = conn.execute("""
+            SELECT cu.*, ce.clan_tag, ce.season, c.name AS clan_name
+            FROM cg_unmatched cu
+            JOIN cg_events ce ON cu.cg_event_id = ce.id
+            LEFT JOIN clans c ON ce.clan_tag = c.tag
+            WHERE cu.resolved = 0
+            ORDER BY cu.id DESC
+        """).fetchall()
+
+        # Seznam všech hráčů pro přiřazení
+        players = conn.execute("""
+            SELECT p.tag, p.name, p.current_clan_tag, c.name AS clan_name
+            FROM players p
+            LEFT JOIN clans c ON p.current_clan_tag = c.tag
+            ORDER BY 
+                p.is_active DESC,
+                CASE WHEN p.current_clan_tag = '#208JPY02U' THEN 0 WHEN p.current_clan_tag = '#2YVQ9J2Y2' THEN 1 ELSE 2 END,
+                p.name COLLATE NOCASE ASC
+        """).fetchall()
+
+    return render(request, "admin_cg_import.html", {
+        "clans": clans,
+        "events": events,
+        "unmatched_items": unmatched_items,
+        "players": players,
+        "success": success,
+        "matched": matched,
+        "unmatched": unmatched,
+        "active_tab": "cg_import",
+    })
+
+
+@app.post("/admin/cg-import")
+async def admin_cg_import_submit(request: Request):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    form = await request.form()
+    discord_text = (form.get("discord_text") or "").strip()
+    if not discord_text:
+        return RedirectResponse(url="/admin/cg-import?error=missing_data", status_code=303)
+
+    # 1. Parsování textu zprávy (podpora ClashPerk i obecného formátu)
+    parsed = parse_cg_discord_text(discord_text)
+
+    # 2. Klan: tag v závorce v textu má přednost, fallback z formuláře
+    clan_tag = parsed.get("clan_tag") or normalize_tag(form.get("clan_tag", ""))
+
+    # 3. Sezóna: sezóna v textu má přednost, fallback z formuláře
+    season = parsed.get("season") or (form.get("season") or "").strip()
+
+    # 4. Cílové a celkové body
+    target_points = parsed.get("target_points")
+    if target_points is None:
+        try:
+            target_points = int(form.get("target_points", 50000))
+        except (ValueError, TypeError):
+            target_points = 50000
+
+    clan_total_points = parsed.get("clan_total_points")
+    if clan_total_points is None:
+        clan_total_points = sum(pts for _, pts in parsed.get("players", []))
+
+    if not clan_tag or not season:
+        return RedirectResponse(url="/admin/cg-import?error=missing_data", status_code=303)
+
+    ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    with get_db() as conn:
+        # Chování při opakovaném importu (Upsert) v cg_events
+        conn.execute(
+            """
+            INSERT INTO cg_events (clan_tag, season, clan_total_points, target_points, raw_content, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(clan_tag, season) DO UPDATE SET
+                clan_total_points = excluded.clan_total_points,
+                target_points = excluded.target_points,
+                raw_content = excluded.raw_content
+            """,
+            (clan_tag, season, clan_total_points, target_points, discord_text, ts),
+        )
+
+        cg_ev = conn.execute(
+            "SELECT id FROM cg_events WHERE clan_tag = ? AND season = ?",
+            (clan_tag, season),
+        ).fetchone()
+        cg_id = cg_ev["id"]
+
+        matched_count = 0
+        unmatched_count = 0
+
+        for name, points in parsed.get("players", []):
+            player = match_player_in_db(conn, None, name, clan_tag)
+            if player:
+                ptag = player["tag"]
+                conn.execute(
+                    """
+                    INSERT INTO cg_results (cg_event_id, player_tag, points, source, updated_at)
+                    VALUES (?, ?, ?, 'discord', ?)
+                    ON CONFLICT(cg_event_id, player_tag) DO UPDATE SET
+                        points = excluded.points,
+                        source = 'discord',
+                        updated_at = excluded.updated_at
+                    WHERE cg_results.manual_override = 0
+                    """,
+                    (cg_id, ptag, points, ts),
+                )
+                matched_count += 1
+            else:
+                # Nespárovaný hráč - uložení do cg_unmatched (pokud už neexistuje)
+                existing_unmatched = conn.execute(
+                    "SELECT id, resolved FROM cg_unmatched WHERE cg_event_id = ? AND raw_name = ?",
+                    (cg_id, name),
+                ).fetchone()
+                if existing_unmatched:
+                    if existing_unmatched["resolved"] == 0:
+                        conn.execute(
+                            "UPDATE cg_unmatched SET points = ? WHERE id = ?",
+                            (points, existing_unmatched["id"]),
+                        )
+                else:
+                    conn.execute(
+                        """
+                        INSERT INTO cg_unmatched (cg_event_id, raw_name, points, resolved, created_at)
+                        VALUES (?, ?, ?, 0, ?)
+                        """,
+                        (cg_id, name, points, ts),
+                    )
+                unmatched_count += 1
+
+        # Pokud patička v textu chyběla, spočítáme celkové body klanu ze součtu
+        if parsed.get("clan_total_points") is None:
+            conn.execute(
+                """
+                UPDATE cg_events 
+                SET clan_total_points = (SELECT COALESCE(SUM(points), 0) FROM cg_results WHERE cg_event_id = ?)
+                WHERE id = ?
+                """,
+                (cg_id, cg_id),
+            )
+
+        log_audit(
+            conn,
+            request.session.get("admin_user", "Vedení"),
+            "cg_events",
+            str(cg_id),
+            old_value=None,
+            new_value=f"Sezóna: {season}, Klan: {clan_tag}, Body: {clan_total_points}/{target_points}, Spárováno: {matched_count}, Nespárováno: {unmatched_count}",
+            reason="Import Clan Games z Discordu (ClashPerk)",
+        )
+        conn.commit()
+
+    return RedirectResponse(
+        url=f"/admin/cg-import?success=imported&matched={matched_count}&unmatched={unmatched_count}",
+        status_code=303,
+    )
+
+
+@app.post("/admin/cg-unmatched/resolve/{unmatched_id}")
+async def admin_cg_unmatched_resolve(request: Request, unmatched_id: int):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    form = await request.form()
+    player_tag = normalize_tag(form.get("player_tag", ""))
+    if not player_tag:
+        return RedirectResponse(url="/admin/cg-import?error=missing_player", status_code=303)
+
+    ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    with get_db() as conn:
+        item = conn.execute("SELECT * FROM cg_unmatched WHERE id = ?", (unmatched_id,)).fetchone()
+        if not item:
+            raise HTTPException(status_code=404, detail="Nespárovaný záznam nebyl nalezen.")
+
+        cg_id = item["cg_event_id"]
+        points = item["points"]
+
+        # Vložení nebo aktualizace cg_results s označením ručního přiřazení
+        conn.execute(
+            """
+            INSERT INTO cg_results (cg_event_id, player_tag, points, source, note, manual_override, updated_at)
+            VALUES (?, ?, ?, 'manual', 'Ručně spárováno z Discordu', 1, ?)
+            ON CONFLICT(cg_event_id, player_tag) DO UPDATE SET
+                points = excluded.points,
+                source = 'manual',
+                note = excluded.note,
+                manual_override = 1,
+                updated_at = excluded.updated_at
+            """,
+            (cg_id, player_tag, points, ts),
+        )
+
+        # Označení jako vyřešené
+        conn.execute("UPDATE cg_unmatched SET resolved = 1 WHERE id = ?", (unmatched_id,))
+
+        # Přepočet celkových bodů klanu
+        conn.execute(
+            """
+            UPDATE cg_events 
+            SET clan_total_points = (SELECT COALESCE(SUM(points), 0) FROM cg_results WHERE cg_event_id = ?)
+            WHERE id = ?
+            """,
+            (cg_id, cg_id),
+        )
+
+        log_audit(
+            conn,
+            request.session.get("admin_user", "Vedení"),
+            "cg_unmatched",
+            str(unmatched_id),
+            old_value=f"Text: {item['raw_name']}, Body: {points}",
+            new_value=f"Přiřazeno k tagu {player_tag}",
+            reason="Ruční spárování neznámého hráče z CG",
+        )
+        conn.commit()
+
+    return RedirectResponse(url="/admin/cg-import?success=resolved", status_code=303)
+
 
 
 # --- 404 a chybové stránky ---

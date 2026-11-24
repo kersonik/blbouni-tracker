@@ -1,0 +1,339 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Ruční opravy a omluvenky{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Hlavička stránky -->
+    <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">Ruční opravy a omluvenky</h1>
+        <p class="text-sm text-slate-400 mt-1">
+            Manuální korekce povinností, počtu útoků a omluvenek pro CW, CWL i RW. Záznamy s aktivním override jsou trvale chráněny před přepsáním workerem.
+        </p>
+    </div>
+
+    <!-- Výběr typu události (Záložky) -->
+    <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+        <a 
+            href="/admin/overrides?event_type=cw" 
+            class="px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-colors {% if event_type == 'cw' %}bg-amber-500 text-slate-950 shadow-sm{% else %}bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-850 border border-slate-800{% endif %}"
+        >
+            Klasické války (CW)
+        </a>
+        <a 
+            href="/admin/overrides?event_type=cwl" 
+            class="px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-colors {% if event_type == 'cwl' %}bg-amber-500 text-slate-950 shadow-sm{% else %}bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-850 border border-slate-800{% endif %}"
+        >
+            Liga (CWL)
+        </a>
+        <a 
+            href="/admin/overrides?event_type=rw" 
+            class="px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-colors {% if event_type == 'rw' %}bg-amber-500 text-slate-950 shadow-sm{% else %}bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-850 border border-slate-800{% endif %}"
+        >
+            Raid Weekendy (RW)
+        </a>
+    </div>
+
+    <!-- Výběr konkrétní události -->
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <form method="GET" action="/admin/overrides" class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <input type="hidden" name="event_type" value="{{ event_type }}">
+            <label for="event_id" class="text-xs font-bold text-slate-300 uppercase tracking-wider whitespace-nowrap">
+                Vyberte zápas / kolo:
+            </label>
+            <select 
+                id="event_id" 
+                name="event_id" 
+                onchange="this.form.submit()" 
+                class="w-full sm:max-w-xl bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500/60"
+            >
+                {% if event_type == 'cw' %}
+                    {% for ev in cw_events %}
+                    <option value="{{ ev.id }}" {% if selected_event and selected_event.id == ev.id %}selected{% endif %}>
+                        #{{ ev.id }} — {{ ev.clan_name }} vs {{ ev.opponent_name or 'Neznámý soupeř' }} ({{ ev.start_time | date_cz }}) [{{ ev.state }}]
+                    </option>
+                    {% endfor %}
+                {% elif event_type == 'cwl' %}
+                    {% for b in cwl_battles %}
+                    <option value="{{ b.id }}" {% if selected_event and selected_event.id == b.id %}selected{% endif %}>
+                        Kolo {{ b.round_number }} ({{ b.season }}) — {{ b.clan_name }} vs {{ b.opponent_name or 'Neznámý' }} [{{ b.state }}]
+                    </option>
+                    {% endfor %}
+                {% elif event_type == 'rw' %}
+                    {% for rw in rw_events %}
+                    <option value="{{ rw.id }}" {% if selected_event and selected_event.id == rw.id %}selected{% endif %}>
+                        #{{ rw.id }} — {{ rw.clan_name }} ({{ rw.start_time | date_short }}) [{{ rw.state }}]
+                    </option>
+                    {% endfor %}
+                {% endif %}
+            </select>
+            <noscript>
+                <button type="submit" class="px-3 py-2 bg-slate-800 text-xs rounded text-slate-200">Načíst</button>
+            </noscript>
+        </form>
+    </div>
+
+    {% if selected_event %}
+    <!-- Informace o vybrané události -->
+    <div class="bg-slate-900/60 border border-slate-800 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-sm">
+                {% if event_type == 'cw' %}CW{% elif event_type == 'cwl' %}CWL{% else %}RW{% endif %}
+            </div>
+            <div>
+                <div class="text-sm font-bold text-white flex items-center gap-2">
+                    <span>{{ selected_event.clan_name or selected_event.clan_tag }}</span>
+                    {% if selected_event.opponent_name %}
+                        <span class="text-slate-500">vs</span>
+                        <span class="text-amber-400">{{ selected_event.opponent_name }}</span>
+                    {% endif %}
+                </div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                    {% if event_type == 'cw' %}
+                        Zahájení: {{ selected_event.start_time | date_cz }} &bull; Stav: <span class="font-mono text-slate-300">{{ selected_event.state }}</span>
+                    {% elif event_type == 'cwl' %}
+                        Sezóna: {{ selected_event.season }} &bull; Kolo {{ selected_event.round_number }} &bull; Stav: <span class="font-mono text-slate-300">{{ selected_event.state }}</span>
+                    {% else %}
+                        Víkend: {{ selected_event.start_time | date_cz }} &bull; Celkový kapitálový zisk: <span class="font-mono text-amber-300">{{ selected_event.capital_total_loot | num_cz }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="text-xs text-slate-400 font-mono">
+            Účastníků v seznamu: <span class="text-white font-bold">{{ participants | length }}</span>
+        </div>
+    </div>
+
+    <!-- Tabulka účastníků a jejich formulářů pro úpravu -->
+    <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider">Soupiska a editace účastníků</h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                        <th class="py-2.5 px-4">Hráč</th>
+                        {% if event_type == 'cw' %}
+                            <th class="py-2.5 px-4 text-center">Nasazen</th>
+                            <th class="py-2.5 px-4 text-center">Pref</th>
+                            <th class="py-2.5 px-4">Povinná účast</th>
+                            <th class="py-2.5 px-4">Odehrané útoky</th>
+                        {% elif event_type == 'cwl' %}
+                            <th class="py-2.5 px-4">Nasazen v kole</th>
+                            <th class="py-2.5 px-4">Odehrál útok</th>
+                        {% elif event_type == 'rw' %}
+                            <th class="py-2.5 px-4">Útoky</th>
+                            <th class="py-2.5 px-4">Limit útoků</th>
+                            <th class="py-2.5 px-4">Capital Gold</th>
+                        {% endif %}
+                        <th class="py-2.5 px-4">Poznámka / Omluvenka</th>
+                        <th class="py-2.5 px-4 text-center">Stav záznamu</th>
+                        <th class="py-2.5 px-4 text-right">Uložit</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 font-normal">
+                    {% for p in participants %}
+                    <tr class="hover:bg-slate-850/60 transition-colors {% if p.manual_override %}bg-amber-500/5{% endif %}">
+                        <!-- Hráč -->
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <a href="/players/{{ p.player_tag | clean_tag }}" target="_blank" class="font-bold text-white hover:text-amber-400 transition-colors">
+                                {{ p.player_name }}
+                            </a>
+                            <div class="text-[11px] font-mono text-slate-500">{{ p.player_tag }}</div>
+                        </td>
+
+                        {% if event_type == 'cw' %}
+                            <!-- Formulář CW -->
+                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                {% if p.deployed %}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/40">ANO</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">NE</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                {% if p.war_preference == 'in' %}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-950/60 text-emerald-300 border border-emerald-800/40">IN</span>
+                                {% elif p.war_preference == 'out' %}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-950/60 text-rose-300 border border-rose-800/40">OUT</span>
+                                {% else %}
+                                    <span class="text-slate-500">—</span>
+                                {% endif %}
+                            </td>
+                            <form method="POST" action="/admin/overrides/cw/{{ p.id }}">
+                                <input type="hidden" name="event_id" value="{{ selected_event.id }}">
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <select name="is_mandatory" class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-amber-500/60">
+                                        <option value="1" {% if p.is_mandatory == 1 %}selected{% endif %}>Povinná (1)</option>
+                                        <option value="0" {% if p.is_mandatory == 0 %}selected{% endif %}>Dobrovolná / Nepovinná (0)</option>
+                                    </select>
+                                </td>
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <select name="attacks_used" class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-amber-500/60">
+                                        <option value="2" {% if p.attacks_used == 2 %}selected{% endif %}>2 / 2 odehráno</option>
+                                        <option value="1" {% if p.attacks_used == 1 %}selected{% endif %}>1 / 2 odehráno</option>
+                                        <option value="0" {% if p.attacks_used == 0 %}selected{% endif %}>0 / 2 vynecháno</option>
+                                    </select>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <input 
+                                        type="text" 
+                                        name="note" 
+                                        value="{{ p.note or '' }}" 
+                                        placeholder="Např. Omluveno dopředu" 
+                                        class="w-48 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-500/60"
+                                    >
+                                </td>
+                                <td class="py-3 px-4 text-center whitespace-nowrap">
+                                    {% if p.manual_override %}
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40" title="Záznam je chráněn před automatickým syncem">
+                                            Ručně upraveno
+                                        </span>
+                                    {% else %}
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-normal bg-slate-800 text-slate-400">
+                                            Automatický sync
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                                    <button type="submit" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] rounded transition-colors">
+                                        Uložit
+                                    </button>
+                                    {% if p.manual_override %}
+                                    <button type="submit" name="reset_override" value="1" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] rounded transition-colors" title="Obnovit výchozí hodnoty podle workeru">
+                                        Reset
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </form>
+
+                        {% elif event_type == 'cwl' %}
+                            <!-- Formulář CWL -->
+                            <form method="POST" action="/admin/overrides/cwl/{{ p.id }}">
+                                <input type="hidden" name="battle_id" value="{{ selected_event.id }}">
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <select name="deployed" class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-amber-500/60">
+                                        <option value="1" {% if p.deployed == 1 %}selected{% endif %}>Ano (1)</option>
+                                        <option value="0" {% if p.deployed == 0 %}selected{% endif %}>Ne (0)</option>
+                                    </select>
+                                </td>
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <select name="attack_done" class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-amber-500/60">
+                                        <option value="1" {% if p.attack_done == 1 %}selected{% endif %}>Odehrán (1)</option>
+                                        <option value="0" {% if p.attack_done == 0 %}selected{% endif %}>Neodehrán (0)</option>
+                                    </select>
+                                </td>
+                                <td class="py-3 px-4">
+                                    <input 
+                                        type="text" 
+                                        name="note" 
+                                        value="{{ p.note or '' }}" 
+                                        placeholder="Např. Nemohl z důvodu práce" 
+                                        class="w-48 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-500/60"
+                                    >
+                                </td>
+                                <td class="py-3 px-4 text-center whitespace-nowrap">
+                                    {% if p.manual_override %}
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                                            Ručně upraveno
+                                        </span>
+                                    {% else %}
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-normal bg-slate-800 text-slate-400">
+                                            Automatický sync
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                                    <button type="submit" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] rounded transition-colors">
+                                        Uložit
+                                    </button>
+                                    {% if p.manual_override %}
+                                    <button type="submit" name="reset_override" value="1" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] rounded transition-colors" title="Obnovit hodnoty ze syncu">
+                                        Reset
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </form>
+
+                        {% elif event_type == 'rw' %}
+                            <!-- Formulář RW -->
+                            <form method="POST" action="/admin/overrides/rw/{{ p.id }}">
+                                <input type="hidden" name="event_id" value="{{ selected_event.id }}">
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <input 
+                                        type="number" 
+                                        name="attacks_used" 
+                                        min="0" 
+                                        max="6" 
+                                        value="{{ p.attacks_used }}" 
+                                        class="w-16 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white tabular-nums text-right focus:outline-none focus:border-amber-500/60"
+                                    >
+                                </td>
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <select name="attack_limit" class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-amber-500/60">
+                                        <option value="6" {% if p.attack_limit == 6 %}selected{% endif %}>6 (s bonusem)</option>
+                                        <option value="5" {% if p.attack_limit == 5 %}selected{% endif %}>5 (základ)</option>
+                                    </select>
+                                </td>
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <input 
+                                        type="number" 
+                                        name="capital_gold" 
+                                        min="0" 
+                                        value="{{ p.capital_gold }}" 
+                                        class="w-24 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white tabular-nums text-right focus:outline-none focus:border-amber-500/60"
+                                    >
+                                </td>
+                                <td class="py-3 px-4">
+                                    <input 
+                                        type="text" 
+                                        name="note" 
+                                        value="{{ p.note or '' }}" 
+                                        placeholder="Např. Omluven víkend" 
+                                        class="w-48 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-500/60"
+                                    >
+                                </td>
+                                <td class="py-3 px-4 text-center whitespace-nowrap">
+                                    {% if p.manual_override %}
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                                            Ručně upraveno
+                                        </span>
+                                    {% else %}
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-normal bg-slate-800 text-slate-400">
+                                            Automatický sync
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                                    <button type="submit" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] rounded transition-colors">
+                                        Uložit
+                                    </button>
+                                    {% if p.manual_override %}
+                                    <button type="submit" name="reset_override" value="1" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] rounded transition-colors" title="Obnovit hodnoty ze syncu">
+                                        Reset
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </form>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-slate-500">
+                            Pro tuto událost nebyli nalezeni žádní účastníci.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-8 text-center text-slate-400">
+        Zatím nebyla nalezena žádná událost daného typu v databázi.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

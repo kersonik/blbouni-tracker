@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Přihlášení do administrace | BLBOUNI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 selection:bg-amber-500 selection:text-slate-950 font-sans antialiased">
+
+    <div class="w-full max-w-md">
+        <!-- Logo a hlavička -->
+        <div class="text-center mb-8">
+            <div class="inline-flex w-12 h-12 rounded-lg bg-amber-500/10 border border-amber-500/30 items-center justify-center text-amber-400 mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+            </div>
+            <h1 class="text-xl font-bold tracking-tight text-white uppercase flex items-center justify-center gap-2">
+                BLBOUNI <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">ADMIN</span>
+            </h1>
+            <p class="text-xs text-slate-400 mt-1.5">Vstup do neveřejné správy klanové kroniky</p>
+        </div>
+
+        <!-- Přihlašovací karta -->
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-6 shadow-xl shadow-black/40">
+            {% if error %}
+            <div class="mb-5 p-3 rounded-md bg-rose-950/40 border border-rose-800/40 text-rose-300 text-xs flex items-center gap-2">
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="/admin/login" class="space-y-4">
+                <input type="hidden" name="next" value="{{ next }}">
+
+                <div>
+                    <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                        Administrátorské heslo
+                    </label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        required 
+                        autofocus
+                        placeholder="Zadejte heslo vedení"
+                        class="w-full bg-slate-950 border border-slate-800 rounded-md px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/50"
+                    >
+                </div>
+
+                <button 
+                    type="submit" 
+                    class="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm mt-2"
+                >
+                    Přihlásit se
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-slate-800 text-center">
+                <a href="/" class="text-xs text-slate-400 hover:text-slate-200 transition-colors inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    <span>Zpět na veřejnou kroniku</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

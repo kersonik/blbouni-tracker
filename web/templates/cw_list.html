@@ -74,6 +74,17 @@
         </form>
     </div>
 
+    {% if blbouni_cw_count == 0 and (not current_clan or current_clan == '#208JPY02U') %}
+    <!-- Informace o uzavřeném War Logu u hlavního klanu -->
+    <div class="p-4 rounded-lg bg-slate-900 border border-slate-800 flex items-start gap-3 text-xs">
+        <div class="w-2 h-2 rounded-full bg-amber-400 mt-1.5 flex-shrink-0"></div>
+        <div>
+            <span class="font-bold text-white">BLBOUNI:</span>
+            <span class="text-slate-300">Historie válek se začne automaticky nahrávat po zapnutí Public War Logu v nastavení klanu.</span>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Seznam válek (karty) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for war in wars %}
@@ -146,13 +157,20 @@
             <!-- Tlačítko na detail -->
             <div class="pt-3 border-t border-slate-800/80">
                 <a href="/cw/{{ war.id }}" class="w-full py-2 px-3 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors flex items-center justify-center gap-1.5">
-                    Detail sestavy a útoků →
+                    Detail sestavy a útoků &rarr;
                 </a>
             </div>
         </div>
         {% else %}
-        <div class="col-span-2 py-12 text-center text-slate-500 text-xs bg-slate-900 border border-slate-800 rounded-lg">
-            Nebyly nalezeny žádné války odpovídající zadaným filtrům.
+        <div class="col-span-2 py-12 px-4 text-center bg-slate-900 border border-slate-800 rounded-lg max-w-xl mx-auto space-y-2">
+            {% if current_clan == '#208JPY02U' %}
+                <div class="text-sm font-semibold text-slate-300">Pro klan BLBOUNI nejsou zatím zaznamenány žádné války.</div>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Historie válek se začne automaticky nahrávat po zapnutí Public War Logu v nastavení klanu.
+                </p>
+            {% else %}
+                <div class="text-xs text-slate-500">Nebyly nalezeny žádné války odpovídající zadaným filtrům.</div>
+            {% endif %}
         </div>
         {% endfor %}
     </div>

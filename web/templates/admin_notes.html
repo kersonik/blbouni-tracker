@@ -1,0 +1,168 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Poznámky k hráčům{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Hlavička stránky -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">Poznámky k hráčům</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Interní hodnocení, varování a poznámky vedení zobrazené na veřejném profilu hráče.
+            </p>
+        </div>
+        <div class="text-xs text-slate-400 font-mono">
+            Celkem poznámek: <span class="text-white font-bold">{{ notes | length }}</span>
+        </div>
+    </div>
+
+    <!-- Formulář pro přidání nové poznámky -->
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
+        <h2 class="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Přidat novou poznámku k hráči
+        </h2>
+
+        <form method="POST" action="/admin/notes/add" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Výběr hráče -->
+                <div class="md:col-span-2">
+                    <label for="player_tag" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                        Vyberte člena klanu <span class="text-rose-400">*</span>
+                    </label>
+                    <select 
+                        id="player_tag" 
+                        name="player_tag" 
+                        required
+                        class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/50"
+                    >
+                        <option value="">— Vyberte hráče ze seznamu —</option>
+                        <optgroup label="Momentální členi">
+                            {% for p in players if p.is_active %}
+                            <option value="{{ p.tag }}">
+                                {{ p.name }} ({{ p.tag }}) — {{ p.clan_name or 'Bez klanu' }}
+                            </option>
+                            {% endfor %}
+                        </optgroup>
+                        <optgroup label="Bývalí členi">
+                            {% for p in players if not p.is_active %}
+                            <option value="{{ p.tag }}">
+                                {{ p.name }} ({{ p.tag }}) — Bývalý člen
+                            </option>
+                            {% endfor %}
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- Autor poznámky -->
+                <div>
+                    <label for="author" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                        Autor zápisu <span class="text-rose-400">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="author" 
+                        name="author" 
+                        value="Vedení" 
+                        required
+                        placeholder="Např. Vedení / Zip"
+                        class="w-full bg-slate-950 border border-slate-800 rounded-md px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/50"
+                    >
+                </div>
+            </div>
+
+            <!-- Obsah poznámky -->
+            <div>
+                <label for="content" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                    Text poznámky <span class="text-rose-400">*</span>
+                </label>
+                <textarea 
+                    id="content" 
+                    name="content" 
+                    rows="3" 
+                    required
+                    placeholder="Např. Dlouhodobě spolehlivý hráč, účastní se CWL i CG bez připomínek..."
+                    class="w-full bg-slate-950 border border-slate-800 rounded-md px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/50"
+                ></textarea>
+            </div>
+
+            <div class="flex justify-end pt-1">
+                <button 
+                    type="submit" 
+                    class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Uložit poznámku
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabulka existujících poznámek -->
+    <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider">Uložené poznámky</h3>
+            <span class="text-xs text-slate-500 font-mono">{{ notes | length }} záznamů</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                        <th class="py-2.5 px-4">Hráč</th>
+                        <th class="py-2.5 px-4">Klan</th>
+                        <th class="py-2.5 px-4">Autor</th>
+                        <th class="py-2.5 px-4">Text poznámky</th>
+                        <th class="py-2.5 px-4 whitespace-nowrap">Datum zápisu</th>
+                        <th class="py-2.5 px-4 text-right">Akce</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 font-normal">
+                    {% for n in notes %}
+                    <tr class="hover:bg-slate-850/60 transition-colors">
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <a href="/players/{{ n.player_tag | clean_tag }}" target="_blank" class="font-bold text-white hover:text-amber-400 transition-colors">
+                                {{ n.player_name }}
+                            </a>
+                            <div class="text-[11px] font-mono text-slate-500">{{ n.player_tag }}</div>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-medium {{ n.player_tag | clan_badge if false else 'bg-slate-800 text-slate-300 border border-slate-700' }}">
+                                {{ n.clan_name or '—' }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap font-medium text-amber-300/90">
+                            {{ n.author }}
+                        </td>
+                        <td class="py-3 px-4 text-slate-200 leading-relaxed max-w-lg">
+                            {{ n.content }}
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap text-slate-400 font-mono text-[11px]">
+                            {{ n.created_at | date_cz }}
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <form method="POST" action="/admin/notes/delete/{{ n.id }}" onsubmit="return confirm('Opravdu chcete smazat tuto poznámku k hráči {{ n.player_name }}?');" class="inline">
+                                <button type="submit" class="text-xs px-2.5 py-1 rounded bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/40 transition-colors">
+                                    Smazat
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-500">
+                            Zatím nebyly vloženy žádné poznámky k hráčům.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

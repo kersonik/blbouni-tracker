@@ -80,9 +80,13 @@
                 </div>
 
                 <div class="text-xs text-slate-400 space-y-1 mb-3">
-                    <div class="flex justify-between">
+                    <div class="flex justify-between items-center">
                         <span>Zúčastněných hráčů:</span>
-                        <strong class="text-white tabular-nums">{{ rw.participants_count or 0 }}</strong>
+                        {% if (rw.participants_count or 0) == 0 and rw.capital_total_loot > 0 %}
+                            <span class="text-slate-400 font-medium text-[11px]">— (bez rozpisu z API)</span>
+                        {% else %}
+                            <strong class="text-white tabular-nums">{{ rw.participants_count or 0 }}</strong>
+                        {% endif %}
                     </div>
                     {% if rw.participants_count and rw.participants_count > 0 %}
                     <div class="flex justify-between">
@@ -95,7 +99,11 @@
 
             <div class="pt-3 border-t border-slate-800">
                 <a href="/rw/{{ rw.id }}" class="w-full py-1.5 px-3 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors flex items-center justify-center gap-1.5">
-                    Žebříček hráčů →
+                    {% if (rw.participants_count or 0) == 0 and rw.capital_total_loot > 0 %}
+                        Detail víkendu &rarr;
+                    {% else %}
+                        Žebříček hráčů &rarr;
+                    {% endif %}
                 </a>
             </div>
         </div>

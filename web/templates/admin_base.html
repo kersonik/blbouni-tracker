@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Administrace{% endblock %} | BLBOUNI</title>
+    <!-- Tailwind CSS přes oficiální CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        amber: {
+                            450: '#f7ab0a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500 selection:text-slate-950">
+
+    <!-- Horní lišta administrace -->
+    <header class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-sm border-b border-amber-500/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-14 sm:h-16">
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-3">
+                    <a href="/admin" class="flex items-center gap-2.5 group">
+                        <div class="w-8 h-8 rounded-md bg-amber-500/10 border border-amber-500/40 flex items-center justify-center text-amber-400 group-hover:bg-amber-500/20 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-base font-bold tracking-wide text-white group-hover:text-amber-400 transition-colors uppercase flex items-center gap-2">
+                                BLBOUNI <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">ADMIN</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Desktop Navigace -->
+                <nav class="hidden md:flex items-center space-x-1 lg:space-x-1.5 text-xs font-semibold">
+                    <a href="/admin" class="px-2.5 py-1.5 rounded-md transition-colors {% if active_tab == 'dashboard' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                        Přehled
+                    </a>
+                    <a href="/admin/notes" class="px-2.5 py-1.5 rounded-md transition-colors {% if active_tab == 'notes' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                        Poznámky k hráčům
+                    </a>
+                    <a href="/admin/overrides" class="px-2.5 py-1.5 rounded-md transition-colors {% if active_tab == 'overrides' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                        Ruční opravy & Omluvenky
+                    </a>
+                    <a href="/admin/cg-import" class="px-2.5 py-1.5 rounded-md transition-colors {% if active_tab == 'cg_import' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800{% endif %}">
+                        Import Clan Games
+                    </a>
+                </nav>
+
+                <!-- Pravá část: Veřejný web a odhlášení -->
+                <div class="flex items-center gap-2">
+                    <a href="/" target="_blank" class="text-xs px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        <span class="hidden sm:inline">Veřejný web</span>
+                    </a>
+                    <a href="/admin/logout" class="text-xs px-2.5 py-1.5 rounded-md bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/40 transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>Odhlásit</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Mobilní navigace -->
+            <div class="md:hidden flex items-center gap-1 overflow-x-auto py-2 border-t border-slate-800/60 text-xs font-semibold">
+                <a href="/admin" class="whitespace-nowrap px-2 py-1 rounded {% if active_tab == 'dashboard' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300{% endif %}">Přehled</a>
+                <a href="/admin/notes" class="whitespace-nowrap px-2 py-1 rounded {% if active_tab == 'notes' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300{% endif %}">Poznámky</a>
+                <a href="/admin/overrides" class="whitespace-nowrap px-2 py-1 rounded {% if active_tab == 'overrides' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300{% endif %}">Opravy & Omluvenky</a>
+                <a href="/admin/cg-import" class="whitespace-nowrap px-2 py-1 rounded {% if active_tab == 'cg_import' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300{% endif %}">Import CG</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní obsah -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Zprávy a oznámení -->
+        {% if request.query_params.get('success') %}
+        <div class="mb-5 p-3 rounded-md bg-emerald-950/40 border border-emerald-800/40 text-emerald-300 text-sm flex items-center gap-2">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <div>
+                {% if request.query_params.get('success') == 'created' %}
+                    Záznam byl úspěšně uložen.
+                {% elif request.query_params.get('success') == 'deleted' %}
+                    Záznam byl úspěšně smazán.
+                {% elif request.query_params.get('success') == 'updated' %}
+                    Změny byly úspěšně uloženy.
+                {% elif request.query_params.get('success') == 'imported' %}
+                    Import Clan Games byl dokončen. Spárováno: {{ request.query_params.get('matched', 0) }}, nespárováno: {{ request.query_params.get('unmatched', 0) }}.
+                {% elif request.query_params.get('success') == 'resolved' %}
+                    Záznam byl úspěšně spárován s hráčem a body byly přičteny.
+                {% else %}
+                    Operace proběhla úspěšně.
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get('error') %}
+        <div class="mb-5 p-3 rounded-md bg-rose-950/40 border border-rose-800/40 text-rose-300 text-sm flex items-center gap-2">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div>
+                {% if request.query_params.get('error') == 'missing_data' %}
+                    Vyplňte prosím všechna povinná pole.
+                {% elif request.query_params.get('error') == 'missing_player' %}
+                    Vyberte prosím platného hráče.
+                {% else %}
+                    Došlo k chybě při provádění požadavku.
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Patička -->
+    <footer class="mt-auto border-t border-slate-900 bg-slate-950/90 py-5 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4">
+            Interní administrátorský panel klanové rodiny BLBOUNI. Všechny operace jsou zaznamenávány v audit logu.
+        </div>
+    </footer>
+
+</body>
+</html>
