@@ -83,50 +83,181 @@
         </div>
     </div>
 
-    <!-- 2. FILTR OBDOBÍ -->
-    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-3.5 sm:p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <form method="get" action="/players/{{ player.tag|clean_tag }}" class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-3">
-                <span class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+    <!-- 2. CELKOVÁ BILANCE HRÁČE -->
+    {% set period = current_period or '6m' %}
+    {% set b = balance or {} %}
+    {% set clean_ptag = player.tag|clean_tag %}
+    <section id="bilance" class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                     </svg>
-                    Filtr období:
-                </span>
+                    <span>Celková bilance hráče</span>
+                </h2>
+
+                <!-- Spolehlivost -->
+                {% if b.reliability_tier == 'high' %}
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono">
+                        Spolehlivost: {{ b.reliability_label }}{% if b.reliability_score is not none %} ({{ b.reliability_score }}%){% endif %}
+                    </span>
+                {% elif b.reliability_tier == 'medium' %}
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 font-mono">
+                        Spolehlivost: {{ b.reliability_label }}{% if b.reliability_score is not none %} ({{ b.reliability_score }}%){% endif %}
+                    </span>
+                {% elif b.reliability_tier == 'warn' %}
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-500/15 text-orange-300 border border-orange-500/30 font-mono">
+                        Spolehlivost: {{ b.reliability_label }}{% if b.reliability_score is not none %} ({{ b.reliability_score }}%){% endif %}
+                    </span>
+                {% elif b.reliability_tier == 'low' %}
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono">
+                        Spolehlivost: {{ b.reliability_label }}{% if b.reliability_score is not none %} ({{ b.reliability_score }}%){% endif %}
+                    </span>
+                {% elif b.reliability_label %}
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-800 text-zinc-400 border border-white/[0.06] font-mono">
+                        Spolehlivost: {{ b.reliability_label }}
+                    </span>
+                {% endif %}
+            </div>
+
+            <!-- Kopírování souhrnu na Discord -->
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    data-copy-target="#discord-summary-text"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 hover:text-amber-300 border border-white/[0.08] text-xs font-semibold transition-colors"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span>Kopírovat souhrn na Discord</span>
+                </button>
+                <textarea id="discord-summary-text" class="sr-only" readonly>{{ discord_summary or '' }}</textarea>
+            </div>
+        </div>
+
+        <!-- Přepínač období & Od/Do -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1 pb-2 border-b border-white/[0.06]">
+            <div class="flex flex-wrap items-center gap-1.5">
+                {% for p_key, p_label in [('30d', '30 dní'), ('90d', '90 dní'), ('6m', '6 měsíců'), ('all', 'Celkem')] %}
+                <a
+                    href="/players/{{ clean_ptag }}?period={{ p_key }}#bilance"
+                    class="px-3 py-1.5 rounded-md text-xs font-semibold border transition-all {% if period == p_key %}bg-amber-400 text-zinc-950 border-amber-400 shadow-sm{% else %}bg-zinc-950/70 text-zinc-300 border-white/[0.08] hover:text-white hover:bg-white/[0.04]{% endif %}"
+                >
+                    {{ p_label }}
+                </a>
+                {% endfor %}
+            </div>
+
+            <form method="get" action="/players/{{ clean_ptag }}#bilance" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <div class="flex items-center gap-1.5">
                     <label for="date-from" class="text-xs text-zinc-400">Od:</label>
-                    <input 
-                        type="date" 
-                        id="date-from" 
-                        name="from" 
-                        value="{{ date_from }}" 
+                    <input
+                        type="date"
+                        id="date-from"
+                        name="from"
+                        value="{{ date_from or '' }}"
                         class="px-2.5 py-1.5 rounded-md bg-zinc-950 border border-white/[0.08] text-xs text-zinc-200 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
                     >
                 </div>
                 <div class="flex items-center gap-1.5">
                     <label for="date-to" class="text-xs text-zinc-400">Do:</label>
-                    <input 
-                        type="date" 
-                        id="date-to" 
-                        name="to" 
-                        value="{{ date_to }}" 
+                    <input
+                        type="date"
+                        id="date-to"
+                        name="to"
+                        value="{{ date_to or '' }}"
                         class="px-2.5 py-1.5 rounded-md bg-zinc-950 border border-white/[0.08] text-xs text-zinc-200 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
                     >
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2">
                 <button type="submit" class="px-3.5 py-1.5 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition-colors">
                     Filtrovat
                 </button>
                 {% if date_from or date_to %}
-                <a href="/players/{{ player.tag|clean_tag }}" class="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 font-medium text-xs border border-white/[0.08] transition-colors">
-                    Resetovat
+                <a href="/players/{{ clean_ptag }}?period=6m#bilance" class="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 font-medium text-xs border border-white/[0.08] transition-colors">
+                    Reset
                 </a>
                 {% endif %}
+            </form>
+        </div>
+
+        <!-- 4 KPI karty bilance -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- 1. Clan Wars (CW) -->
+            <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3.5 flex flex-col justify-between">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Clan Wars (CW)</div>
+                    <div class="mt-2 flex items-baseline justify-between gap-2">
+                        <span class="text-lg font-bold text-white font-mono tabular-nums">
+                            {{ b.cw_attacks_used or 0 }} / {{ b.cw_attacks_possible or 0 }} <span class="text-xs font-normal text-zinc-400">Attacks</span>
+                        </span>
+                        <span class="text-sm font-bold font-mono tabular-nums {% if b.cw_pct is not none and b.cw_pct >= 90 %}text-emerald-400{% elif b.cw_pct is not none and b.cw_pct >= 70 %}text-amber-400{% elif b.cw_pct is not none %}text-rose-400{% else %}text-zinc-500{% endif %}">
+                            {{ b.cw_pct|pct_cz }}
+                        </span>
+                    </div>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-zinc-400 font-mono tabular-nums">
+                    <span>Dobrovolné: <strong class="text-amber-400">{{ b.cw_vol_attacks or 0 }}</strong></span>
+                    <span>Stars: <strong class="text-zinc-200">{{ b.cw_stars if b.cw_stars is not none else '—' }}</strong></span>
+                </div>
             </div>
-        </form>
-    </div>
+
+            <!-- 2. War League (CWL) -->
+            <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3.5 flex flex-col justify-between">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">War League (CWL)</div>
+                    <div class="mt-2 flex items-baseline justify-between gap-2">
+                        <span class="text-lg font-bold text-white font-mono tabular-nums">
+                            {{ b.cwl_attacks_done or 0 }} / {{ b.cwl_rounds_deployed or 0 }} <span class="text-xs font-normal text-zinc-400">Attacks</span>
+                        </span>
+                        <span class="text-sm font-bold font-mono tabular-nums {% if b.cwl_pct is not none and b.cwl_pct >= 90 %}text-emerald-400{% elif b.cwl_pct is not none %}text-amber-400{% else %}text-zinc-500{% endif %}">
+                            {{ b.cwl_pct|pct_cz }}
+                        </span>
+                    </div>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-zinc-400 font-mono tabular-nums">
+                    <span>Nasazeno kol: <strong class="text-zinc-200">{{ b.cwl_rounds_deployed or 0 }}</strong></span>
+                    <span>Stars: <strong class="text-zinc-200">{{ b.cwl_stars if b.cwl_stars is not none else '—' }}</strong></span>
+                </div>
+            </div>
+
+            <!-- 3. Absence -->
+            <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3.5 flex flex-col justify-between">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Absence</div>
+                    <div class="mt-2 flex items-baseline justify-between gap-2">
+                        <span class="text-xs text-zinc-400">Neomluveno:</span>
+                        <span class="text-lg font-bold font-mono tabular-nums {% if (b.unexcused_attacks or 0) > 0 %}text-rose-400{% else %}text-emerald-400{% endif %}">
+                            {{ b.unexcused_attacks or 0 }} <span class="text-xs font-normal text-zinc-400">({{ b.unexcused_events or 0 }} akcí)</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-zinc-400 font-mono tabular-nums">
+                    <span>Omluveno:</span>
+                    <span class="text-amber-400 font-semibold">{{ b.excused_attacks or 0 }} ({{ b.excused_events or 0 }} akcí)</span>
+                </div>
+            </div>
+
+            <!-- 4. Clan Games & Raid Weekend -->
+            <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3.5 flex flex-col justify-between">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Clan Games &amp; Raid Weekend</div>
+                    <div class="mt-2 flex items-baseline justify-between gap-2">
+                        <span class="text-xs text-zinc-400">CG:</span>
+                        <span class="text-base font-bold text-amber-400 font-mono tabular-nums">
+                            {{ (b.cg_points_total or 0)|num_cz }} b.
+                            <span class="text-[11px] font-normal text-zinc-400">(průměr {{ (b.cg_avg_points or 0)|num_cz }} b. / {{ b.cg_seasons_count or 0 }} sez.)</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-zinc-400 font-mono tabular-nums">
+                    <span>RW Loot: <strong class="text-white">{{ (b.rw_capital_gold or 0)|num_cz }}</strong></span>
+                    <span>{{ b.rw_attacks_used or 0 }}/{{ b.rw_attack_limit or 0 }} Attacks</span>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- 3. SOUHRNNÉ KARTY STATISTIK (PŘEPOČÍTÁVANÉ FILTREM) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -298,7 +429,8 @@
     <!-- HISTORIE & AKTIVITA HRÁČE -->
     {% set tl_counts = timeline_counts or {} %}
     {% set tl_events = timeline_events or [] %}
-    <section class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] space-y-4">
+    <section id="historie" class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] space-y-4">
+        <div id="player-timeline-section" class="space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
                 <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
@@ -431,14 +563,27 @@
             {% endfor %}
         </div>
 
-        <div id="timeline-empty-filter" class="hidden py-8 text-center text-zinc-500 text-xs rounded-md bg-zinc-950/40 border border-white/[0.04]">
+        <div id="timeline-empty" class="hidden py-8 text-center text-zinc-500 text-xs rounded-md bg-zinc-950/40 border border-white/[0.04]">
             Pro vybranou kategorii nejsou u tohoto hráče žádné události.
+        </div>
+
+        <div id="timeline-pagination" class="hidden pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="timeline-page-info" class="text-zinc-400 font-mono tabular-nums"></span>
+            <div class="flex items-center gap-2">
+                <button type="button" id="timeline-prev" class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08] transition-colors font-medium">
+                    ← Předchozí
+                </button>
+                <button type="button" id="timeline-next" class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08] transition-colors font-medium">
+                    Další →
+                </button>
+            </div>
         </div>
         {% else %}
         <div class="py-8 text-center text-zinc-500 text-xs rounded-md bg-zinc-950/40 border border-white/[0.04]">
             Pro tohoto hráče zatím nebyly zaznamenány žádné události historie či neodehraných Attacks.
         </div>
         {% endif %}
+        </div>
     </section>
 
     <!-- 4. PŘEPÍNATELNÉ ZÁLOŽKY (CW / CWL / CG / RW) -->
@@ -790,41 +935,4 @@
     </div>
 
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-(function () {
-    const pills = document.querySelectorAll('.timeline-pill');
-    const items = document.querySelectorAll('.timeline-item');
-    const emptyState = document.getElementById('timeline-empty-filter');
-    if (!pills.length) return;
-
-    const activeClasses = ['bg-amber-400/15', 'text-amber-300', 'border-amber-400/40'];
-    const inactiveClasses = ['bg-zinc-950/70', 'text-zinc-400', 'border-white/[0.08]', 'hover:text-zinc-200', 'hover:bg-white/[0.04]'];
-
-    pills.forEach(function (pill) {
-        pill.addEventListener('click', function () {
-            const category = pill.getAttribute('data-timeline-filter');
-
-            pills.forEach(function (p) {
-                const isCurrent = p === pill;
-                activeClasses.forEach(function (c) { p.classList.toggle(c, isCurrent); });
-                inactiveClasses.forEach(function (c) { p.classList.toggle(c, !isCurrent); });
-            });
-
-            let visibleCount = 0;
-            items.forEach(function (item) {
-                const match = category === 'all' || item.getAttribute('data-category') === category;
-                item.classList.toggle('hidden', !match);
-                if (match) visibleCount++;
-            });
-
-            if (emptyState) {
-                emptyState.classList.toggle('hidden', visibleCount > 0);
-            }
-        });
-    });
-})();
-</script>
 {% endblock %}

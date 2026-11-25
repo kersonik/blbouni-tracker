@@ -58,16 +58,16 @@
         <!-- Horní navigační lišta -->
         <header class="sticky top-0 z-50 bg-zinc-950/80 backdrop-blur-md border-b border-white/[0.08]">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-14 sm:h-16">
+                <div class="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3">
                     <!-- Logo & Brand -->
-                    <div class="flex items-center gap-3">
-                        <a href="/" class="flex items-center gap-2.5 group">
+                    <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                        <a href="/" class="flex items-center gap-2 group">
                             <div class="w-8 h-8 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-400/20 group-hover:border-amber-400/50 transition-all shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" />
                                 </svg>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="hidden sm:flex items-center gap-2">
                                 <span class="text-base font-bold tracking-wider text-white group-hover:text-amber-400 transition-colors uppercase">
                                     BLBOUNI
                                 </span>
@@ -76,37 +76,76 @@
                     </div>
 
                     <!-- Desktop Navigace -->
-                    <nav class="hidden md:flex items-center space-x-1 lg:space-x-1.5 text-xs font-medium">
-                        <a href="/" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path == '/' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                    <nav class="hidden lg:flex items-center space-x-0.5 xl:space-x-1 text-[11px] xl:text-xs font-medium">
+                        <a href="/" class="whitespace-nowrap px-2 xl:px-2.5 py-1.5 rounded-md transition-all {% if request.url.path == '/' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Přehled
                         </a>
-                        <a href="/players" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/players') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/players" class="whitespace-nowrap px-2 xl:px-2.5 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/players') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Hráči
                         </a>
-                        <a href="/absences" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/absences') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/absences" class="whitespace-nowrap px-2 xl:px-2.5 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/absences') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Aktivita &amp; Absence
                         </a>
-                        <a href="/cw" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cw') and not request.url.path.startswith('/cwl') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/cw" class="whitespace-nowrap px-2 xl:px-2.5 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cw') and not request.url.path.startswith('/cwl') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Clan Wars
                         </a>
-                        <a href="/cwl" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cwl') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/cwl" class="whitespace-nowrap px-2 xl:px-2.5 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cwl') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             War League
                         </a>
-                        <a href="/cg" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cg') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/cg" class="whitespace-nowrap px-2 xl:px-2.5 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/cg') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Clan Games
                         </a>
-                        <a href="/rw" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/rw') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/rw" class="whitespace-nowrap px-2 xl:px-2.5 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/rw') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Raid Weekend
                         </a>
-                        <a href="/stats" class="px-3 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/stats') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/stats" class="whitespace-nowrap px-2 xl:px-2.5 py-1.5 rounded-md transition-all {% if request.url.path.startswith('/stats') %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Statistiky
                         </a>
                     </nav>
 
-                    <!-- Pravá část: Indikátor synchronizace & mobilní tlačítko -->
-                    <div class="flex items-center gap-3">
+                    <!-- Pravá část: Příkazové hledání, indikátor synchronizace & mobilní tlačítko -->
+                    <div class="flex items-center gap-2 sm:gap-2.5 flex-1 lg:flex-initial justify-end min-w-0">
+                        <!-- Command search widget -->
+                        <div class="relative flex-1 max-w-[230px] sm:max-w-[260px] lg:w-44 xl:w-56">
+                            <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-zinc-500">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </span>
+                            <input
+                                type="text"
+                                id="cmd-search-input"
+                                autocomplete="off"
+                                spellcheck="false"
+                                placeholder="Hledat hráče (/, Ctrl+K)..."
+                                aria-label="Hledat hráče"
+                                aria-controls="cmd-search-results"
+                                class="w-full pl-8 pr-11 py-1.5 rounded-md bg-zinc-900/90 border border-white/[0.08] focus:border-amber-400 focus:ring-1 focus:ring-amber-400 text-xs text-zinc-100 placeholder-zinc-500 transition-colors"
+                            >
+                            <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    id="cmd-search-clear"
+                                    class="hidden p-0.5 rounded text-zinc-500 hover:text-zinc-200 transition-colors"
+                                    aria-label="Vymazat hledání"
+                                >
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                                <kbd id="cmd-search-hint" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-zinc-950 border border-white/[0.1] text-[10px] font-mono text-zinc-400 select-none">
+                                    /
+                                </kbd>
+                            </div>
+                            <div id="cmd-search-results" role="listbox" class="hidden absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-zinc-925 border border-white/[0.12] rounded-lg shadow-2xl z-50 overflow-hidden">
+                                <div class="px-3.5 py-2 bg-zinc-950/90 border-b border-white/[0.06] text-[11px] text-zinc-500 font-mono">
+                                    Zkratky: <span class="text-zinc-300">bilance &lt;jméno&gt;</span> · <span class="text-zinc-300">absence &lt;jméno&gt;</span>
+                                </div>
+                            </div>
+                        </div>
+
                         {% if last_sync_info %}
-                        <div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-900/90 border border-white/[0.08] text-[11px] font-mono text-zinc-400 cursor-default shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]" title="Poslední synchronizace: {{ last_sync_info.full_str }}">
+                        <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-900/90 border border-white/[0.08] text-[11px] font-mono text-zinc-400 cursor-default shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] flex-shrink-0" title="Poslední synchronizace: {{ last_sync_info.full_str }}">
                             <span class="relative flex h-2 w-2">
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -116,7 +155,7 @@
                         {% endif %}
 
                         <!-- Mobilní menu tlačítko -->
-                        <div class="flex md:hidden">
+                        <div class="flex lg:hidden flex-shrink-0">
                             <button id="mobile-menu-btn" type="button" class="p-2 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] border border-white/[0.06] transition-colors focus:outline-none" aria-label="Otevřít navigaci">
                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16" />
@@ -127,7 +166,7 @@
                 </div>
 
                 <!-- Mobilní rozbalovací navigace -->
-                <div id="mobile-menu" class="hidden md:hidden py-3 border-t border-white/[0.08] space-y-1 text-sm font-medium">
+                <div id="mobile-menu" class="hidden lg:hidden py-3 border-t border-white/[0.08] space-y-1 text-sm font-medium">
                     <a href="/" class="block px-3 py-2 rounded-md {% if request.url.path == '/' %}bg-amber-400/10 text-amber-400 font-semibold border border-amber-400/30{% else %}text-zinc-300 hover:bg-white/[0.04]{% endif %}">
                         Přehled
                     </a>

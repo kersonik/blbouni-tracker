@@ -1,0 +1,425 @@
+{% extends "base.html" %}
+
+{% block title %}{{ clan.name }} – Bilance klanu{% endblock %}
+
+{% block content %}
+{% set period = current_period or '6m' %}
+{% set cs = clan_summary or {} %}
+{% set clean_clan_tag = clan.tag|clean_tag %}
+{% set base_clan_url = '/clans/' ~ clean_clan_tag %}
+{% set archived_flag = 1 if include_archived else 0 %}
+
+<div class="space-y-6">
+
+    <!-- Drobečková navigace -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs text-zinc-500 font-mono">
+            <a href="/" class="hover:text-zinc-300 transition-colors">Přehled</a>
+            <span class="text-zinc-700">/</span>
+            <span class="text-amber-400 font-semibold font-sans">{{ clan.name }}</span>
+        </div>
+
+        <!-- Přepínač klanů rodiny (BLBOUNI -> BÉČKO BLBOUNI -> C - BLBOUNI) -->
+        {% if clans %}
+        <div class="flex flex-wrap items-center gap-1.5">
+            {% for c in clans %}
+            <a
+                href="/clans/{{ c.tag|clean_tag }}?period={{ period }}{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}{% if include_archived %}&archived=1{% endif %}"
+                class="px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors {% if c.tag == clan.tag %}bg-amber-400/15 text-amber-300 border-amber-400/40{% else %}bg-zinc-900/80 text-zinc-400 border-white/[0.08] hover:text-white hover:bg-white/[0.04]{% endif %}"
+            >
+                {{ c.name }}
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Hero karta klanu -->
+    <div class="rounded-lg bg-zinc-900/80 border border-white/[0.08] p-5 sm:p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="flex items-start sm:items-center gap-4">
+                {% set img_url = badge_url or clan.badge_url %}
+                {% if img_url %}
+                <img src="{{ img_url }}" alt="{{ clan.name }}" class="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow flex-shrink-0" loading="lazy">
+                {% endif %}
+                <div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                            {{ clan.name }}
+                        </h1>
+                        {% if clan.is_war_log_public %}
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-[11px] font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Public War Log
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-white/[0.06] text-[11px] font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span> Skrytý War Log
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-zinc-400">
+                        <button type="button" data-copy="{{ clan.tag }}" class="inline-flex items-center gap-1.5 font-mono bg-zinc-950 px-2.5 py-1 rounded border border-white/[0.08] text-amber-400 font-bold hover:border-amber-400/40 transition-colors group" title="Kopírovat tag klanu">
+                            <span>{{ clan.tag }}</span>
+                            <svg class="w-3.5 h-3.5 text-zinc-500 group-hover:text-amber-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                        </button>
+                        <span class="text-zinc-700">•</span>
+                        <span>
+                            Členů: <strong class="text-white font-mono tabular-nums">{{ active_members if active_members is defined else (clan.active_members or 0) }}</strong>
+                            <span class="text-zinc-500 font-mono">/ 50</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rychlá navigace sekcí klanu -->
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="/players?clan={{ clean_clan_tag }}" class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors">
+                    Hráči
+                </a>
+                <a href="/cw?clan={{ clean_clan_tag }}" class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors">
+                    Clan Wars
+                </a>
+                <a href="/cwl?clan={{ clean_clan_tag }}" class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors">
+                    War League
+                </a>
+                <a href="/cg?clan={{ clean_clan_tag }}" class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors">
+                    Clan Games
+                </a>
+                <a href="/rw?clan={{ clean_clan_tag }}" class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 text-xs font-medium border border-white/[0.08] transition-colors">
+                    Raid Weekend
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sekce Bilance členů -->
+    <section class="space-y-4">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-bold text-white tracking-tight">Bilance členů</h2>
+                <p class="text-xs text-zinc-400 mt-0.5">
+                    Souhrnná aktivita, docházka v Clan Wars, War League, Clan Games a Raid Weekend za zvolené období.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Přepínač bývalých členů -->
+                <a
+                    href="{{ base_clan_url }}?period={{ period }}{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}&archived={{ 0 if include_archived else 1 }}"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors {% if include_archived %}bg-amber-400/15 text-amber-300 border-amber-400/40{% else %}bg-zinc-900/80 text-zinc-300 border-white/[0.08] hover:bg-white/[0.04]{% endif %}"
+                >
+                    <span class="w-3.5 h-3.5 rounded border flex items-center justify-center {% if include_archived %}bg-amber-400 border-amber-400 text-zinc-950{% else %}border-zinc-600{% endif %}">
+                        {% if include_archived %}
+                        <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                        </svg>
+                        {% endif %}
+                    </span>
+                    <span>Zobrazit i bývalé členy</span>
+                </a>
+
+                <!-- Export CSV -->
+                <a
+                    href="{{ base_clan_url }}/export.csv?period={{ period }}&from={{ date_from or '' }}&to={{ date_to or '' }}&archived={{ archived_flag }}"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition-colors shadow-sm"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Export CSV (bilance)</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Ovládací panel období -->
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-3.5 sm:p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <!-- Rychlé přepínače období -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    {% for p_key, p_label in [('30d', '30 dní'), ('90d', '90 dní'), ('6m', '6 měsíců'), ('all', 'Celkem')] %}
+                    <a
+                        href="{{ base_clan_url }}?period={{ p_key }}{% if include_archived %}&archived=1{% endif %}"
+                        class="px-3 py-1.5 rounded-md text-xs font-semibold border transition-all {% if period == p_key %}bg-amber-400 text-zinc-950 border-amber-400 shadow-sm{% else %}bg-zinc-950/70 text-zinc-300 border-white/[0.08] hover:text-white hover:bg-white/[0.04]{% endif %}"
+                    >
+                        {{ p_label }}
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <!-- Vlastní rozsah Od / Do -->
+                <form method="get" action="{{ base_clan_url }}" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    {% if include_archived %}
+                    <input type="hidden" name="archived" value="1">
+                    {% endif %}
+                    <div class="flex items-center gap-1.5">
+                        <label for="clan-date-from" class="text-xs text-zinc-400">Od:</label>
+                        <input
+                            type="date"
+                            id="clan-date-from"
+                            name="from"
+                            value="{{ date_from or '' }}"
+                            class="px-2.5 py-1.5 rounded-md bg-zinc-950 border border-white/[0.08] text-xs text-zinc-200 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
+                        >
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <label for="clan-date-to" class="text-xs text-zinc-400">Do:</label>
+                        <input
+                            type="date"
+                            id="clan-date-to"
+                            name="to"
+                            value="{{ date_to or '' }}"
+                            class="px-2.5 py-1.5 rounded-md bg-zinc-950 border border-white/[0.08] text-xs text-zinc-200 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
+                        >
+                    </div>
+                    <button type="submit" class="px-3.5 py-1.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-zinc-100 font-semibold text-xs border border-white/[0.08] transition-colors">
+                        Filtrovat
+                    </button>
+                    {% if date_from or date_to %}
+                    <a href="{{ base_clan_url }}?period=6m{% if include_archived %}&archived=1{% endif %}" class="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 text-xs border border-white/[0.08] transition-colors">
+                        Reset
+                    </a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <!-- 5 souhrnných KPI dlaždic klanu -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Clan Wars</div>
+                <div class="text-xl font-bold font-mono tabular-nums mt-1.5 {% if cs.cw_pct is not none and cs.cw_pct >= 90 %}text-emerald-400{% elif cs.cw_pct is not none and cs.cw_pct >= 70 %}text-amber-400{% elif cs.cw_pct is not none %}text-rose-400{% else %}text-zinc-500{% endif %}">
+                    {{ cs.cw_pct|pct_cz }}
+                </div>
+                <div class="text-[11px] text-zinc-500 font-mono tabular-nums mt-0.5">
+                    {{ cs.cw_attacks_used or 0 }} / {{ cs.cw_attacks_possible or 0 }} Attacks
+                </div>
+            </div>
+
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">War League</div>
+                <div class="text-xl font-bold font-mono tabular-nums mt-1.5 text-amber-400">
+                    {{ cs.cwl_pct|pct_cz }}
+                </div>
+                <div class="text-[11px] text-zinc-500 font-mono tabular-nums mt-0.5">
+                    {{ cs.cwl_attacks_done or 0 }} / {{ cs.cwl_rounds_deployed or 0 }} Attacks
+                </div>
+            </div>
+
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Absence</div>
+                <div class="text-xl font-bold font-mono tabular-nums mt-1.5 {% if (cs.unexcused_attacks or 0) > 0 %}text-rose-400{% else %}text-emerald-400{% endif %}">
+                    {{ cs.unexcused_attacks or 0 }}
+                </div>
+                <div class="text-[11px] text-zinc-500 font-mono tabular-nums mt-0.5">
+                    neoml. · {{ cs.excused_attacks or 0 }} omluveno
+                </div>
+            </div>
+
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Clan Games</div>
+                <div class="text-xl font-bold font-mono tabular-nums text-white mt-1.5">
+                    {{ (cs.cg_points_total or 0)|num_cz }}
+                </div>
+                <div class="text-[11px] text-zinc-500 mt-0.5">bodů celkem</div>
+            </div>
+
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] col-span-2 sm:col-span-1">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Raid Weekend Loot</div>
+                <div class="text-xl font-bold font-mono tabular-nums text-amber-400 mt-1.5">
+                    {{ (cs.rw_capital_gold or 0)|num_cz }}
+                </div>
+                <div class="text-[11px] text-zinc-500 mt-0.5">Capital Gold</div>
+            </div>
+        </div>
+
+        <!-- Tabulka bilance členů -->
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="px-5 py-3.5 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="font-bold text-white uppercase tracking-wider">Přehled členů</span>
+                    <span class="px-2 py-0.5 rounded bg-zinc-950 border border-white/[0.08] text-amber-400 font-mono font-bold tabular-nums" id="clan-balance-count">
+                        {{ (members_balance or []) | length }}
+                    </span>
+                </div>
+
+                <div class="relative w-full sm:w-64">
+                    <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-zinc-500">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        data-filter-table="#clan-balance-table"
+                        data-count-target="#clan-balance-count"
+                        placeholder="Hledat hráče nebo #tag..."
+                        class="w-full pl-8 pr-3 py-1.5 rounded-md bg-zinc-950 border border-white/[0.08] text-xs text-zinc-200 placeholder-zinc-500 focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
+                    >
+                </div>
+            </div>
+
+            <div class="overflow-x-auto relative">
+                <table id="clan-balance-table" class="w-full text-left text-xs sm:text-sm text-zinc-300" data-sortable>
+                    <thead class="bg-zinc-950 text-zinc-400 uppercase text-[10px] sm:text-xs font-semibold tracking-wider border-b border-white/[0.08]">
+                        <tr>
+                            <th class="py-3 px-3 w-10 text-center" data-sort="number">#</th>
+                            <th class="py-3 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-sort="text">Hráč</th>
+                            <th class="py-3 px-3 text-center whitespace-nowrap" data-sort="percent">CW Attacks</th>
+                            <th class="py-3 px-3 text-center whitespace-nowrap" data-sort="percent">CWL Attacks</th>
+                            <th class="py-3 px-3 text-center whitespace-nowrap" data-sort="number">Neomluveno</th>
+                            <th class="py-3 px-3 text-center whitespace-nowrap" data-sort="number">Omluveno</th>
+                            <th class="py-3 px-3 text-right whitespace-nowrap" data-sort="number">CG Body</th>
+                            <th class="py-3 px-3 text-right whitespace-nowrap" data-sort="number">RW Loot</th>
+                            <th class="py-3 px-3 text-center whitespace-nowrap" data-sort="percent">RW Attacks</th>
+                            <th class="py-3 px-3 text-center whitespace-nowrap" data-sort="number">Spolehlivost</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/[0.04] font-medium">
+                        {% for m in (members_balance or []) %}
+                        <tr class="hover:bg-white/[0.03] transition-colors group">
+                            <td class="py-2.5 px-3 text-center text-xs text-zinc-500 font-mono row-index tabular-nums">
+                                {{ loop.index }}
+                            </td>
+
+                            <td class="py-2.5 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0 whitespace-nowrap" data-val="{{ m.name }}">
+                                <div class="flex items-center gap-2">
+                                    <a href="/players/{{ m.tag|clean_tag }}?period={{ period }}{% if date_from %}&from={{ date_from }}{% endif %}{% if date_to %}&to={{ date_to }}{% endif %}#bilance" class="font-bold text-white group-hover:text-amber-400 transition-colors truncate max-w-[140px] sm:max-w-none">
+                                        {{ m.name }}
+                                    </a>
+                                    {% if not m.is_active %}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-800 text-zinc-400 border border-white/[0.06]">
+                                        Bývalý
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                <div class="flex items-center gap-1.5 mt-0.5 text-[10px] font-mono text-zinc-500">
+                                    <span>{{ m.tag }}</span>
+                                    {% if m.town_hall %}
+                                    <span>·</span>
+                                    <span class="text-zinc-300">TH {{ m.town_hall }}</span>
+                                    {% endif %}
+                                    {% if m.role %}
+                                    <span>·</span>
+                                    <span class="text-amber-400/80">{{ m.role|coc_role }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <!-- CW Attacks -->
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ m.cw_pct if m.cw_pct is not none else -1 }}">
+                                {% if (m.cw_attacks_possible or 0) > 0 %}
+                                    <div class="font-mono font-bold {% if m.cw_pct is not none and m.cw_pct >= 90 %}text-emerald-400{% elif m.cw_pct is not none and m.cw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %}">
+                                        {{ m.cw_attacks_used }}/{{ m.cw_attacks_possible }}
+                                    </div>
+                                    <div class="text-[10px] font-mono text-zinc-500">{{ m.cw_pct|pct_cz }}</div>
+                                {% else %}
+                                    <span class="text-zinc-600 font-mono">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- CWL Attacks -->
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ m.cwl_pct if m.cwl_pct is not none else -1 }}">
+                                {% if (m.cwl_rounds_deployed or 0) > 0 %}
+                                    <div class="font-mono font-bold text-amber-400">
+                                        {{ m.cwl_attacks_done }}/{{ m.cwl_rounds_deployed }}
+                                    </div>
+                                    <div class="text-[10px] font-mono text-zinc-500">{{ m.cwl_pct|pct_cz }}</div>
+                                {% else %}
+                                    <span class="text-zinc-600 font-mono">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Neomluveno -->
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono tabular-nums" data-val="{{ m.unexcused_attacks or 0 }}">
+                                {% if (m.unexcused_attacks or 0) > 0 %}
+                                    <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold text-xs">
+                                        {{ m.unexcused_attacks }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-zinc-600">0</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Omluveno -->
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono tabular-nums" data-val="{{ m.excused_attacks or 0 }}">
+                                {% if (m.excused_attacks or 0) > 0 %}
+                                    <span class="px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30 font-bold text-xs">
+                                        {{ m.excused_attacks }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-zinc-600">0</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- CG Body -->
+                            <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono font-bold tabular-nums" data-val="{{ m.cg_points_total or 0 }}">
+                                {% if (m.cg_points_total or 0) > 0 %}
+                                    <span class="text-amber-400">{{ m.cg_points_total|num_cz }}</span>
+                                {% else %}
+                                    <span class="text-zinc-600 font-normal">0</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- RW Loot -->
+                            <td class="py-2.5 px-3 text-right whitespace-nowrap font-mono font-bold tabular-nums" data-val="{{ m.rw_capital_gold or 0 }}">
+                                {% if (m.rw_capital_gold or 0) > 0 %}
+                                    <span class="text-amber-400">{{ m.rw_capital_gold|num_cz }}</span>
+                                {% else %}
+                                    <span class="text-zinc-600 font-normal">0</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- RW Attacks -->
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono tabular-nums" data-val="{{ m.rw_pct if m.rw_pct is not none else -1 }}">
+                                {% if (m.rw_attack_limit or 0) > 0 %}
+                                    <span class="{% if m.rw_pct is not none and m.rw_pct >= 90 %}text-emerald-400{% elif m.rw_pct is not none and m.rw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %} font-bold">
+                                        {{ m.rw_attacks_used }}/{{ m.rw_attack_limit }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-zinc-600">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Spolehlivost -->
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ m.reliability_score if m.reliability_score is not none else -1 }}">
+                                {% if m.reliability_tier == 'high' %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono">
+                                        {{ m.reliability_label }}{% if m.reliability_score is not none %} {{ m.reliability_score }}%{% endif %}
+                                    </span>
+                                {% elif m.reliability_tier == 'medium' %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 font-mono">
+                                        {{ m.reliability_label }}{% if m.reliability_score is not none %} {{ m.reliability_score }}%{% endif %}
+                                    </span>
+                                {% elif m.reliability_tier == 'warn' %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-orange-500/15 text-orange-300 border border-orange-500/30 font-mono">
+                                        {{ m.reliability_label }}{% if m.reliability_score is not none %} {{ m.reliability_score }}%{% endif %}
+                                    </span>
+                                {% elif m.reliability_tier == 'low' %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono">
+                                        {{ m.reliability_label }}{% if m.reliability_score is not none %} {{ m.reliability_score }}%{% endif %}
+                                    </span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-800 text-zinc-400 border border-white/[0.06] font-mono">
+                                        {{ m.reliability_label or 'Bez dat' }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr class="no-filter">
+                            <td colspan="10" class="py-10 text-center text-zinc-500 text-xs">
+                                Pro tento klan a zvolené filtry nebyli nalezeni žádní hráči.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

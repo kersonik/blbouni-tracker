@@ -28,7 +28,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             <span>Neodehrané Attacks</span>
-            <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.06] text-[10px] font-mono tabular-nums">{{ (absences or []) | length }}</span>
+            <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.06] text-[10px] font-mono tabular-nums">{{ abs_total if abs_total is defined else ((absences or []) | length) }}</span>
         </button>
 
         <button
@@ -40,7 +40,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
             <span>Příchody a odchody</span>
-            <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.06] text-[10px] font-mono tabular-nums">{{ (membership_events or []) | length }}</span>
+            <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.06] text-[10px] font-mono tabular-nums">{{ mem_total if mem_total is defined else ((membership_events or []) | length) }}</span>
         </button>
     </div>
 
@@ -274,7 +274,7 @@
             <div class="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
                 <h2 class="text-xs font-bold text-white uppercase tracking-wider">Chronologický přehled neodehraných Attacks</h2>
                 <span class="text-xs text-zinc-500 font-mono tabular-nums">
-                    <span id="absences-count" class="text-amber-400 font-bold">{{ (absences or []) | length }}</span> záznamů
+                    <span id="absences-count" class="text-amber-400 font-bold">{{ abs_total if abs_total is defined else ((absences or []) | length) }}</span> záznamů
                 </span>
             </div>
 
@@ -365,6 +365,44 @@
                     </tbody>
                 </table>
             </div>
+
+            {% set cur_abs_page = abs_page or 1 %}
+            {% set tot_abs_pages = abs_total_pages or 1 %}
+            {% set tot_abs_items = abs_total if abs_total is defined else ((absences or []) | length) %}
+            {% if tot_abs_pages > 1 %}
+            <div class="px-5 py-3 border-t border-white/[0.06] bg-zinc-950/60 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span class="text-zinc-400 font-mono tabular-nums">
+                    Strana <strong class="text-white">{{ cur_abs_page }}</strong> / {{ tot_abs_pages }} · Celkem {{ tot_abs_items }} záznamů
+                </span>
+                <div class="flex items-center gap-2">
+                    {% if cur_abs_page > 1 %}
+                    <a
+                        href="/absences?tab=absences&page={{ cur_abs_page - 1 }}&clan={{ current_clan|clean_tag if current_clan else '' }}&event_type={{ current_type or '' }}&excuse={{ current_excuse or 'all' }}&mem_clan={{ current_mem_clan|clean_tag if current_mem_clan else '' }}&mem_type={{ current_mem_type or '' }}&mem_page={{ mem_page or 1 }}#tab-absences"
+                        class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08] transition-colors font-medium"
+                    >
+                        ← Předchozí
+                    </a>
+                    {% else %}
+                    <span class="px-3 py-1.5 rounded-md bg-white/[0.02] text-zinc-600 border border-white/[0.04] cursor-not-allowed">
+                        ← Předchozí
+                    </span>
+                    {% endif %}
+
+                    {% if cur_abs_page < tot_abs_pages %}
+                    <a
+                        href="/absences?tab=absences&page={{ cur_abs_page + 1 }}&clan={{ current_clan|clean_tag if current_clan else '' }}&event_type={{ current_type or '' }}&excuse={{ current_excuse or 'all' }}&mem_clan={{ current_mem_clan|clean_tag if current_mem_clan else '' }}&mem_type={{ current_mem_type or '' }}&mem_page={{ mem_page or 1 }}#tab-absences"
+                        class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08] transition-colors font-medium"
+                    >
+                        Další →
+                    </a>
+                    {% else %}
+                    <span class="px-3 py-1.5 rounded-md bg-white/[0.02] text-zinc-600 border border-white/[0.04] cursor-not-allowed">
+                        Další →
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
         </div>
 
     </section>
@@ -437,7 +475,7 @@
             <div class="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
                 <h2 class="text-xs font-bold text-white uppercase tracking-wider">Historie vstupů, odchodů a rolí</h2>
                 <span class="text-xs text-zinc-500 font-mono tabular-nums">
-                    <span id="membership-count" class="text-amber-400 font-bold">{{ (membership_events or []) | length }}</span> událostí
+                    <span id="membership-count" class="text-amber-400 font-bold">{{ mem_total if mem_total is defined else ((membership_events or []) | length) }}</span> událostí
                 </span>
             </div>
 
@@ -518,6 +556,44 @@
                     </tbody>
                 </table>
             </div>
+
+            {% set cur_mem_page = mem_page or 1 %}
+            {% set tot_mem_pages = mem_total_pages or 1 %}
+            {% set tot_mem_items = mem_total if mem_total is defined else ((membership_events or []) | length) %}
+            {% if tot_mem_pages > 1 %}
+            <div class="px-5 py-3 border-t border-white/[0.06] bg-zinc-950/60 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span class="text-zinc-400 font-mono tabular-nums">
+                    Strana <strong class="text-white">{{ cur_mem_page }}</strong> / {{ tot_mem_pages }} · Celkem {{ tot_mem_items }} událostí
+                </span>
+                <div class="flex items-center gap-2">
+                    {% if cur_mem_page > 1 %}
+                    <a
+                        href="/absences?tab=membership&mem_page={{ cur_mem_page - 1 }}&clan={{ current_clan|clean_tag if current_clan else '' }}&event_type={{ current_type or '' }}&excuse={{ current_excuse or 'all' }}&mem_clan={{ current_mem_clan|clean_tag if current_mem_clan else '' }}&mem_type={{ current_mem_type or '' }}&page={{ abs_page or 1 }}#tab-membership"
+                        class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08] transition-colors font-medium"
+                    >
+                        ← Předchozí
+                    </a>
+                    {% else %}
+                    <span class="px-3 py-1.5 rounded-md bg-white/[0.02] text-zinc-600 border border-white/[0.04] cursor-not-allowed">
+                        ← Předchozí
+                    </span>
+                    {% endif %}
+
+                    {% if cur_mem_page < tot_mem_pages %}
+                    <a
+                        href="/absences?tab=membership&mem_page={{ cur_mem_page + 1 }}&clan={{ current_clan|clean_tag if current_clan else '' }}&event_type={{ current_type or '' }}&excuse={{ current_excuse or 'all' }}&mem_clan={{ current_mem_clan|clean_tag if current_mem_clan else '' }}&mem_type={{ current_mem_type or '' }}&page={{ abs_page or 1 }}#tab-membership"
+                        class="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 border border-white/[0.08] transition-colors font-medium"
+                    >
+                        Další →
+                    </a>
+                    {% else %}
+                    <span class="px-3 py-1.5 rounded-md bg-white/[0.02] text-zinc-600 border border-white/[0.04] cursor-not-allowed">
+                        Další →
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
         </div>
 
     </section>
