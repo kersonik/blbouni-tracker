@@ -8,7 +8,7 @@
     <div>
         <h1 class="text-2xl font-bold tracking-tight text-white">Ruční opravy a omluvenky</h1>
         <p class="text-sm text-zinc-400 mt-1">
-            Manuální korekce povinností, počtu útoků a omluvenek pro CW, CWL i RW. Záznamy s aktivním override jsou trvale chráněny před přepsáním workerem.
+            Manuální korekce povinností, počtu Attacks a omluvenek pro CW, CWL i RW. Záznamy s aktivním override jsou trvale chráněny před přepsáním workerem.
         </p>
     </div>
 
@@ -18,19 +18,19 @@
             href="/admin/overrides?event_type=cw" 
             class="px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all {% if event_type == 'cw' %}bg-amber-400 text-zinc-950 shadow-sm{% else %}bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-850 border border-white/[0.08]{% endif %}"
         >
-            Klasické války (CW)
+            Clan Wars (CW)
         </a>
         <a 
             href="/admin/overrides?event_type=cwl" 
             class="px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all {% if event_type == 'cwl' %}bg-amber-400 text-zinc-950 shadow-sm{% else %}bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-850 border border-white/[0.08]{% endif %}"
         >
-            Liga (CWL)
+            War League (CWL)
         </a>
         <a 
             href="/admin/overrides?event_type=rw" 
             class="px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all {% if event_type == 'rw' %}bg-amber-400 text-zinc-950 shadow-sm{% else %}bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-850 border border-white/[0.08]{% endif %}"
         >
-            Raid Weekendy (RW)
+            Raid Weekend (RW)
         </a>
     </div>
 
@@ -94,7 +94,7 @@
                     {% elif event_type == 'cwl' %}
                         Sezóna: {{ selected_event.season }} &bull; Kolo {{ selected_event.round_number }} &bull; Stav: <span class="font-mono text-zinc-300">{{ selected_event.state }}</span>
                     {% else %}
-                        Víkend: {{ selected_event.start_time | date_cz }} &bull; Celkový kapitálový zisk: <span class="font-mono text-amber-300">{{ selected_event.capital_total_loot | num_cz }}</span>
+                        Víkend: {{ selected_event.start_time | date_cz }} &bull; Celkový Capital Gold Loot: <span class="font-mono text-amber-300">{{ selected_event.capital_total_loot | num_cz }}</span>
                     {% endif %}
                 </div>
             </div>
@@ -114,18 +114,18 @@
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                        <th class="py-2.5 px-4">Hráč</th>
+                        <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Hráč</th>
                         {% if event_type == 'cw' %}
                             <th class="py-2.5 px-4 text-center">Nasazen</th>
                             <th class="py-2.5 px-4 text-center">Pref</th>
                             <th class="py-2.5 px-4">Povinná účast</th>
-                            <th class="py-2.5 px-4">Odehrané útoky</th>
+                            <th class="py-2.5 px-4">Odehrané Attacks</th>
                         {% elif event_type == 'cwl' %}
                             <th class="py-2.5 px-4">Nasazen v kole</th>
-                            <th class="py-2.5 px-4">Odehrál útok</th>
+                            <th class="py-2.5 px-4">Odehrál Attack</th>
                         {% elif event_type == 'rw' %}
-                            <th class="py-2.5 px-4">Útoky</th>
-                            <th class="py-2.5 px-4">Limit útoků</th>
+                            <th class="py-2.5 px-4">Attacks</th>
+                            <th class="py-2.5 px-4">Limit Attacks</th>
                             <th class="py-2.5 px-4">Capital Gold</th>
                         {% endif %}
                         <th class="py-2.5 px-4">Poznámka / Omluvenka</th>
@@ -137,7 +137,7 @@
                     {% for p in participants %}
                     <tr class="hover:bg-white/[0.02] transition-colors {% if p.manual_override %}bg-amber-400/5{% endif %}">
                         <!-- Hráč -->
-                        <td class="py-3 px-4 whitespace-nowrap">
+                        <td class="py-3 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
                             <a href="/players/{{ p.player_tag | clean_tag }}" target="_blank" class="font-bold text-white hover:text-amber-400 transition-colors">
                                 {{ p.player_name }}
                             </a>

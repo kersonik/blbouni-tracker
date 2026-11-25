@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Válka vs {{ war.opponent_name }} (CW){% endblock %}
+{% block title %}Clan War vs {{ war.opponent_name }} (CW){% endblock %}
 
 {% block content %}
 <div class="space-y-6">
@@ -9,7 +9,7 @@
     <div class="flex items-center gap-2 text-xs text-zinc-500 font-mono">
         <a href="/" class="hover:text-zinc-300 transition-colors">Přehled</a>
         <span class="text-zinc-700">/</span>
-        <a href="/cw" class="hover:text-zinc-300 transition-colors">Války (CW)</a>
+        <a href="/cw" class="hover:text-zinc-300 transition-colors">Clan Wars (CW)</a>
         <span class="text-zinc-700">/</span>
         <span class="text-amber-400 font-semibold font-sans">{{ war.clan_name }} vs {{ war.opponent_name }}</span>
     </div>
@@ -77,13 +77,13 @@
                 <span class="font-mono text-amber-400 font-semibold tabular-nums">{{ war.start_time|date_cz }}</span>
             </div>
             <div class="bg-zinc-950/60 p-3 rounded-md border border-white/[0.04]">
-                <span class="text-zinc-500 block mb-1 text-[10px] uppercase font-semibold">Konec války</span>
+                <span class="text-zinc-500 block mb-1 text-[10px] uppercase font-semibold">Konec CW</span>
                 <span class="font-mono text-zinc-200 font-semibold tabular-nums">{{ war.end_time|date_cz }}</span>
             </div>
         </div>
     </div>
 
-    <!-- 2. SOUHRNNÉ STATISTIKY VÁLKY -->
+    <!-- 2. SOUHRNNÉ STATISTIKY CW -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         
         <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
@@ -95,7 +95,7 @@
         </div>
 
         <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-            <div class="text-xs text-zinc-400 font-medium">Povinné útoky</div>
+            <div class="text-xs text-zinc-400 font-medium">Povinné Attacks</div>
             <div class="text-xl font-bold font-mono {% if mand_pct is not none and mand_pct >= 90 %}text-emerald-400{% elif mand_pct is not none and mand_pct >= 70 %}text-amber-400{% else %}text-white{% endif %} mt-1 tabular-nums">
                 {{ mand_used }} <span class="text-xs text-zinc-500 font-normal">/ {{ mand_possible }}</span>
             </div>
@@ -103,7 +103,7 @@
         </div>
 
         <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-            <div class="text-xs text-zinc-400 font-medium">Dobrovolné útoky</div>
+            <div class="text-xs text-zinc-400 font-medium">Dobrovolné Attacks</div>
             <div class="text-xl font-bold text-amber-400 mt-1 font-mono tabular-nums">
                 {{ vol_attacks }}
             </div>
@@ -115,7 +115,7 @@
             <div class="text-xl font-bold font-mono {% if missing_mand_attacks > 0 %}text-rose-400{% else %}text-emerald-400{% endif %} mt-1 tabular-nums">
                 {{ missing_mand_attacks }}
             </div>
-            <div class="text-[11px] text-zinc-500 mt-0.5">z povinných útoků</div>
+            <div class="text-[11px] text-zinc-500 mt-0.5">z povinných Attacks</div>
         </div>
 
     </div>
@@ -156,9 +156,9 @@
                             <th class="py-3 px-3 text-center" data-sort="text">Preference</th>
                             <th class="py-3 px-3 text-center" data-sort="text">Nasazen</th>
                             <th class="py-3 px-3 text-center" data-sort="text">Povinná účast</th>
-                            <th class="py-3 px-3 text-center" data-sort="text">1. útok</th>
-                            <th class="py-3 px-3 text-center" data-sort="text">2. útok</th>
-                            <th class="py-3 px-3 text-center font-mono" data-sort="number">Celkem útoků</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">1. Attack</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">2. Attack</th>
+                            <th class="py-3 px-3 text-center font-mono" data-sort="number">Celkem Attacks</th>
                             <th class="py-3 px-3 text-left" data-sort="text">Poznámka</th>
                         </tr>
                     </thead>

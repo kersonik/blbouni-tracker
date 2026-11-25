@@ -30,7 +30,7 @@
             </div>
 
             <div class="bg-zinc-950/70 p-3.5 rounded-md border border-white/[0.06] text-right min-w-[220px] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <div class="text-xs text-zinc-400">Celkový klanový loot</div>
+                <div class="text-xs text-zinc-400">Celkový Raid Loot</div>
                 <div class="text-2xl font-bold text-amber-400 font-mono tabular-nums mt-0.5">
                     {{ weekend.capital_total_loot|num_cz }}
                 </div>
@@ -51,15 +51,15 @@
                 {% endif %}
             </div>
             <div class="bg-zinc-950/60 p-3 rounded-md border border-white/[0.04]">
-                <span class="text-zinc-500 block mb-1 text-[10px] uppercase font-semibold">Odehráno útoků</span>
+                <span class="text-zinc-500 block mb-1 text-[10px] uppercase font-semibold">Odehráno Attacks</span>
                 <span class="font-bold text-white text-base font-mono tabular-nums">{{ total_attacks }} / {{ total_attack_limit }}</span>
             </div>
             <div class="bg-zinc-950/60 p-3 rounded-md border border-white/[0.04]">
-                <span class="text-zinc-500 block mb-1 text-[10px] uppercase font-semibold">Hráči uloupili</span>
+                <span class="text-zinc-500 block mb-1 text-[10px] uppercase font-semibold">Capital Gold Loot</span>
                 <span class="font-bold text-amber-400 font-mono text-base tabular-nums">{{ total_gold|num_cz }}</span>
             </div>
             <div class="bg-zinc-950/60 p-3 rounded-md border border-white/[0.04]">
-                <span class="text-zinc-500 block mb-1 text-[10px] uppercase font-semibold">Průměr na 1 útok</span>
+                <span class="text-zinc-500 block mb-1 text-[10px] uppercase font-semibold">Průměr na 1 Attack</span>
                 <span class="font-bold text-zinc-200 font-mono text-base tabular-nums">{{ avg_gold_per_attack|num_cz }}</span>
             </div>
         </div>
@@ -70,7 +70,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 class="text-xs font-bold text-zinc-300 uppercase tracking-widest flex items-center gap-2">
                 <span class="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
-                Žebříček rabování hráčů ({{ results|length }})
+                Žebříček Capital Gold Loot hráčů ({{ results|length }})
             </h2>
             {% if results %}
             <div class="relative w-full sm:w-60">
@@ -97,9 +97,9 @@
                         <tr>
                             <th class="py-3 px-3 w-10 text-center" data-sort="number">#</th>
                             <th class="py-3 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-sort="text">Hráč</th>
-                            <th class="py-3 px-3 text-center font-mono" data-sort="number">Útoky</th>
+                            <th class="py-3 px-3 text-center font-mono" data-sort="number">Attacks</th>
                             <th class="py-3 px-3 text-right font-mono" data-sort="number">Capital Gold</th>
-                            <th class="py-3 px-3 text-right font-mono" data-sort="number">Průměr / útok</th>
+                            <th class="py-3 px-3 text-right font-mono" data-sort="number">Průměr / Attack</th>
                             <th class="py-3 px-3 text-left" data-sort="text">Poznámka</th>
                         </tr>
                     </thead>

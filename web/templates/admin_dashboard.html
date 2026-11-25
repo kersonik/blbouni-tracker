@@ -79,7 +79,7 @@
             </div>
             <h2 class="text-base font-bold text-white group-hover:text-amber-300 transition-colors">Ruční opravy & Omluvenky</h2>
             <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                Úprava povinností, počtu útoků a omluvenek pro CW, CWL i RW. Záznamy jsou trvale chráněny proti automatickému přepsání syncem.
+                Úprava povinností, počtu Attacks a omluvenek pro CW, CWL i RW. Záznamy jsou trvale chráněny proti automatickému přepsání syncem.
             </p>
         </a>
 
@@ -115,7 +115,7 @@
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                        <th class="py-2.5 px-4">Datum a čas</th>
+                        <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Datum a čas</th>
                         <th class="py-2.5 px-4">Správce</th>
                         <th class="py-2.5 px-4">Sekce</th>
                         <th class="py-2.5 px-4">ID</th>
@@ -126,7 +126,7 @@
                 <tbody class="divide-y divide-white/[0.04] font-normal font-sans">
                     {% for log in recent_audits %}
                     <tr class="hover:bg-white/[0.02] transition-colors">
-                        <td class="py-2.5 px-4 text-zinc-400 whitespace-nowrap font-mono text-[11px] tabular-nums">
+                        <td class="py-2.5 px-4 text-zinc-400 whitespace-nowrap font-mono text-[11px] tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
                             {{ log.created_at | date_cz }}
                         </td>
                         <td class="py-2.5 px-4 text-white font-medium whitespace-nowrap">

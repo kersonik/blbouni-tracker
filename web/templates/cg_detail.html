@@ -9,7 +9,7 @@
     <div class="flex items-center gap-2 text-xs text-zinc-500 font-mono">
         <a href="/" class="hover:text-zinc-300 transition-colors">Přehled</a>
         <span class="text-zinc-700">/</span>
-        <a href="/cg" class="hover:text-zinc-300 transition-colors">Klanové hry</a>
+        <a href="/cg" class="hover:text-zinc-300 transition-colors">Clan Games (CG)</a>
         <span class="text-zinc-700">/</span>
         <span class="text-amber-400 font-semibold font-sans">{{ event.clan_name }} – Sezóna {{ event.season }}</span>
     </div>
@@ -22,7 +22,7 @@
                     {{ event.clan_name }}
                 </span>
                 <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    Klanové hry – Sezóna <span class="text-amber-400 font-mono">{{ event.season }}</span>
+                    Clan Games – Sezóna <span class="text-amber-400 font-mono">{{ event.season }}</span>
                 </h1>
                 <div class="text-xs text-zinc-400 mt-1 font-mono tabular-nums">
                     Zaznamenáno: {{ event.created_at|date_cz }}
@@ -40,7 +40,7 @@
             </div>
         </div>
 
-        <!-- Progres bar plnění klanových her -->
+        <!-- Progres bar plnění Clan Games -->
         <div class="mt-6 pt-5 border-t border-white/[0.06]">
             <div class="flex justify-between items-baseline mb-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-zinc-300">

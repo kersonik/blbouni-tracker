@@ -8,15 +8,11 @@
     <!-- Hlavička stránky -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
         <div>
-            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-400/10 text-amber-400 border border-amber-400/20 mb-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                Disciplína &amp; Pohyby v klanech
-            </div>
             <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 Aktivita &amp; Absence
             </h1>
             <p class="text-xs sm:text-sm text-zinc-400 mt-1">
-                Přehled neodehraných válečných útoků (CW / CWL) a historie příchodů, odchodů i změn rolí.
+                Přehled neodehraných Attacks (CW / CWL) a historie příchodů, odchodů i změn rolí.
             </p>
         </div>
     </div>
@@ -31,7 +27,7 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
-            <span>Neodehrané útoky</span>
+            <span>Neodehrané Attacks</span>
             <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.06] text-[10px] font-mono tabular-nums">{{ (absences or []) | length }}</span>
         </button>
 
@@ -48,7 +44,7 @@
         </button>
     </div>
 
-    <!-- SEKCE A: NEODEHRANÉ ÚTOKY (CW / CWL) -->
+    <!-- SEKCE A: NEODEHRANÉ ATTACKS (CW / CWL) -->
     <section id="tab-absences" class="tab-pane space-y-6">
 
         <!-- 3 KPI karty -->
@@ -56,13 +52,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
                 <div class="flex items-center justify-between text-xs text-zinc-400">
-                    <span class="font-bold uppercase tracking-wider">Neomluvené útoky</span>
+                    <span class="font-bold uppercase tracking-wider">Neomluvené Attacks</span>
                     <span class="text-[10px] font-mono text-zinc-500">30 dní</span>
                 </div>
                 <div class="text-2xl font-extrabold font-mono tabular-nums mt-2 {% if (k.unexcused_30d or 0) > 0 %}text-rose-400{% else %}text-emerald-400{% endif %}">
                     {{ k.unexcused_30d or 0 }}
                 </div>
-                <div class="text-[11px] text-zinc-500 mt-1">zameškaných povinných útoků</div>
+                <div class="text-[11px] text-zinc-500 mt-1">zameškaných povinných Attacks</div>
             </div>
 
             <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
@@ -105,7 +101,7 @@
                             <tr>
                                 <th class="py-2 px-3">Hráč</th>
                                 <th class="py-2 px-3">Klan</th>
-                                <th class="py-2 px-3 text-right">Neoml. útoky</th>
+                                <th class="py-2 px-3 text-right">Neoml. Attacks</th>
                                 <th class="py-2 px-3 text-right">Akcí</th>
                             </tr>
                         </thead>
@@ -161,7 +157,7 @@
                             <tr>
                                 <th class="py-2 px-3">Hráč</th>
                                 <th class="py-2 px-3">Klan</th>
-                                <th class="py-2 px-3 text-right">Neoml. útoky</th>
+                                <th class="py-2 px-3 text-right">Neoml. Attacks</th>
                                 <th class="py-2 px-3 text-right">Akcí</th>
                             </tr>
                         </thead>
@@ -276,7 +272,7 @@
         <!-- Chronologická tabulka neodehraných útoků -->
         <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
             <div class="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
-                <h2 class="text-xs font-bold text-white uppercase tracking-wider">Chronologický přehled neodehraných útoků</h2>
+                <h2 class="text-xs font-bold text-white uppercase tracking-wider">Chronologický přehled neodehraných Attacks</h2>
                 <span class="text-xs text-zinc-500 font-mono tabular-nums">
                     <span id="absences-count" class="text-amber-400 font-bold">{{ (absences or []) | length }}</span> záznamů
                 </span>
@@ -362,7 +358,7 @@
                         {% else %}
                         <tr class="no-filter">
                             <td colspan="7" class="py-10 text-center text-zinc-500 text-xs">
-                                Pro zvolený filtr nebyly nalezeny žádné neodehrané útoky.
+                                Pro zvolený filtr nebyly nalezeny žádné neodehrané Attacks.
                             </td>
                         </tr>
                         {% endfor %}
@@ -457,6 +453,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-white/[0.04] font-medium">
+                        {% set role_labels = {'leader': 'Leader', 'coleader': 'Co-Leader', 'co-leader': 'Co-Leader', 'admin': 'Elder', 'elder': 'Elder', 'member': 'Member'} %}
                         {% for m in (membership_events or []) %}
                         <tr class="hover:bg-white/[0.03] transition-colors group">
                             <td class="py-2.5 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-val="{{ m.player_name }}">
@@ -494,7 +491,11 @@
                                 {% endif %}
                             </td>
                             <td class="py-2.5 px-3 text-xs text-zinc-300 font-mono">
-                                {% if m.old_value and m.new_value %}
+                                {% if ev_t == 'role_change' %}
+                                    <span class="text-zinc-500">{{ role_labels.get((m.old_value or '')|lower, m.old_value or '—') }}</span>
+                                    <span class="text-amber-400 mx-1">-&gt;</span>
+                                    <span class="text-zinc-100">{{ role_labels.get((m.new_value or '')|lower, m.new_value or '—') }}</span>
+                                {% elif m.old_value and m.new_value %}
                                     <span class="text-zinc-500">{{ m.old_value }}</span>
                                     <span class="text-amber-400 mx-1">-&gt;</span>
                                     <span class="text-zinc-100">{{ m.new_value }}</span>

@@ -1,5 +1,5 @@
 /**
- * Klanová kronika Clash of Clans — Moderní frontend JS
+ * BLBOUNI Clash of Clans — Moderní frontend JS
  * Bez emoji, čisté SVG ikony, rychlé klientské řazení, kopírování do schránky a filtry.
  */
 

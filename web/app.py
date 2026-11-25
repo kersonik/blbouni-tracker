@@ -31,7 +31,7 @@ load_dotenv("/var/www/blbouni/.env")
 DB_PATH = os.getenv("DB_PATH", "/var/www/blbouni/data/coc.db")
 SECRET_KEY = os.getenv("SECRET_KEY", "blbouni_secret_key_8f7b2c9e1a4d")
 
-app = FastAPI(title="Klanová kronika Clash of Clans", docs_url=None, redoc_url=None)
+app = FastAPI(title="BLBOUNI Clash of Clans", docs_url=None, redoc_url=None)
 
 # Správa session pro zabezpečenou administraci
 app.add_middleware(
@@ -164,6 +164,50 @@ def clan_badge_classes(clan_name: Optional[str]) -> str:
         return "bg-amber-950/70 text-amber-300 border-amber-500/40"
 
 
+_COC_ROLE_LABELS = {
+    "leader": "Leader",
+    "coleader": "Co-Leader",
+    "co-leader": "Co-Leader",
+    "co_leader": "Co-Leader",
+    "admin": "Elder",
+    "elder": "Elder",
+    "member": "Member",
+}
+
+
+def format_coc_role(role: Optional[str]) -> str:
+    """Převede CoC roli na čistý anglický název (Leader, Co-Leader, Elder, Member)."""
+    if not role:
+        return "—"
+    raw = str(role).strip()
+    if not raw or raw == "—":
+        return "—"
+    key = raw.lower().replace(" ", "")
+    return _COC_ROLE_LABELS.get(key, raw)
+
+
+def format_membership_detail(val: Optional[str]) -> Optional[str]:
+    """Normalizuje zobrazení role v detailech událostí členství (např. role: coLeader -> role: Co-Leader)."""
+    if val is None:
+        return None
+    text = str(val).strip()
+    if not text:
+        return None
+    key = text.lower().replace(" ", "")
+    if key in _COC_ROLE_LABELS:
+        return _COC_ROLE_LABELS[key]
+
+    def _replace_role(match: re.Match) -> str:
+        return f"{match.group(1)}{format_coc_role(match.group(2))}"
+
+    return re.sub(
+        r"(role:\s*)(leader|co[-_]?leader|coleader|admin|elder|member)\b",
+        _replace_role,
+        text,
+        flags=re.IGNORECASE,
+    )
+
+
 # Registrace filtrů do Jinja2
 templates.env.filters["clean_tag"] = clean_tag
 templates.env.filters["normalize_tag"] = normalize_tag
@@ -173,6 +217,8 @@ templates.env.filters["num_cz"] = format_number
 templates.env.filters["pct_cz"] = format_percent
 templates.env.filters["clan_badge"] = clan_badge_classes
 templates.env.filters["clan_badge_url"] = get_clan_badge_url
+templates.env.filters["coc_role"] = format_coc_role
+templates.env.filters["membership_detail"] = format_membership_detail
 
 templates.env.globals["CLAN_BADGES"] = CLAN_BADGES
 templates.env.globals["get_clan_badge"] = get_clan_badge_url
@@ -882,8 +928,8 @@ def page_player_detail(
                 "created_at": me["created_at"],
                 "clan_name": me["clan_name"],
                 "clan_tag": me["clan_tag"],
-                "old_value": me["old_value"],
-                "new_value": me["new_value"],
+                "old_value": format_membership_detail(me["old_value"]),
+                "new_value": format_membership_detail(me["new_value"]),
             })
 
         for ma in ma_rows:
@@ -1011,7 +1057,7 @@ def page_cw_detail(request: Request, war_id: int):
         """, (war_id,)).fetchone()
 
         if not war:
-            raise HTTPException(status_code=404, detail=f"Válka s ID {war_id} nebyla nalezena.")
+            raise HTTPException(status_code=404, detail=f"Clan War s ID {war_id} nebyl nalezen.")
 
         participants = conn.execute("""
             SELECT 
@@ -1094,7 +1140,7 @@ def page_cwl_detail(request: Request, cwl_id: int):
         """, (cwl_id,)).fetchone()
 
         if not event:
-            raise HTTPException(status_code=404, detail=f"CWL událost s ID {cwl_id} nebyla nalezena.")
+            raise HTTPException(status_code=404, detail=f"War League (CWL) s ID {cwl_id} nebyla nalezena.")
 
         battles = conn.execute("""
             SELECT * FROM cwl_battles 
@@ -1547,7 +1593,15 @@ def page_absences(
             mem_params.append(normalized_mem_type)
 
         mem_query += " ORDER BY replace(replace(me.created_at, '-', ''), ':', '') DESC, me.id DESC LIMIT 250"
-        membership_events = conn.execute(mem_query, mem_params).fetchall()
+        membership_rows = conn.execute(mem_query, mem_params).fetchall()
+        membership_events = [
+            {
+                **dict(m),
+                "old_value": format_membership_detail(m["old_value"]),
+                "new_value": format_membership_detail(m["new_value"]),
+            }
+            for m in membership_rows
+        ]
 
     return render(request, "absences.html", {
         "clans": clans,
@@ -1957,8 +2011,8 @@ async def admin_override_cw(request: Request, participant_id: int):
             (is_mandatory, a1, a2, attacks_used, note if note else None, manual_override, ts, participant_id),
         )
 
-        old_desc = f"povinnost={old_row['is_mandatory']}, útoky={old_row['attacks_used']}, pozn={old_row['note']}, override={old_row['manual_override']}"
-        new_desc = f"povinnost={is_mandatory}, útoky={attacks_used}, pozn={note}, override={manual_override}"
+        old_desc = f"povinnost={old_row['is_mandatory']}, attacks={old_row['attacks_used']}, pozn={old_row['note']}, override={old_row['manual_override']}"
+        new_desc = f"povinnost={is_mandatory}, attacks={attacks_used}, pozn={note}, override={manual_override}"
         log_audit(
             conn,
             current_user,
@@ -2009,8 +2063,8 @@ async def admin_override_cwl(request: Request, participant_id: int):
             (deployed, attack_done, note if note else None, manual_override, ts, participant_id),
         )
 
-        old_desc = f"nasazen={old_row['deployed']}, útok={old_row['attack_done']}, pozn={old_row['note']}, override={old_row['manual_override']}"
-        new_desc = f"nasazen={deployed}, útok={attack_done}, pozn={note}, override={manual_override}"
+        old_desc = f"nasazen={old_row['deployed']}, attack={old_row['attack_done']}, pozn={old_row['note']}, override={old_row['manual_override']}"
+        new_desc = f"nasazen={deployed}, attack={attack_done}, pozn={note}, override={manual_override}"
         log_audit(
             conn,
             current_user,
@@ -2062,8 +2116,8 @@ async def admin_override_rw(request: Request, result_id: int):
             (attacks_used, attack_limit, capital_gold, note if note else None, manual_override, ts, result_id),
         )
 
-        old_desc = f"útoky={old_row['attacks_used']}/{old_row['attack_limit']}, zlato={old_row['capital_gold']}, pozn={old_row['note']}, override={old_row['manual_override']}"
-        new_desc = f"útoky={attacks_used}/{attack_limit}, zlato={capital_gold}, pozn={note}, override={manual_override}"
+        old_desc = f"attacks={old_row['attacks_used']}/{old_row['attack_limit']}, capital_gold={old_row['capital_gold']}, pozn={old_row['note']}, override={old_row['manual_override']}"
+        new_desc = f"attacks={attacks_used}/{attack_limit}, capital_gold={capital_gold}, pozn={note}, override={manual_override}"
         log_audit(
             conn,
             current_user,

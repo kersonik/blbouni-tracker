@@ -172,7 +172,7 @@
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                        <th class="py-2.5 px-4">Sezóna</th>
+                        <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Sezóna</th>
                         <th class="py-2.5 px-4">Klan</th>
                         <th class="py-2.5 px-4 text-right">Celkem bodů</th>
                         <th class="py-2.5 px-4 text-right">Cíl klanu</th>
@@ -185,7 +185,7 @@
                 <tbody class="divide-y divide-white/[0.04] font-normal font-sans">
                     {% for ev in events %}
                     <tr class="hover:bg-white/[0.02] transition-colors">
-                        <td class="py-3 px-4 font-mono font-bold text-white whitespace-nowrap">
+                        <td class="py-3 px-4 font-mono font-bold text-white whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
                             {{ ev.season }}
                         </td>
                         <td class="py-3 px-4 whitespace-nowrap">

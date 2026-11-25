@@ -114,7 +114,7 @@
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                        <th class="py-2.5 px-4">Hráč</th>
+                        <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Hráč</th>
                         <th class="py-2.5 px-4">Klan</th>
                         <th class="py-2.5 px-4">Autor</th>
                         <th class="py-2.5 px-4">Text poznámky</th>
@@ -125,7 +125,7 @@
                 <tbody class="divide-y divide-white/[0.04] font-normal font-sans">
                     {% for n in notes %}
                     <tr class="hover:bg-white/[0.02] transition-colors">
-                        <td class="py-3 px-4 whitespace-nowrap">
+                        <td class="py-3 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
                             <a href="/players/{{ n.player_tag | clean_tag }}" target="_blank" class="font-bold text-white hover:text-amber-400 transition-colors">
                                 {{ n.player_name }}
                             </a>

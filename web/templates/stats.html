@@ -8,13 +8,12 @@
     <!-- Hlavička stránky -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
         <div>
-            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-400/10 text-amber-400 border border-amber-400/20 mb-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                Analytika a srovnání
-            </div>
             <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 Statistiky
             </h1>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">
+                Srovnání aktivity hráčů napříč Clan Wars, War League, Clan Games a Raid Weekend.
+            </p>
         </div>
         <div class="flex items-center gap-2 text-xs text-zinc-400">
             <span>Aktivních hráčů:</span>
@@ -106,20 +105,20 @@
                         <th class="py-3 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-sort="text">Hráč</th>
                         <th class="py-3 px-3 text-left" data-sort="clan">Klan</th>
                         <th class="py-3 px-3 text-center" data-sort="text">Pref.</th>
-                        <th class="py-3 px-3 text-center" data-sort="percent" title="Účast v povinných válkách: SUM(použité) / SUM(možné) * 100">
+                        <th class="py-3 px-3 text-center" data-sort="percent" title="Účast v povinných Clan Wars: SUM(použité) / SUM(možné) * 100">
                             CW % (pov.)
                         </th>
-                        <th class="py-3 px-3 text-right" data-sort="number" title="Dobrovolné útoky: hráč byl OUT a přesto nasazen">
+                        <th class="py-3 px-3 text-right" data-sort="number" title="Dobrovolné Attacks: hráč byl OUT a přesto nasazen">
                             CW Dobr.
                         </th>
-                        <th class="py-3 px-3 text-center" data-sort="percent" title="Procento odehraných útoků v CWL kolech">
+                        <th class="py-3 px-3 text-center" data-sort="percent" title="Procento odehraných Attacks v CWL kolech">
                             CWL %
                         </th>
                         <th class="py-3 px-3 text-right" data-sort="number" title="Body v Clan Games v daném období">
                             CG Body
                         </th>
-                        <th class="py-3 px-3 text-center" data-sort="percent" title="Využití útoků v Raid Weekendech">
-                            RW Útoky
+                        <th class="py-3 px-3 text-center" data-sort="percent" title="Využití Attacks v Raid Weekend">
+                            RW Attacks
                         </th>
                         <th class="py-3 px-3 text-right" data-sort="number" title="Celkový získaný Capital Gold v období">
                             RW Capital Gold
@@ -168,7 +167,7 @@
                             {% endif %}
                         </td>
 
-                        <!-- CW % povinných útoků -->
+                        <!-- CW % povinných Attacks -->
                         <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ p.cw_pct if p.cw_pct is not none else -1 }}">
                             {% if p.cw_pct is not none %}
                                 <span class="font-mono font-bold {% if p.cw_pct >= 90 %}text-emerald-400{% elif p.cw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %}">
@@ -180,7 +179,7 @@
                             {% endif %}
                         </td>
 
-                        <!-- CW Dobrovolné útoky -->
+                        <!-- CW Dobrovolné Attacks -->
                         <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap tabular-nums" data-val="{{ p.cw_vol_used }}">
                             {% if p.cw_vol_used > 0 %}
                                 <span class="font-bold text-amber-400/90">
@@ -212,7 +211,7 @@
                             {% endif %}
                         </td>
 
-                        <!-- RW Útoky -->
+                        <!-- RW Attacks -->
                         <td class="py-2.5 px-3 text-center whitespace-nowrap tabular-nums" data-val="{{ p.rw_pct if p.rw_pct is not none else -1 }}">
                             {% if p.rw_attack_limit > 0 %}
                                 <span class="font-mono font-bold {% if p.rw_pct >= 90 %}text-emerald-400{% elif p.rw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %}">

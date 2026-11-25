@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Klasické války (CW){% endblock %}
+{% block title %}Clan Wars (CW){% endblock %}
 
 {% block content %}
 <div class="space-y-6">
@@ -8,16 +8,15 @@
     <!-- Hlavička stránky -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
         <div>
-            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-400/10 text-amber-400 border border-amber-400/20 mb-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                Klanové války
-            </div>
             <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Klasické války (CW)
+                Clan Wars (CW)
             </h1>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">
+                Historie Clan Wars a kontrola povinných Attacks.
+            </p>
         </div>
         <div class="flex items-center gap-2 text-xs text-zinc-400">
-            <span>Celkem válek:</span>
+            <span>Celkem CW:</span>
             <span class="px-2.5 py-0.5 rounded bg-zinc-900 border border-white/[0.08] text-amber-400 font-bold font-mono tabular-nums shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
                 {{ wars|length }}
             </span>
@@ -50,7 +49,7 @@
 
             <!-- Filtr stavu -->
             <div class="sm:col-span-5">
-                <label class="block text-xs text-zinc-400 font-medium mb-1.5">Stav války:</label>
+                <label class="block text-xs text-zinc-400 font-medium mb-1.5">Stav Clan War:</label>
                 <select 
                     name="state" 
                     onchange="this.form.submit();" 
@@ -81,7 +80,7 @@
         <div class="w-2 h-2 rounded-full bg-amber-400 mt-1.5 flex-shrink-0"></div>
         <div>
             <span class="font-bold text-white">BLBOUNI:</span>
-            <span class="text-zinc-300">Historie válek se začne automaticky nahrávat po zapnutí Public War Logu v nastavení klanu.</span>
+            <span class="text-zinc-300">Historie Clan Wars se začne automaticky nahrávat po zapnutí Public War Logu v nastavení klanu.</span>
         </div>
     </div>
     {% endif %}
@@ -131,7 +130,7 @@
                         <span class="font-bold text-amber-400 font-mono tabular-nums">{{ war.deployed_count or 0 }}</span>
                     </div>
                     <div class="bg-zinc-950/60 p-2.5 rounded-md border border-white/[0.04]">
-                        <span class="text-zinc-500 block mb-0.5 text-[10px] uppercase font-semibold">Povinné útoky</span>
+                        <span class="text-zinc-500 block mb-0.5 text-[10px] uppercase font-semibold">Povinné Attacks</span>
                         <span class="font-bold text-white font-mono tabular-nums">
                             {{ war.mand_attacks_used or 0 }} / {{ war.mand_attacks_possible or 0 }}
                         </span>
@@ -149,7 +148,7 @@
                         <span class="text-zinc-300">{{ war.start_time|date_cz }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-zinc-500 font-sans">Konec války:</span>
+                        <span class="text-zinc-500 font-sans">Konec CW:</span>
                         <span class="text-zinc-300">{{ war.end_time|date_cz }}</span>
                     </div>
                 </div>
@@ -158,19 +157,19 @@
             <!-- Tlačítko na detail -->
             <div class="pt-3 border-t border-white/[0.06]">
                 <a href="/cw/{{ war.id }}" class="w-full py-2 px-3 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm">
-                    Detail sestavy a útoků →
+                    Detail sestavy a Attacks →
                 </a>
             </div>
         </div>
         {% else %}
         <div class="col-span-2 py-12 px-4 text-center bg-zinc-900/80 border border-white/[0.08] rounded-lg max-w-xl mx-auto space-y-2">
             {% if current_clan == '#208JPY02U' %}
-                <div class="text-sm font-semibold text-zinc-300">Pro klan BLBOUNI nejsou zatím zaznamenány žádné války.</div>
+                <div class="text-sm font-semibold text-zinc-300">Pro klan BLBOUNI nejsou zatím zaznamenány žádné Clan Wars.</div>
                 <p class="text-xs text-zinc-400 leading-relaxed">
-                    Historie válek se začne automaticky nahrávat po zapnutí Public War Logu v nastavení klanu.
+                    Historie Clan Wars se začne automaticky nahrávat po zapnutí Public War Logu v nastavení klanu.
                 </p>
             {% else %}
-                <div class="text-xs text-zinc-500">Nebyly nalezeny žádné války odpovídající zadaným filtrům.</div>
+                <div class="text-xs text-zinc-500">Nebyly nalezeny žádné Clan Wars odpovídající zadaným filtrům.</div>
             {% endif %}
         </div>
         {% endfor %}

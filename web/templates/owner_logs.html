@@ -69,10 +69,7 @@
                             </div>
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="text-sm sm:text-base font-bold tracking-tight text-white group-hover:text-amber-400 transition-colors truncate">
-                                    Owner Diagnostika &amp; Správa
-                                </span>
-                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30 font-mono tracking-tight flex-shrink-0">
-                                    OWNER
+                                    BLBOUNI Diagnostika
                                 </span>
                             </div>
                         </a>
@@ -330,7 +327,7 @@
                         <table class="w-full text-left text-xs border-collapse">
                             <thead>
                                 <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Čas</th>
+                                    <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Čas</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Zdroj</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Úroveň</th>
                                     <th class="py-2.5 px-4">Zpráva &amp; Traceback</th>
@@ -340,7 +337,7 @@
                             <tbody class="divide-y divide-white/[0.04] font-normal">
                                 {% for err in (error_logs or []) %}
                                 <tr class="hover:bg-white/[0.02] transition-colors align-top">
-                                    <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums">
+                                    <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
                                         {{ err.created_at | date_cz }}
                                     </td>
                                     <td class="py-3 px-4 whitespace-nowrap">
@@ -418,7 +415,7 @@
                         <table class="w-full text-left text-xs border-collapse">
                             <thead>
                                 <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Čas</th>
+                                    <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Čas</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Uživatel</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Sekce / ID</th>
                                     <th class="py-2.5 px-4">Důvod / Akce</th>
@@ -429,7 +426,7 @@
                             <tbody class="divide-y divide-white/[0.04] font-normal">
                                 {% for log in (audit_logs or []) %}
                                 <tr class="hover:bg-white/[0.02] transition-colors align-top">
-                                    <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums">
+                                    <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
                                         {{ log.created_at | date_cz }}
                                     </td>
                                     <td class="py-3 px-4 whitespace-nowrap">
@@ -579,7 +576,7 @@
                         <table class="w-full text-left text-xs border-collapse">
                             <thead>
                                 <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Čas</th>
+                                    <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Čas</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Klan</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Rozsah</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Stav</th>
@@ -589,7 +586,7 @@
                             <tbody class="divide-y divide-white/[0.04] font-normal">
                                 {% for s in (sync_logs or []) %}
                                 <tr class="hover:bg-white/[0.02] transition-colors">
-                                    <td class="py-2.5 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums">
+                                    <td class="py-2.5 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
                                         {{ s.created_at | date_cz }}
                                     </td>
                                     <td class="py-2.5 px-4 whitespace-nowrap">
@@ -697,9 +694,9 @@
                                 name="role"
                                 class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
                             >
-                                <option value="leader" selected>leader</option>
-                                <option value="co-leader">co-leader</option>
-                                <option value="admin">admin</option>
+                                <option value="leader" selected>Leader</option>
+                                <option value="co-leader">Co-Leader</option>
+                                <option value="admin">Admin</option>
                             </select>
                         </div>
 
@@ -731,7 +728,7 @@
                         <table class="w-full text-left text-xs border-collapse">
                             <thead>
                                 <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 whitespace-nowrap">ID</th>
+                                    <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">ID</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Uživatel</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Role</th>
                                     <th class="py-2.5 px-4 whitespace-nowrap">Stav</th>
@@ -743,7 +740,7 @@
                             <tbody class="divide-y divide-white/[0.04] font-normal">
                                 {% for u in (admin_users or []) %}
                                 <tr class="hover:bg-white/[0.02] transition-colors">
-                                    <td class="py-3 px-4 whitespace-nowrap font-mono text-zinc-500 tabular-nums">
+                                    <td class="py-3 px-4 whitespace-nowrap font-mono text-zinc-500 tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
                                         #{{ u.id }}
                                     </td>
                                     <td class="py-3 px-4 whitespace-nowrap font-semibold text-white">

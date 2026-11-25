@@ -11,9 +11,9 @@
     <!-- Hlavička stránky -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-white">Omluvenky neodehraných útoků</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-white">Omluvenky neodehraných Attacks</h1>
             <p class="text-sm text-zinc-400 mt-1">
-                Evidence vynechaných útoků v CW a CWL. Omluvenky se promítají na veřejný přehled absencí i do profilu hráče.
+                Evidence vynechaných Attacks v Clan Wars (CW) a War League (CWL). Omluvenky se promítají na veřejný přehled absencí i do profilu hráče.
             </p>
         </div>
         <div class="text-xs text-zinc-400 font-mono tabular-nums">
@@ -116,8 +116,8 @@
     <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <div class="px-5 py-3.5 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-                <h2 class="text-xs font-bold text-white uppercase tracking-wider">Přehled vynechaných útoků</h2>
-                <p class="text-xs text-zinc-400 mt-0.5">Ukončené války a CWL kola s neodehraným limitem útoků</p>
+                <h2 class="text-xs font-bold text-white uppercase tracking-wider">Přehled vynechaných Attacks</h2>
+                <p class="text-xs text-zinc-400 mt-0.5">Ukončené Clan Wars a CWL kola s neodehraným limitem Attacks</p>
             </div>
             <span class="text-xs text-zinc-500 font-mono tabular-nums">{{ (absences or []) | length }} záznamů</span>
         </div>
@@ -264,7 +264,7 @@
                     {% else %}
                     <tr id="absences-empty-server">
                         <td colspan="8" class="py-10 text-center text-zinc-500">
-                            Pro zvolený filtr nebyly nalezeny žádné neodehrané útoky.
+                            Pro zvolený filtr nebyly nalezeny žádné neodehrané Attacks.
                         </td>
                     </tr>
                     {% endfor %}

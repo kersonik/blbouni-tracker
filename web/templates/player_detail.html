@@ -58,9 +58,9 @@
                 </div>
             </div>
 
-            <!-- Válečná preference hráče -->
+            <!-- War Preference hráče -->
             <div class="flex items-center gap-3 bg-zinc-950/70 p-3.5 rounded-md border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <div class="text-xs text-zinc-400 font-medium">Válečná preference:</div>
+                <div class="text-xs text-zinc-400 font-medium">War Preference:</div>
                 <div>
                     {% if player.last_war_preference == 'in' %}
                         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold">
@@ -136,9 +136,9 @@
             <div>
                 <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
                     <span class="font-bold uppercase tracking-wider text-zinc-300">
-                        Války (CW)
+                        Clan Wars (CW)
                     </span>
-                    <span class="text-[11px] font-mono tabular-nums text-zinc-500">{{ cw_mand_wars_count }} pov. válek</span>
+                    <span class="text-[11px] font-mono tabular-nums text-zinc-500">{{ cw_mand_wars_count }} pov. CW</span>
                 </div>
 
                 <div class="my-2.5">
@@ -160,12 +160,12 @@
 
                 <div class="text-xs text-zinc-300 space-y-1 pt-2 border-t border-white/[0.04] font-mono tabular-nums">
                     <div class="flex justify-between">
-                        <span class="text-zinc-400 font-sans">Povinné útoky:</span>
+                        <span class="text-zinc-400 font-sans">Povinné Attacks:</span>
                         <span class="font-bold text-white">{{ cw_mand_attacks_used }} / {{ cw_mand_attacks_possible }}</span>
                     </div>
                     <div class="flex justify-between text-amber-400/90 font-medium">
-                        <span class="text-zinc-400 font-sans">Dobrovolné útoky:</span>
-                        <span>{{ cw_vol_attacks_used }} (v {{ cw_vol_wars_count }} válkách)</span>
+                        <span class="text-zinc-400 font-sans">Dobrovolné Attacks:</span>
+                        <span>{{ cw_vol_attacks_used }} (v {{ cw_vol_wars_count }} CW)</span>
                     </div>
                 </div>
             </div>
@@ -179,14 +179,14 @@
             <div>
                 <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
                     <span class="font-bold uppercase tracking-wider text-zinc-300">
-                        Liga (CWL)
+                        War League (CWL)
                     </span>
                     <span class="text-[11px] font-mono tabular-nums text-zinc-500">{{ cwl_deployed_count }} kol</span>
                 </div>
 
                 <div class="my-2.5">
                     <div class="flex items-baseline justify-between mb-1.5">
-                        <span class="text-xs text-zinc-400 font-medium">Odehrané útoky:</span>
+                        <span class="text-xs text-zinc-400 font-medium">Odehrané Attacks:</span>
                         <span class="text-xl font-bold font-mono tabular-nums {% if cwl_pct is not none and cwl_pct >= 90 %}text-emerald-400{% elif cwl_pct is not none %}text-amber-400{% else %}text-zinc-500{% endif %}">
                             {{ cwl_pct|pct_cz }}
                         </span>
@@ -207,13 +207,13 @@
                         <span class="font-bold text-white">{{ cwl_deployed_count }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-zinc-400 font-sans">Útoků odehráno:</span>
+                        <span class="text-zinc-400 font-sans">Attacks odehráno:</span>
                         <span class="font-bold text-white">{{ cwl_attacks_done }}</span>
                     </div>
                 </div>
             </div>
             <div class="mt-2.5 text-[10px] text-zinc-500">
-                Statistiky z ligových kol
+                Statistiky z CWL kol
             </div>
         </div>
 
@@ -222,7 +222,7 @@
             <div>
                 <div class="flex items-center justify-between text-xs text-zinc-400 mb-2">
                     <span class="font-bold uppercase tracking-wider text-zinc-300">
-                        Klanové hry (CG)
+                        Clan Games (CG)
                     </span>
                     <span class="text-[11px] font-mono tabular-nums text-zinc-500">{{ cg_seasons_count }} sezón</span>
                 </div>
@@ -268,7 +268,7 @@
                         </span>
                     </div>
 
-                    <!-- Progres bar využití útoků RW -->
+                    <!-- Progres bar využití Attacks RW -->
                     <div class="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden border border-white/[0.06]">
                         <div 
                             class="h-full rounded-full transition-all duration-500 bg-sky-400" 
@@ -279,7 +279,7 @@
 
                 <div class="text-xs text-zinc-300 space-y-1 pt-2 border-t border-white/[0.04] font-mono tabular-nums">
                     <div class="flex justify-between">
-                        <span class="text-zinc-400 font-sans">Využití útoků:</span>
+                        <span class="text-zinc-400 font-sans">Využití Attacks:</span>
                         <span class="font-bold text-white">{{ rw_attacks_used_total }} / {{ rw_attack_limit_total }} ({{ rw_pct|pct_cz }})</span>
                     </div>
                     <div class="flex justify-between">
@@ -289,7 +289,7 @@
                 </div>
             </div>
             <div class="mt-2.5 text-[10px] text-zinc-500">
-                Průměr na útok: <strong class="text-zinc-300 font-mono tabular-nums">{{ rw_avg_per_attack|num_cz }}</strong>
+                Průměr na Attack: <strong class="text-zinc-300 font-mono tabular-nums">{{ rw_avg_per_attack|num_cz }}</strong>
             </div>
         </div>
 
@@ -308,7 +308,7 @@
                     <span>Historie &amp; Aktivita hráče</span>
                 </h2>
                 <p class="text-xs text-zinc-400 mt-1">
-                    Chronologická osa vstupů, odchodů, změn rolí a neodehraných útoků.
+                    Chronologická osa vstupů, odchodů, změn rolí a neodehraných Attacks.
                 </p>
             </div>
 
@@ -333,7 +333,7 @@
                     data-timeline-filter="missed_attack"
                     class="timeline-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-zinc-950/70 text-zinc-400 border-white/[0.08] hover:text-zinc-200 hover:bg-white/[0.04]"
                 >
-                    Neodehrané útoky (<span class="font-mono tabular-nums">{{ tl_counts.get('missed_attack', 0) }}</span>)
+                    Neodehrané Attacks (<span class="font-mono tabular-nums">{{ tl_counts.get('missed_attack', 0) }}</span>)
                 </button>
                 <button
                     type="button"
@@ -346,6 +346,7 @@
         </div>
 
         {% if tl_events %}
+        {% set role_labels = {'leader': 'Leader', 'coleader': 'Co-Leader', 'co-leader': 'Co-Leader', 'admin': 'Elder', 'elder': 'Elder', 'member': 'Member'} %}
         <div id="player-timeline-list" class="space-y-2.5">
             {% for ev in tl_events %}
             {% set et = ev.event_type or ev.type or ev.category %}
@@ -408,14 +409,14 @@
                             <span class="text-zinc-400">Detail:</span>
                             <span class="text-zinc-100 font-medium">{{ ev.old_value or 'Opustil klan' }}</span>
                         {% elif ev.category == 'role_change' or et == 'role_change' %}
-                            <span class="font-mono text-zinc-400">{{ ev.old_value or '—' }}</span>
+                            <span class="font-mono text-zinc-400">{{ role_labels.get((ev.old_value or '')|lower, ev.old_value or '—') }}</span>
                             <span class="text-amber-400 mx-1">→</span>
-                            <span class="font-mono text-white font-semibold">{{ ev.new_value or '—' }}</span>
+                            <span class="font-mono text-white font-semibold">{{ role_labels.get((ev.new_value or '')|lower, ev.new_value or '—') }}</span>
                         {% elif ev.category == 'missed_attack' %}
                             <span class="text-zinc-400">Soupeř:</span>
                             <span class="text-white font-semibold">{{ ev.opponent_name or 'Neznámý soupeř' }}</span>
                             <span class="text-zinc-600 mx-1.5">|</span>
-                            <span class="text-zinc-400">Chybějící útoky:</span>
+                            <span class="text-zinc-400">Chybějící Attacks:</span>
                             <span class="font-mono font-bold tabular-nums {% if ev.is_excused %}text-amber-400{% else %}text-rose-400{% endif %}">
                                 {{ ev.attacks_missed }}/{{ ev.attacks_required }}
                             </span>
@@ -435,7 +436,7 @@
         </div>
         {% else %}
         <div class="py-8 text-center text-zinc-500 text-xs rounded-md bg-zinc-950/40 border border-white/[0.04]">
-            Pro tohoto hráče zatím nebyly zaznamenány žádné události historie či neodehraných útoků.
+            Pro tohoto hráče zatím nebyly zaznamenány žádné události historie či neodehraných Attacks.
         </div>
         {% endif %}
     </section>
@@ -450,7 +451,7 @@
                 data-tab-target="#tab-cw" 
                 class="px-4 py-2.5 border-b-2 transition-all flex items-center gap-1.5 border-amber-400 text-amber-400 bg-zinc-800/80 rounded-t-md"
             >
-                Války (CW)
+                Clan Wars (CW)
                 <span class="ml-1 px-1.5 py-0.2 rounded bg-zinc-900 text-[10px] font-mono tabular-nums">{{ cw_history|length }}</span>
             </button>
             <button 
@@ -458,7 +459,7 @@
                 data-tab-target="#tab-cwl" 
                 class="px-4 py-2.5 border-b-2 transition-all flex items-center gap-1.5 border-transparent text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 rounded-t-md"
             >
-                Liga (CWL)
+                War League (CWL)
                 <span class="ml-1 px-1.5 py-0.2 rounded bg-zinc-900 text-[10px] font-mono tabular-nums">{{ cwl_history|length }}</span>
             </button>
             <button 
@@ -466,7 +467,7 @@
                 data-tab-target="#tab-cg" 
                 class="px-4 py-2.5 border-b-2 transition-all flex items-center gap-1.5 border-transparent text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 rounded-t-md"
             >
-                Klanové hry (CG)
+                Clan Games (CG)
                 <span class="ml-1 px-1.5 py-0.2 rounded bg-zinc-900 text-[10px] font-mono tabular-nums">{{ cg_history|length }}</span>
             </button>
             <button 
@@ -482,7 +483,7 @@
         <!-- OBSAH ZÁLOŽEK -->
         <div class="p-4 sm:p-5">
             
-            <!-- TAB 1: CW (Klasické války) -->
+            <!-- TAB 1: CW (Clan Wars) -->
             <div id="tab-cw" class="tab-pane">
                 {% if cw_history %}
                 <div class="overflow-x-auto">
@@ -495,11 +496,11 @@
                                 <th class="py-2.5 px-3 text-center">Preference</th>
                                 <th class="py-2.5 px-3 text-center">Nasazen</th>
                                 <th class="py-2.5 px-3 text-center">Povinné</th>
-                                <th class="py-2.5 px-3 text-center">1. útok</th>
-                                <th class="py-2.5 px-3 text-center">2. útok</th>
-                                <th class="py-2.5 px-3 text-center font-mono">Útoky</th>
+                                <th class="py-2.5 px-3 text-center">1. Attack</th>
+                                <th class="py-2.5 px-3 text-center">2. Attack</th>
+                                <th class="py-2.5 px-3 text-center font-mono">Attacks</th>
                                 <th class="py-2.5 px-3 text-left">Poznámka</th>
-                                <th class="py-2.5 px-3 text-center">Válka</th>
+                                <th class="py-2.5 px-3 text-center">Detail</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.04] font-medium font-sans">
@@ -582,7 +583,7 @@
                                 <!-- Detail -->
                                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
                                     <a href="/cw/{{ cw.event_id }}" class="px-2.5 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 text-xs font-medium border border-white/[0.06] transition-colors">
-                                        Válka →
+                                        Detail →
                                     </a>
                                 </td>
                             </tr>
@@ -592,7 +593,7 @@
                 </div>
                 {% else %}
                 <div class="py-10 text-center text-zinc-500 text-xs">
-                    Pro tohoto hráče nebyly ve vybraném období nalezeny žádné záznamy válek.
+                    Pro tohoto hráče nebyly ve vybraném období nalezeny žádné záznamy Clan Wars.
                 </div>
                 {% endif %}
             </div>
@@ -608,7 +609,7 @@
                                 <th class="py-2.5 px-3 text-left">Kolo</th>
                                 <th class="py-2.5 px-3 text-left">Soupeř</th>
                                 <th class="py-2.5 px-3 text-center">Nasazen</th>
-                                <th class="py-2.5 px-3 text-center">Útok odehrán</th>
+                                <th class="py-2.5 px-3 text-center">Attack odehrán</th>
                                 <th class="py-2.5 px-3 text-left">Poznámka</th>
                                 <th class="py-2.5 px-3 text-center">Detail</th>
                             </tr>
@@ -706,9 +707,9 @@
                             <tr>
                                 <th class="py-2.5 px-3 text-left">Termín</th>
                                 <th class="py-2.5 px-3 text-left">Klan</th>
-                                <th class="py-2.5 px-3 text-center">Útoky</th>
+                                <th class="py-2.5 px-3 text-center">Attacks</th>
                                 <th class="py-2.5 px-3 text-right">Capital Gold</th>
-                                <th class="py-2.5 px-3 text-right">Průměr / útok</th>
+                                <th class="py-2.5 px-3 text-right">Průměr / Attack</th>
                                 <th class="py-2.5 px-3 text-left">Poznámka</th>
                                 <th class="py-2.5 px-3 text-center">Detail</th>
                             </tr>

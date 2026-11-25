@@ -9,7 +9,7 @@
     <div class="flex items-center gap-2 text-xs text-zinc-500 font-mono">
         <a href="/" class="hover:text-zinc-300 transition-colors">Přehled</a>
         <span class="text-zinc-700">/</span>
-        <a href="/cwl" class="hover:text-zinc-300 transition-colors">Liga (CWL)</a>
+        <a href="/cwl" class="hover:text-zinc-300 transition-colors">War League (CWL)</a>
         <span class="text-zinc-700">/</span>
         <span class="text-amber-400 font-semibold font-sans">{{ event.clan_name }} – Sezóna {{ event.season }}</span>
     </div>
@@ -71,7 +71,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 class="text-xs font-bold text-zinc-300 uppercase tracking-widest flex items-center gap-2">
                 <span class="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
-                Účastníci a odehrané útoky
+                Účastníci a odehrané Attacks
             </h2>
             {% if participants %}
             <div class="relative w-full sm:w-60">
@@ -101,7 +101,7 @@
                             <th class="py-3 px-3 text-left" data-sort="text">Soupeř</th>
                             <th class="py-3 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-sort="text">Hráč</th>
                             <th class="py-3 px-3 text-center" data-sort="text">Nasazen</th>
-                            <th class="py-3 px-3 text-center" data-sort="text">Útok</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">Attack</th>
                             <th class="py-3 px-3 text-left" data-sort="text">Poznámka</th>
                         </tr>
                     </thead>
