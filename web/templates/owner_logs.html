@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Owner Diagnostika &amp; Správa | BLBOUNI</title>
+    <title>Diagnostika &amp; Správa | BLBOUNI</title>
 
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,816 +20,719 @@
                     fontFamily: {
                         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-                    },
-                    colors: {
-                        zinc: {
-                            850: '#1c1c21',
-                            925: '#111114',
-                            950: '#09090b',
-                        }
                     }
                 }
             }
         }
     </script>
-    <style>
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #09090b;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #27272a;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #3f3f46;
-        }
-    </style>
+    <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-amber-400/25 selection:text-amber-200 relative">
+<body class="bg-[#0b0c0e] text-[#f3f4f6] min-h-screen flex flex-col font-sans antialiased selection:bg-amber-400/25 selection:text-amber-200">
 
-    <!-- Jemné radiální zlaté světlo nahoře -->
-    <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(245,158,11,0.06),transparent_70%)] z-0"></div>
-
-    <div class="relative z-10 flex flex-col min-h-screen">
-        <!-- Horní lišta -->
-        <header class="sticky top-0 z-50 bg-zinc-950/80 backdrop-blur-md border-b border-amber-400/20">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-14 sm:h-16 gap-3">
-                    <!-- Brand & Titulek -->
-                    <div class="flex items-center gap-3 min-w-0">
-                        <a href="/owner/logs" class="flex items-center gap-2.5 group min-w-0">
-                            <div class="w-8 h-8 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-400/20 transition-all flex-shrink-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                </svg>
-                            </div>
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-sm sm:text-base font-bold tracking-tight text-white group-hover:text-amber-400 transition-colors truncate">
-                                    BLBOUNI Diagnostika
-                                </span>
-                            </div>
-                        </a>
-                    </div>
-
-                    <!-- Pravá část: Veřejný web a odhlášení -->
-                    <div class="flex items-center gap-2 flex-shrink-0">
-                        <a href="/" target="_blank" class="text-xs px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white border border-white/[0.08] transition-colors flex items-center gap-1.5">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+    <!-- Horní lišta -->
+    <header class="sticky top-0 z-50 bg-[#0b0c0e] border-b border-white/[0.08]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-[52px] gap-3">
+                <!-- Brand & Titulek -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <a href="/owner/logs" class="flex items-center gap-2 group min-w-0">
+                        <div class="w-7 h-7 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-400/20 transition-colors flex-shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                             </svg>
-                            <span class="hidden sm:inline">Veřejný web</span>
-                        </a>
-                        <a href="/owner/logout" class="text-xs px-3 py-1.5 rounded-md bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors flex items-center gap-1.5 font-medium">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
-                            <span>Odhlásit</span>
-                        </a>
-                    </div>
+                        </div>
+                        <span class="text-sm font-bold tracking-tight text-[#f3f4f6] group-hover:text-amber-400 transition-colors truncate">
+                            BLBOUNI Diagnostika
+                        </span>
+                    </a>
+                </div>
+
+                <!-- Pravá část: Veřejný web a odhlášení -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <a href="/" target="_blank" class="text-xs px-2.5 py-1.5 rounded-md bg-[#121418] hover:bg-[#181b21] text-[#8b929e] hover:text-[#f3f4f6] border border-white/[0.08] transition-colors inline-flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        <span class="hidden sm:inline">Veřejný web</span>
+                    </a>
+                    <a href="/owner/logout" class="text-xs px-2.5 py-1.5 rounded-md bg-[#121418] hover:bg-rose-500/10 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center gap-1.5 font-medium">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>Odhlásit</span>
+                    </a>
                 </div>
             </div>
-        </header>
+        </div>
+    </header>
 
-        <!-- Hlavní obsah -->
-        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Hlavní obsah -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
-            <!-- Flash zprávy z query parametrů -->
-            {% set flash_success = request.query_params.get('success') %}
-            {% if flash_success %}
-            <div class="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs sm:text-sm flex items-center gap-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <svg class="w-4 h-4 flex-shrink-0 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M5 13l4 4L19 7" />
-                </svg>
-                <div>
-                    {% if flash_success == 'sync_started' or flash_success == 'sync_ok' %}
-                        Synchronizace byla úspěšně spuštěna a dokončena.
-                    {% elif flash_success == 'user_added' or flash_success == 'user_created' %}
-                        Nový administrátorský účet byl úspěšně vytvořen.
-                    {% elif flash_success == 'password_updated' or flash_success == 'password_changed' %}
-                        Heslo účtu bylo úspěšně změněno.
-                    {% elif flash_success == 'user_toggled' %}
-                        Stav účtu byl úspěšně změněn.
-                    {% elif flash_success == 'user_deleted' %}
-                        Administrátorský účet byl smazán.
+        <!-- Flash zprávy z query parametrů -->
+        {% set flash_success = request.query_params.get('success') %}
+        {% if flash_success %}
+        <div class="px-3.5 py-2.5 rounded-lg bg-[#121418] border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+            <div>
+                {% if flash_success == 'sync_started' or flash_success == 'sync_ok' %}
+                    Synchronizace byla úspěšně spuštěna a dokončena.
+                {% elif flash_success == 'user_added' or flash_success == 'user_created' %}
+                    Nový administrátorský účet byl úspěšně vytvořen.
+                {% elif flash_success == 'password_updated' or flash_success == 'password_changed' %}
+                    Heslo účtu bylo úspěšně změněno.
+                {% elif flash_success == 'user_toggled' %}
+                    Stav účtu byl úspěšně změněn.
+                {% elif flash_success == 'user_deleted' %}
+                    Administrátorský účet byl smazán.
+                {% else %}
+                    {{ flash_success }}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% set flash_error = request.query_params.get('error') %}
+        {% if flash_error %}
+        <div class="px-3.5 py-2.5 rounded-lg bg-[#121418] border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400 flex-shrink-0"></span>
+            <div>
+                {% if flash_error == 'missing_data' or flash_error == 'missing_fields' %}
+                    Vyplňte prosím všechna povinná pole.
+                {% elif flash_error == 'user_exists' %}
+                    Uživatel s tímto jménem již existuje.
+                {% elif flash_error == 'user_not_found' %}
+                    Požadovaný účet nebyl nalezen.
+                {% elif flash_error == 'sync_failed' %}
+                    Spuštění synchronizace selhalo. Zkontrolujte záložku Chyby &amp; Pády.
+                {% elif flash_error == 'weak_password' %}
+                    Heslo je příliš krátké.
+                {% else %}
+                    {{ flash_error }}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Health bar -->
+        {% set h = health or {} %}
+        {% set sync_ok = h.last_sync_ok if (h.last_sync_ok is defined and h.last_sync_ok is not none) else (h.last_sync_age_min is defined and h.last_sync_age_min is not none and h.last_sync_age_min <= 35) %}
+        <section aria-label="Stav systému" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Poslední úspěšný sync -->
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-3.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8b929e]">
+                        Poslední OK sync
+                    </span>
+                    {% if sync_ok %}
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-emerald-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        OK
+                    </span>
                     {% else %}
-                        {{ flash_success }}
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-rose-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                        ZPOŽDĚNÍ
+                    </span>
                     {% endif %}
                 </div>
+                <div class="mt-1.5">
+                    <span class="text-xl font-bold font-mono tabular-nums {% if sync_ok %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                        {% if h.last_sync_age_min is defined and h.last_sync_age_min is not none %}{{ h.last_sync_age_min }} min{% else %}—{% endif %}
+                    </span>
+                </div>
+                <div class="text-[11px] text-[#8b929e] font-mono mt-1 tabular-nums">
+                    {% if h.last_sync_at %}{{ h.last_sync_at | date_cz }}{% else %}Žádný záznam{% endif %}
+                </div>
             </div>
-            {% endif %}
 
-            {% set flash_error = request.query_params.get('error') %}
-            {% if flash_error %}
-            <div class="p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs sm:text-sm flex items-center gap-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <svg class="w-4 h-4 flex-shrink-0 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                <div>
-                    {% if flash_error == 'missing_data' or flash_error == 'missing_fields' %}
-                        Vyplňte prosím všechna povinná pole.
-                    {% elif flash_error == 'user_exists' %}
-                        Uživatel s tímto jménem již existuje.
-                    {% elif flash_error == 'user_not_found' %}
-                        Požadovaný účet nebyl nalezen.
-                    {% elif flash_error == 'sync_failed' %}
-                        Spuštění synchronizace selhalo. Zkontrolujte záložku Chyby &amp; Pády.
-                    {% elif flash_error == 'weak_password' %}
-                        Heslo je příliš krátké.
+            <!-- Chyby za 24h -->
+            <div class="bg-[#121418] border {% if (h.errors_24h or 0) > 0 %}border-rose-500/35{% else %}border-white/[0.08]{% endif %} rounded-lg p-3.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8b929e]">
+                        Chyby za 24h
+                    </span>
+                    {% if (h.errors_24h or 0) > 0 %}
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-rose-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                        POZOR
+                    </span>
                     {% else %}
-                        {{ flash_error }}
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-emerald-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        ČISTÉ
+                    </span>
                     {% endif %}
                 </div>
+                <div class="mt-1.5">
+                    <span class="text-xl font-bold font-mono tabular-nums {% if (h.errors_24h or 0) > 0 %}text-rose-400{% else %}text-[#f3f4f6]{% endif %}">
+                        {{ h.errors_24h or 0 }}
+                    </span>
+                </div>
+                <div class="text-[11px] text-[#8b929e] mt-1">
+                    web i worker za 24 h
+                </div>
             </div>
-            {% endif %}
 
-            <!-- Health bar -->
-            {% set h = health or {} %}
-            {% set sync_ok = h.last_sync_ok if (h.last_sync_ok is defined and h.last_sync_ok is not none) else (h.last_sync_age_min is defined and h.last_sync_age_min is not none and h.last_sync_age_min <= 35) %}
-            <section aria-label="Stav systému" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <!-- Poslední úspěšný sync -->
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] flex flex-col justify-between">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            Poslední OK sync
-                        </span>
-                        {% if sync_ok %}
-                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            OK
-                        </span>
-                        {% else %}
-                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                            ZPOŽDĚNÍ
-                        </span>
-                        {% endif %}
-                    </div>
-                    <div class="mt-2 flex items-baseline gap-2">
-                        <span class="text-2xl font-bold font-mono tabular-nums {% if sync_ok %}text-emerald-400{% else %}text-rose-400{% endif %}">
-                            {% if h.last_sync_age_min is defined and h.last_sync_age_min is not none %}{{ h.last_sync_age_min }} min{% else %}—{% endif %}
-                        </span>
-                    </div>
-                    <div class="text-[11px] text-zinc-500 font-mono mt-1 tabular-nums">
-                        {% if h.last_sync_at %}{{ h.last_sync_at | date_cz }}{% else %}Žádný záznam{% endif %}
-                    </div>
+            <!-- Velikost databáze -->
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-3.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8b929e]">
+                        Velikost SQLite DB
+                    </span>
+                    <span class="text-[10px] font-mono font-semibold text-[#8b929e]">WAL</span>
                 </div>
-
-                <!-- Chyby za 24h -->
-                <div class="bg-zinc-900/80 border {% if (h.errors_24h or 0) > 0 %}border-rose-500/30{% else %}border-white/[0.08]{% endif %} rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] flex flex-col justify-between">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 {% if (h.errors_24h or 0) > 0 %}text-rose-400{% else %}text-zinc-400{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                            </svg>
-                            Chyby za 24h
-                        </span>
-                        {% if (h.errors_24h or 0) > 0 %}
-                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                            POZOR
-                        </span>
-                        {% else %}
-                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            ČISTÉ
-                        </span>
-                        {% endif %}
-                    </div>
-                    <div class="mt-2">
-                        <span class="text-2xl font-bold font-mono tabular-nums {% if (h.errors_24h or 0) > 0 %}text-rose-400{% else %}text-white{% endif %}">
-                            {{ h.errors_24h or 0 }}
-                        </span>
-                    </div>
-                    <div class="text-[11px] text-zinc-500 mt-1">
-                        web i worker za posledních 24 h
-                    </div>
+                <div class="mt-1.5">
+                    <span class="text-xl font-bold font-mono tabular-nums text-[#f3f4f6]">
+                        {% if h.db_size_mb is defined and h.db_size_mb is not none %}{{ h.db_size_mb }} MB{% else %}—{% endif %}
+                    </span>
                 </div>
-
-                <!-- Velikost databáze -->
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] flex flex-col justify-between">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
-                            </svg>
-                            Velikost SQLite DB
-                        </span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06]">
-                            WAL
-                        </span>
-                    </div>
-                    <div class="mt-2">
-                        <span class="text-2xl font-bold font-mono tabular-nums text-white">
-                            {% if h.db_size_mb is defined and h.db_size_mb is not none %}{{ h.db_size_mb }} MB{% else %}—{% endif %}
-                        </span>
-                    </div>
-                    <div class="text-[11px] text-zinc-500 mt-1 font-mono">
-                        data/coc.db
-                    </div>
+                <div class="text-[11px] text-[#8b929e] mt-1 font-mono">
+                    data/coc.db
                 </div>
+            </div>
 
-                <!-- Ruční spuštění syncu -->
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] flex flex-col justify-between">
-                    <div>
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                            </svg>
-                            Akce synchronizace
-                        </span>
-                        <p class="text-[11px] text-zinc-500 mt-1.5">
-                            Okamžitě spustí jednorázový běh workeru pro všechny klany.
-                        </p>
-                    </div>
-                    <form method="POST" action="/owner/force-sync" class="mt-3" onsubmit="const btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.classList.add('opacity-70', 'cursor-wait'); btn.querySelector('span').textContent = 'Spouštím sync...';">
-                        <button type="submit" class="w-full py-2 px-3 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
-                            <span>Spustit sync hned</span>
-                        </button>
-                    </form>
+            <!-- Ruční spuštění syncu -->
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-3.5 flex flex-col justify-between">
+                <div>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8b929e]">
+                        Akce synchronizace
+                    </span>
+                    <p class="text-[11px] text-[#8b929e] mt-1">
+                        Jednorázový běh workeru pro všechny klany.
+                    </p>
                 </div>
-            </section>
-
-            <!-- Přepínač záložek -->
-            <div class="border-b border-white/[0.08]">
-                <nav class="flex items-center gap-1.5 overflow-x-auto pb-3" role="tablist" aria-label="Diagnostické sekce">
-                    <button
-                        type="button"
-                        role="tab"
-                        data-tab-target="tab-errors"
-                        class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-md text-xs font-semibold border transition-all flex items-center gap-2 bg-zinc-900/60 text-zinc-400 border-white/[0.06] hover:text-zinc-100 hover:bg-white/[0.04]"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>Chyby &amp; Pády</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-950/80 border border-white/[0.08] tabular-nums">{{ (error_logs or []) | length }}</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        role="tab"
-                        data-tab-target="tab-audit"
-                        class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-md text-xs font-semibold border transition-all flex items-center gap-2 bg-zinc-900/60 text-zinc-400 border-white/[0.06] hover:text-zinc-100 hover:bg-white/[0.04]"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                        </svg>
-                        <span>Audit &amp; Úpravy</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-950/80 border border-white/[0.08] tabular-nums">{{ (audit_logs or []) | length }}</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        role="tab"
-                        data-tab-target="tab-sync"
-                        class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-md text-xs font-semibold border transition-all flex items-center gap-2 bg-zinc-900/60 text-zinc-400 border-white/[0.06] hover:text-zinc-100 hover:bg-white/[0.04]"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <form method="POST" action="/owner/force-sync" class="mt-2.5" onsubmit="const btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.classList.add('opacity-70', 'cursor-wait'); btn.querySelector('span').textContent = 'Spouštím sync...';">
+                    <button type="submit" class="w-full py-1.5 px-3 bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs uppercase tracking-wider rounded-md transition-colors flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
-                        <span>Sync logy</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-950/80 border border-white/[0.08] tabular-nums">{{ (sync_logs or []) | length }}</span>
+                        <span>Spustit sync hned</span>
                     </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Přepínač záložek -->
+        <div class="border-b border-white/[0.08]">
+            <nav class="flex items-center gap-5 overflow-x-auto" role="tablist" aria-label="Diagnostické sekce">
+                <button
+                    type="button"
+                    role="tab"
+                    data-tab-target="tab-errors"
+                    class="tab-btn whitespace-nowrap py-2.5 border-b-2 text-xs font-medium transition-colors flex items-center gap-2 border-transparent text-[#8b929e] hover:text-[#f3f4f6]"
+                >
+                    <span>Chyby &amp; Pády</span>
+                    <span class="text-[11px] font-mono text-[#8b929e] tabular-nums">{{ (error_logs or []) | length }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    role="tab"
+                    data-tab-target="tab-audit"
+                    class="tab-btn whitespace-nowrap py-2.5 border-b-2 text-xs font-medium transition-colors flex items-center gap-2 border-transparent text-[#8b929e] hover:text-[#f3f4f6]"
+                >
+                    <span>Audit &amp; Úpravy</span>
+                    <span class="text-[11px] font-mono text-[#8b929e] tabular-nums">{{ (audit_logs or []) | length }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    role="tab"
+                    data-tab-target="tab-sync"
+                    class="tab-btn whitespace-nowrap py-2.5 border-b-2 text-xs font-medium transition-colors flex items-center gap-2 border-transparent text-[#8b929e] hover:text-[#f3f4f6]"
+                >
+                    <span>Sync logy</span>
+                    <span class="text-[11px] font-mono text-[#8b929e] tabular-nums">{{ (sync_logs or []) | length }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    role="tab"
+                    data-tab-target="tab-users"
+                    class="tab-btn whitespace-nowrap py-2.5 border-b-2 text-xs font-medium transition-colors flex items-center gap-2 border-transparent text-[#8b929e] hover:text-[#f3f4f6]"
+                >
+                    <span>Správa /admin účtů</span>
+                    <span class="text-[11px] font-mono text-[#8b929e] tabular-nums">{{ (admin_users or []) | length }}</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- TAB 1: Chyby & Pády -->
+        <section id="tab-errors" class="tab-panel">
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+                    <h2 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider">Chyby &amp; Pády</h2>
+                    <span class="text-[11px] text-[#8b929e] font-mono tabular-nums">{{ (error_logs or []) | length }} záznamů</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
+                                <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Čas</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Zdroj</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Úroveň</th>
+                                <th class="py-2 px-3.5">Zpráva &amp; Traceback</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Cesta / IP</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.05]">
+                            {% for err in (error_logs or []) %}
+                            <tr class="hover:bg-[#181b21] transition-colors align-top">
+                                <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">
+                                    {{ err.created_at | date_cz }}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px] uppercase">
+                                    {% if err.source == 'worker' %}
+                                    <span class="text-amber-400 font-semibold">worker</span>
+                                    {% elif err.source == 'web' %}
+                                    <span class="text-sky-400 font-semibold">web</span>
+                                    {% else %}
+                                    <span class="text-[#8b929e]">{{ err.source or '—' }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px]">
+                                    {% set lvl = (err.level or 'ERROR') | upper %}
+                                    {% if lvl in ['ERROR', 'CRITICAL'] %}
+                                    <span class="inline-flex items-center gap-1.5 text-rose-400 font-semibold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                                        {{ lvl }}
+                                    </span>
+                                    {% elif lvl == 'WARNING' %}
+                                    <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                        {{ lvl }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-[#8b929e]">{{ lvl }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 text-[#f3f4f6] max-w-xl">
+                                    <div class="font-medium break-words">{{ err.message }}</div>
+                                    {% if err.traceback %}
+                                    <details class="mt-1.5">
+                                        <summary class="cursor-pointer text-[11px] font-mono text-amber-400 hover:text-amber-300 select-none inline-flex items-center gap-1">
+                                            Traceback
+                                        </summary>
+                                        <pre class="mt-1.5 p-2.5 rounded-md bg-[#0b0c0e] border border-white/[0.08] text-[11px] font-mono text-rose-200/90 overflow-x-auto max-h-80 whitespace-pre-wrap break-words">{{ err.traceback }}</pre>
+                                    </details>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px]">
+                                    <div class="text-[#f3f4f6] max-w-[220px] truncate" title="{{ err.path or '' }}">{{ err.path or '—' }}</div>
+                                    <div class="text-[#8b929e] mt-0.5">{{ err.ip_address or '—' }}</div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-[#8b929e]">
+                                    Zatím nebyly zaznamenány žádné chyby ani pády.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: Audit & Úpravy -->
+        <section id="tab-audit" class="tab-panel hidden">
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+                    <h2 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider">Audit &amp; Úpravy</h2>
+                    <span class="text-[11px] text-[#8b929e] font-mono tabular-nums">{{ (audit_logs or []) | length }} záznamů</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
+                                <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Čas</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Uživatel</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Sekce / ID</th>
+                                <th class="py-2 px-3.5">Důvod / Akce</th>
+                                <th class="py-2 px-3.5">Změna hodnot</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">IP &amp; Klient</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.05]">
+                            {% for log in (audit_logs or []) %}
+                            <tr class="hover:bg-[#181b21] transition-colors align-top">
+                                <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">
+                                    {{ log.created_at | date_cz }}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap">
+                                    <span class="font-medium text-[#f3f4f6]">{{ log.username or log.admin_user or '—' }}</span>
+                                    {% if log.username and log.admin_user and log.username != log.admin_user %}
+                                    <div class="text-[10px] text-[#8b929e] font-mono">{{ log.admin_user }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px]">
+                                    <span class="text-[#f3f4f6]">{{ log.table_name }}</span>
+                                    {% if log.record_id is not none and log.record_id != '' %}
+                                    <div class="text-[#8b929e] tabular-nums">#{{ log.record_id }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 text-[#f3f4f6] max-w-xs break-words">
+                                    {{ log.reason or '—' }}
+                                </td>
+                                <td class="py-2 px-3.5 text-[11px] font-mono break-all max-w-md">
+                                    {% if log.new_value %}
+                                    <div class="text-emerald-400">{{ log.new_value }}</div>
+                                    {% endif %}
+                                    {% if log.old_value %}
+                                    <div class="text-[#8b929e] line-through text-[10px] mt-0.5">{{ log.old_value }}</div>
+                                    {% endif %}
+                                    {% if not log.new_value and not log.old_value %}
+                                    <span class="text-[#8b929e]">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px]">
+                                    <div class="text-[#f3f4f6]">{{ log.ip_address or '—' }}</div>
+                                    {% if log.user_agent %}
+                                    <div class="text-[10px] text-[#8b929e] max-w-[200px] truncate mt-0.5" title="{{ log.user_agent }}">
+                                        {{ log.user_agent }}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-[#8b929e]">
+                                    Zatím nebyly zaznamenány žádné auditní záznamy.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Sync logy -->
+        <section id="tab-sync" class="tab-panel hidden space-y-4">
+            {% set active_sync_clan = sync_clan or request.query_params.get('sync_clan', '') %}
+            {% set active_sync_scope = sync_scope or request.query_params.get('sync_scope', '') %}
+            {% set active_sync_status = sync_status or request.query_params.get('sync_status', '') %}
+
+            <!-- Kompaktní filtr sync logů -->
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <h2 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider">Sync logy</h2>
+                    <span class="text-[11px] text-[#8b929e] font-mono tabular-nums">{{ (sync_logs or []) | length }} záznamů</span>
+                </div>
+
+                <form method="GET" action="/owner/logs#tab-sync" class="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="tab" value="sync">
+
+                    <select
+                        id="sync_clan"
+                        name="sync_clan"
+                        aria-label="Klan"
+                        class="bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400"
+                    >
+                        <option value="">Všechny klany</option>
+                        {% for c in (clans or []) %}
+                        <option value="{{ c.tag }}" {% if active_sync_clan == c.tag %}selected{% endif %}>
+                            {{ c.name }} ({{ c.tag }})
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <select
+                        id="sync_scope"
+                        name="sync_scope"
+                        aria-label="Rozsah"
+                        class="bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 font-mono"
+                    >
+                        <option value="">Všechny rozsahy</option>
+                        {% for sc in ['members', 'cw', 'cwl', 'cg', 'rw', 'clan', 'global'] %}
+                        <option value="{{ sc }}" {% if active_sync_scope == sc %}selected{% endif %}>{{ sc }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <select
+                        id="sync_status"
+                        name="sync_status"
+                        aria-label="Stav"
+                        class="bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 font-mono"
+                    >
+                        <option value="">Všechny stavy</option>
+                        {% for st in ['ok', 'skipped', 'error'] %}
+                        <option value="{{ st }}" {% if active_sync_status == st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                    </select>
 
                     <button
-                        type="button"
-                        role="tab"
-                        data-tab-target="tab-users"
-                        class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-md text-xs font-semibold border transition-all flex items-center gap-2 bg-zinc-900/60 text-zinc-400 border-white/[0.06] hover:text-zinc-100 hover:bg-white/[0.04]"
+                        type="submit"
+                        class="py-1.5 px-3 bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs uppercase tracking-wider rounded-md transition-colors"
                     >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                        </svg>
-                        <span>Správa /admin účtů</span>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-950/80 border border-white/[0.08] tabular-nums">{{ (admin_users or []) | length }}</span>
+                        Filtrovat
                     </button>
-                </nav>
+                    {% if active_sync_clan or active_sync_scope or active_sync_status %}
+                    <a
+                        href="/owner/logs?tab=sync#tab-sync"
+                        class="py-1.5 px-2.5 bg-[#0b0c0e] hover:bg-[#181b21] text-[#8b929e] hover:text-[#f3f4f6] border border-white/[0.08] rounded-md text-xs font-medium transition-colors"
+                    >
+                        Reset
+                    </a>
+                    {% endif %}
+                </form>
             </div>
 
-            <!-- TAB 1: Chyby & Pády -->
-            <section id="tab-errors" class="tab-panel">
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                    <div class="px-5 py-3.5 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <div>
-                            <h2 class="text-xs font-bold text-white uppercase tracking-wider">Chyby &amp; Pády</h2>
-                            <p class="text-xs text-zinc-400 mt-0.5">Systémové výjimky a API chyby z webu i workeru</p>
-                        </div>
-                        <span class="text-xs text-zinc-500 font-mono tabular-nums">{{ (error_logs or []) | length }} záznamů</span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Čas</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Zdroj</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Úroveň</th>
-                                    <th class="py-2.5 px-4">Zpráva &amp; Traceback</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Cesta / IP</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-white/[0.04] font-normal">
-                                {% for err in (error_logs or []) %}
-                                <tr class="hover:bg-white/[0.02] transition-colors align-top">
-                                    <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
-                                        {{ err.created_at | date_cz }}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap">
-                                        {% if err.source == 'worker' %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 uppercase">
-                                            worker
-                                        </span>
-                                        {% elif err.source == 'web' %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 uppercase">
-                                            web
-                                        </span>
-                                        {% else %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06] uppercase">
-                                            {{ err.source or '—' }}
-                                        </span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap">
-                                        {% set lvl = (err.level or 'ERROR') | upper %}
-                                        {% if lvl in ['ERROR', 'CRITICAL'] %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                                            {{ lvl }}
-                                        </span>
-                                        {% elif lvl == 'WARNING' %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                                            {{ lvl }}
-                                        </span>
-                                        {% else %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06]">
-                                            {{ lvl }}
-                                        </span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 text-zinc-200 max-w-xl">
-                                        <div class="font-medium break-words">{{ err.message }}</div>
-                                        {% if err.traceback %}
-                                        <details class="mt-2">
-                                            <summary class="cursor-pointer text-[11px] font-mono text-amber-400 hover:text-amber-300 select-none inline-flex items-center gap-1">
-                                                Traceback
-                                            </summary>
-                                            <pre class="mt-2 p-3 rounded-md bg-zinc-950 border border-white/[0.08] text-[11px] font-mono text-rose-200/90 overflow-x-auto max-h-80 whitespace-pre-wrap break-words">{{ err.traceback }}</pre>
-                                        </details>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap font-mono text-[11px]">
-                                        <div class="text-zinc-300 max-w-[220px] truncate" title="{{ err.path or '' }}">{{ err.path or '—' }}</div>
-                                        <div class="text-zinc-500 mt-0.5">{{ err.ip_address or '—' }}</div>
-                                    </td>
-                                </tr>
-                                {% else %}
-                                <tr>
-                                    <td colspan="5" class="py-10 text-center text-zinc-500">
-                                        Zatím nebyly zaznamenány žádné chyby ani pády.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+            <!-- Tabulka sync logů -->
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
+                                <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Čas</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Klan</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Rozsah</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Stav</th>
+                                <th class="py-2 px-3.5">Zpráva</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.05]">
+                            {% for s in (sync_logs or []) %}
+                            <tr class="hover:bg-[#181b21] transition-colors">
+                                <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">
+                                    {{ s.created_at | date_cz }}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap">
+                                    {% set matched_name = s.clan_name %}
+                                    {% if not matched_name and s.clan_tag and clans %}
+                                        {% for c in clans if c.tag == s.clan_tag %}
+                                            {% set matched_name = c.name %}
+                                        {% endfor %}
+                                    {% endif %}
+                                    {% if matched_name %}
+                                    <span class="font-medium text-[#f3f4f6]">{{ matched_name }}</span>
+                                    <span class="text-[10px] font-mono text-[#8b929e] ml-1">{{ s.clan_tag }}</span>
+                                    {% elif s.clan_tag %}
+                                    <span class="font-mono text-[#f3f4f6]">{{ s.clan_tag }}</span>
+                                    {% else %}
+                                    <span class="text-[#8b929e] font-mono">global</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px] text-[#8b929e] uppercase">
+                                    {{ s.scope }}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap">
+                                    {% if s.status == 'ok' %}
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-emerald-400 uppercase">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                        ok
+                                    </span>
+                                    {% elif s.status == 'skipped' %}
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-amber-400 uppercase">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                        skipped
+                                    </span>
+                                    {% else %}
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-rose-400 uppercase">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                                        {{ s.status }}
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 text-[#f3f4f6] break-words max-w-xl">
+                                    {{ s.message or '—' }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-[#8b929e]">
+                                    Pro zvolený filtr nebyly nalezeny žádné záznamy synchronizace.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-            </section>
-
-            <!-- TAB 2: Audit & Úpravy -->
-            <section id="tab-audit" class="tab-panel hidden">
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                    <div class="px-5 py-3.5 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <div>
-                            <h2 class="text-xs font-bold text-white uppercase tracking-wider">Audit &amp; Úpravy</h2>
-                            <p class="text-xs text-zinc-400 mt-0.5">Kompletní stopa administrátorských změn včetně IP adresy a User-Agent</p>
-                        </div>
-                        <span class="text-xs text-zinc-500 font-mono tabular-nums">{{ (audit_logs or []) | length }} záznamů</span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Čas</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Uživatel</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Sekce / ID</th>
-                                    <th class="py-2.5 px-4">Důvod / Akce</th>
-                                    <th class="py-2.5 px-4">Změna hodnot</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">IP &amp; Klient</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-white/[0.04] font-normal">
-                                {% for log in (audit_logs or []) %}
-                                <tr class="hover:bg-white/[0.02] transition-colors align-top">
-                                    <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
-                                        {{ log.created_at | date_cz }}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap">
-                                        <span class="font-medium text-white">{{ log.username or log.admin_user or '—' }}</span>
-                                        {% if log.username and log.admin_user and log.username != log.admin_user %}
-                                        <div class="text-[10px] text-zinc-500 font-mono">{{ log.admin_user }}</div>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap">
-                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06]">
-                                            {{ log.table_name }}
-                                        </span>
-                                        {% if log.record_id is not none and log.record_id != '' %}
-                                        <div class="text-[11px] font-mono text-zinc-500 mt-1 tabular-nums">#{{ log.record_id }}</div>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 text-zinc-200 max-w-xs break-words">
-                                        {{ log.reason or '—' }}
-                                    </td>
-                                    <td class="py-3 px-4 text-[11px] font-mono break-all max-w-md">
-                                        {% if log.new_value %}
-                                        <div class="text-emerald-400/90">{{ log.new_value }}</div>
-                                        {% endif %}
-                                        {% if log.old_value %}
-                                        <div class="text-zinc-500 line-through text-[10px] mt-0.5">{{ log.old_value }}</div>
-                                        {% endif %}
-                                        {% if not log.new_value and not log.old_value %}
-                                        <span class="text-zinc-600">—</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap font-mono text-[11px]">
-                                        <div class="text-zinc-300">{{ log.ip_address or '—' }}</div>
-                                        {% if log.user_agent %}
-                                        <div class="text-[10px] text-zinc-500 max-w-[200px] truncate mt-0.5" title="{{ log.user_agent }}">
-                                            {{ log.user_agent }}
-                                        </div>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% else %}
-                                <tr>
-                                    <td colspan="6" class="py-10 text-center text-zinc-500">
-                                        Zatím nebyly zaznamenány žádné auditní záznamy.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- TAB 3: Sync logy -->
-            <section id="tab-sync" class="tab-panel hidden space-y-4">
-                {% set active_sync_clan = sync_clan or request.query_params.get('sync_clan', '') %}
-                {% set active_sync_scope = sync_scope or request.query_params.get('sync_scope', '') %}
-                {% set active_sync_status = sync_status or request.query_params.get('sync_status', '') %}
-
-                <!-- Filtr sync logů -->
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                    <form method="GET" action="/owner/logs#tab-sync" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-                        <input type="hidden" name="tab" value="sync">
-
-                        <div>
-                            <label for="sync_clan" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                Klan
-                            </label>
-                            <select
-                                id="sync_clan"
-                                name="sync_clan"
-                                class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-                            >
-                                <option value="">Všechny klany</option>
-                                {% for c in (clans or []) %}
-                                <option value="{{ c.tag }}" {% if active_sync_clan == c.tag %}selected{% endif %}>
-                                    {{ c.name }} ({{ c.tag }})
-                                </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="sync_scope" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                Rozsah (Scope)
-                            </label>
-                            <select
-                                id="sync_scope"
-                                name="sync_scope"
-                                class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
-                            >
-                                <option value="">Všechny rozsahy</option>
-                                {% for sc in ['members', 'cw', 'cwl', 'cg', 'rw', 'clan', 'global'] %}
-                                <option value="{{ sc }}" {% if active_sync_scope == sc %}selected{% endif %}>{{ sc }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="sync_status" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                Stav
-                            </label>
-                            <select
-                                id="sync_status"
-                                name="sync_status"
-                                class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
-                            >
-                                <option value="">Všechny stavy</option>
-                                {% for st in ['ok', 'skipped', 'error'] %}
-                                <option value="{{ st }}" {% if active_sync_status == st %}selected{% endif %}>{{ st }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            <button
-                                type="submit"
-                                class="flex-1 py-2 px-3 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center justify-center gap-1.5"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                                </svg>
-                                <span>Filtrovat</span>
-                            </button>
-                            {% if active_sync_clan or active_sync_scope or active_sync_status %}
-                            <a
-                                href="/owner/logs?tab=sync#tab-sync"
-                                class="py-2 px-3 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white border border-white/[0.08] rounded-md text-xs font-medium transition-colors whitespace-nowrap"
-                            >
-                                Reset
-                            </a>
-                            {% endif %}
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Tabulka sync logů -->
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                    <div class="px-5 py-3.5 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <div>
-                            <h2 class="text-xs font-bold text-white uppercase tracking-wider">Sync logy</h2>
-                            <p class="text-xs text-zinc-400 mt-0.5">Posledních 200 záznamů běhu synchronizačního workeru</p>
-                        </div>
-                        <span class="text-xs text-zinc-500 font-mono tabular-nums">{{ (sync_logs or []) | length }} záznamů</span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Čas</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Klan</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Rozsah</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Stav</th>
-                                    <th class="py-2.5 px-4">Zpráva</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-white/[0.04] font-normal">
-                                {% for s in (sync_logs or []) %}
-                                <tr class="hover:bg-white/[0.02] transition-colors">
-                                    <td class="py-2.5 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
-                                        {{ s.created_at | date_cz }}
-                                    </td>
-                                    <td class="py-2.5 px-4 whitespace-nowrap">
-                                        {% set matched_name = s.clan_name %}
-                                        {% if not matched_name and s.clan_tag and clans %}
-                                            {% for c in clans if c.tag == s.clan_tag %}
-                                                {% set matched_name = c.name %}
-                                            {% endfor %}
-                                        {% endif %}
-                                        {% if matched_name %}
-                                        <span class="font-medium text-white">{{ matched_name }}</span>
-                                        <span class="text-[10px] font-mono text-zinc-500 ml-1">{{ s.clan_tag }}</span>
-                                        {% elif s.clan_tag %}
-                                        <span class="font-mono text-zinc-300">{{ s.clan_tag }}</span>
-                                        {% else %}
-                                        <span class="text-zinc-500 font-mono">global</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-2.5 px-4 whitespace-nowrap">
-                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06] uppercase">
-                                            {{ s.scope }}
-                                        </span>
-                                    </td>
-                                    <td class="py-2.5 px-4 whitespace-nowrap">
-                                        {% if s.status == 'ok' %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase">
-                                            ok
-                                        </span>
-                                        {% elif s.status == 'skipped' %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 uppercase">
-                                            skipped
-                                        </span>
-                                        {% else %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 uppercase">
-                                            {{ s.status }}
-                                        </span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-2.5 px-4 text-zinc-200 break-words max-w-xl">
-                                        {{ s.message or '—' }}
-                                    </td>
-                                </tr>
-                                {% else %}
-                                <tr>
-                                    <td colspan="5" class="py-10 text-center text-zinc-500">
-                                        Pro zvolený filtr nebyly nalezeny žádné záznamy synchronizace.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- TAB 4: Správa /admin účtů -->
-            <section id="tab-users" class="tab-panel hidden space-y-6">
-                <!-- Formulář pro přidání účtu -->
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                    <h2 class="text-xs font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                        </svg>
-                        Přidat nový /admin účet
-                    </h2>
-
-                    <form method="POST" action="/owner/users/add" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                        <div>
-                            <label for="new_username" class="block text-xs font-semibold text-zinc-300 mb-1.5">
-                                Uživatelské jméno <span class="text-rose-400">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                id="new_username"
-                                name="username"
-                                required
-                                autocomplete="off"
-                                placeholder="Např. zip"
-                                class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
-                            >
-                        </div>
-
-                        <div>
-                            <label for="new_user_password" class="block text-xs font-semibold text-zinc-300 mb-1.5">
-                                Heslo <span class="text-rose-400">*</span>
-                            </label>
-                            <input
-                                type="password"
-                                id="new_user_password"
-                                name="password"
-                                required
-                                minlength="6"
-                                autocomplete="new-password"
-                                placeholder="Minimálně 6 znaků"
-                                class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
-                            >
-                        </div>
-
-                        <div>
-                            <label for="new_role" class="block text-xs font-semibold text-zinc-300 mb-1.5">
-                                Role
-                            </label>
-                            <select
-                                id="new_role"
-                                name="role"
-                                class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
-                            >
-                                <option value="leader" selected>Leader</option>
-                                <option value="co-leader">Co-Leader</option>
-                                <option value="admin">Admin</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <button
-                                type="submit"
-                                class="w-full py-2 px-4 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center justify-center gap-2 h-[38px]"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 4v16m8-8H4" />
-                                </svg>
-                                <span>Vytvořit účet</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Tabulka účtů -->
-                <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                    <div class="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
-                        <div>
-                            <h3 class="text-xs font-bold text-white uppercase tracking-wider">Administrátorské účty (/admin)</h3>
-                            <p class="text-xs text-zinc-400 mt-0.5">Každý člen vedení má vlastní jméno a hashované heslo zaznamenané v audit logu</p>
-                        </div>
-                        <span class="text-xs text-zinc-500 font-mono tabular-nums">{{ (admin_users or []) | length }} účtů</span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">ID</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Uživatel</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Role</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Stav</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Vytvořeno</th>
-                                    <th class="py-2.5 px-4 whitespace-nowrap">Poslední přihlášení</th>
-                                    <th class="py-2.5 px-4 text-right whitespace-nowrap">Správa účtu</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-white/[0.04] font-normal">
-                                {% for u in (admin_users or []) %}
-                                <tr class="hover:bg-white/[0.02] transition-colors">
-                                    <td class="py-3 px-4 whitespace-nowrap font-mono text-zinc-500 tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
-                                        #{{ u.id }}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap font-semibold text-white">
-                                        {{ u.username }}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06]">
-                                            {{ u.role or 'leader' }}
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap">
-                                        {% if u.is_active %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                            Aktivní
-                                        </span>
-                                        {% else %}
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                                            Neaktivní
-                                        </span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums">
-                                        {% if u.created_at %}{{ u.created_at | date_cz }}{% else %}—{% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums">
-                                        {% if u.last_login_at %}{{ u.last_login_at | date_cz }}{% else %}Nikdy{% endif %}
-                                    </td>
-                                    <td class="py-3 px-4 whitespace-nowrap">
-                                        <div class="flex items-center justify-end gap-2">
-                                            <!-- Změna hesla -->
-                                            <form method="POST" action="/owner/users/{{ u.id }}/password" class="inline-flex items-center gap-1.5">
-                                                <input
-                                                    type="password"
-                                                    name="new_password"
-                                                    required
-                                                    minlength="6"
-                                                    placeholder="Nové heslo"
-                                                    aria-label="Nové heslo pro {{ u.username }}"
-                                                    class="w-32 bg-zinc-950 border border-white/[0.08] rounded px-2.5 py-1 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-                                                >
-                                                <button type="submit" class="text-xs px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 border border-white/[0.08] transition-colors font-medium">
-                                                    Změnit heslo
-                                                </button>
-                                            </form>
-
-                                            <!-- Aktivace / Deaktivace -->
-                                            <form method="POST" action="/owner/users/{{ u.id }}/toggle" class="inline">
-                                                {% if u.is_active %}
-                                                <button type="submit" class="text-xs px-2.5 py-1 rounded bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 transition-colors font-medium">
-                                                    Deaktivovat
-                                                </button>
-                                                {% else %}
-                                                <button type="submit" class="text-xs px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-colors font-medium">
-                                                    Aktivovat
-                                                </button>
-                                                {% endif %}
-                                            </form>
-
-                                            <!-- Smazání -->
-                                            <form method="POST" action="/owner/users/{{ u.id }}/delete" onsubmit="return confirm('Opravdu chcete trvale smazat účet {{ u.username }}?');" class="inline">
-                                                <button type="submit" class="text-xs px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors font-medium">
-                                                    Smazat
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                                {% else %}
-                                <tr>
-                                    <td colspan="7" class="py-10 text-center text-zinc-500">
-                                        Zatím nejsou vytvořeny žádné /admin účty.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-        </main>
-
-        <!-- Patička -->
-        <footer class="mt-auto border-t border-white/[0.08] bg-zinc-950 py-5 text-center text-xs text-zinc-500">
-            <div class="max-w-7xl mx-auto px-4 font-mono text-[11px]">
-                BLBOUNI Owner Diagnostika &amp; Správa — neveřejný systémový portál.
             </div>
-        </footer>
-    </div>
+        </section>
+
+        <!-- TAB 4: Správa /admin účtů -->
+        <section id="tab-users" class="tab-panel hidden space-y-4">
+            <!-- Formulář pro přidání účtu -->
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-4">
+                <h2 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider mb-3">
+                    Přidat nový /admin účet
+                </h2>
+
+                <form method="POST" action="/owner/users/add" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                    <div>
+                        <label for="new_username" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
+                            Uživatelské jméno <span class="text-rose-400">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="new_username"
+                            name="username"
+                            required
+                            autocomplete="off"
+                            placeholder="Např. zip"
+                            class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400 font-sans"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="new_user_password" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
+                            Heslo <span class="text-rose-400">*</span>
+                        </label>
+                        <input
+                            type="password"
+                            id="new_user_password"
+                            name="password"
+                            required
+                            minlength="6"
+                            autocomplete="new-password"
+                            placeholder="Minimálně 6 znaků"
+                            class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400 font-sans"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="new_role" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
+                            Role
+                        </label>
+                        <select
+                            id="new_role"
+                            name="role"
+                            class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 font-mono"
+                        >
+                            <option value="leader" selected>Leader</option>
+                            <option value="co-leader">Co-Leader</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <button
+                            type="submit"
+                            class="w-full py-1.5 px-3 bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs uppercase tracking-wider rounded-md transition-colors"
+                        >
+                            Vytvořit účet
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tabulka účtů -->
+            <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+                    <h3 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider">Administrátorské účty (/admin)</h3>
+                    <span class="text-[11px] text-[#8b929e] font-mono tabular-nums">{{ (admin_users or []) | length }} účtů</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
+                                <th class="py-2 px-3.5 text-right whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">ID</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Uživatel</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Role</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Stav</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Vytvořeno</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Poslední přihlášení</th>
+                                <th class="py-2 px-3.5 text-right whitespace-nowrap">Správa účtu</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.05]">
+                            {% for u in (admin_users or []) %}
+                            <tr class="hover:bg-[#181b21] transition-colors">
+                                <td class="py-2 px-3.5 text-right whitespace-nowrap font-mono text-[#8b929e] tabular-nums sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">
+                                    #{{ u.id }}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap font-semibold text-[#f3f4f6]">
+                                    {{ u.username }}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px] text-[#8b929e]">
+                                    {{ u.role or 'leader' }}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap">
+                                    {% if u.is_active %}
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-emerald-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                        Aktivní
+                                    </span>
+                                    {% else %}
+                                    <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-rose-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                                        Neaktivní
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums">
+                                    {% if u.created_at %}{{ u.created_at | date_cz }}{% else %}—{% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums">
+                                    {% if u.last_login_at %}{{ u.last_login_at | date_cz }}{% else %}Nikdy{% endif %}
+                                </td>
+                                <td class="py-2 px-3.5 whitespace-nowrap">
+                                    <div class="flex items-center justify-end gap-1.5">
+                                        <!-- Změna hesla -->
+                                        <form method="POST" action="/owner/users/{{ u.id }}/password" class="inline-flex items-center gap-1">
+                                            <input
+                                                type="password"
+                                                name="new_password"
+                                                required
+                                                minlength="6"
+                                                placeholder="Nové heslo"
+                                                aria-label="Nové heslo pro {{ u.username }}"
+                                                class="w-28 bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2 py-1 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400"
+                                            >
+                                            <button type="submit" class="text-[11px] px-2.5 py-1 rounded-md bg-[#0b0c0e] hover:bg-[#181b21] text-[#f3f4f6] border border-white/[0.08] transition-colors font-medium">
+                                                Změnit heslo
+                                            </button>
+                                        </form>
+
+                                        <!-- Aktivace / Deaktivace -->
+                                        <form method="POST" action="/owner/users/{{ u.id }}/toggle" class="inline">
+                                            {% if u.is_active %}
+                                            <button type="submit" class="text-[11px] px-2.5 py-1 rounded-md bg-[#0b0c0e] hover:bg-[#181b21] text-amber-400 border border-amber-400/30 transition-colors font-medium">
+                                                Deaktivovat
+                                            </button>
+                                            {% else %}
+                                            <button type="submit" class="text-[11px] px-2.5 py-1 rounded-md bg-[#0b0c0e] hover:bg-[#181b21] text-emerald-400 border border-emerald-500/30 transition-colors font-medium">
+                                                Aktivovat
+                                            </button>
+                                            {% endif %}
+                                        </form>
+
+                                        <!-- Smazání -->
+                                        <form method="POST" action="/owner/users/{{ u.id }}/delete" onsubmit="return confirm('Opravdu chcete trvale smazat účet {{ u.username }}?');" class="inline">
+                                            <button type="submit" class="text-[11px] px-2.5 py-1 rounded-md bg-[#0b0c0e] hover:bg-rose-500/10 text-rose-400 border border-rose-500/25 transition-colors font-medium">
+                                                Smazat
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-[#8b929e]">
+                                    Zatím nejsou vytvořeny žádné /admin účty.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Patička -->
+    <footer class="mt-auto border-t border-white/[0.08] bg-[#0b0c0e] py-4 text-center text-[11px] text-[#8b929e] font-mono">
+        <div class="max-w-7xl mx-auto px-4">
+            BLBOUNI Diagnostika &amp; Správa — neveřejný systémový portál.
+        </div>
+    </footer>
 
     <script>
         (function () {
@@ -853,12 +756,12 @@
                 buttons.forEach(function (btn) {
                     const isActive = btn.getAttribute('data-tab-target') === tabId;
                     if (isActive) {
-                        btn.classList.remove('bg-zinc-900/60', 'text-zinc-400', 'border-white/[0.06]');
-                        btn.classList.add('bg-amber-400/15', 'text-amber-300', 'border-amber-400/40', 'shadow-sm');
+                        btn.classList.remove('border-transparent', 'text-[#8b929e]');
+                        btn.classList.add('border-amber-400', 'text-[#f3f4f6]', 'font-semibold');
                         btn.setAttribute('aria-selected', 'true');
                     } else {
-                        btn.classList.add('bg-zinc-900/60', 'text-zinc-400', 'border-white/[0.06]');
-                        btn.classList.remove('bg-amber-400/15', 'text-amber-300', 'border-amber-400/40', 'shadow-sm');
+                        btn.classList.add('border-transparent', 'text-[#8b929e]');
+                        btn.classList.remove('border-amber-400', 'text-[#f3f4f6]', 'font-semibold');
                         btn.setAttribute('aria-selected', 'false');
                     }
                 });

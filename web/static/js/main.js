@@ -431,8 +431,9 @@ function initTabs() {
         });
 
         tabButtons.forEach((btn) => {
-            btn.classList.remove("border-amber-400", "text-amber-400", "bg-zinc-800/80");
+            btn.classList.remove("active", "border-amber-400", "text-amber-400", "text-white", "bg-zinc-800/80");
             btn.classList.add("border-transparent", "text-zinc-400", "hover:text-zinc-200", "hover:border-zinc-700");
+            btn.setAttribute("aria-selected", "false");
         });
 
         const targetPane = document.querySelector(targetId);
@@ -442,8 +443,9 @@ function initTabs() {
 
         const activeBtn = document.querySelector(`[data-tab-target="${targetId}"]`);
         if (activeBtn) {
-            activeBtn.classList.remove("border-transparent", "text-zinc-400", "hover:border-zinc-700");
-            activeBtn.classList.add("border-amber-400", "text-amber-400", "bg-zinc-800/80");
+            activeBtn.classList.remove("border-transparent", "text-zinc-400", "hover:text-zinc-200", "hover:border-zinc-700");
+            activeBtn.classList.add("active", "border-amber-400", "text-white");
+            activeBtn.setAttribute("aria-selected", "true");
         }
     }
 
@@ -552,7 +554,7 @@ function initCommandSearch() {
         links.forEach((link, idx) => {
             const isActive = idx === activeIndex;
             link.classList.toggle("cmd-active", isActive);
-            link.classList.toggle("bg-amber-400/10", isActive);
+            link.classList.toggle("bg-white/[0.04]", isActive);
             link.classList.toggle("border-l-amber-400", isActive);
             link.classList.toggle("border-l-transparent", !isActive);
             link.setAttribute("aria-selected", isActive ? "true" : "false");

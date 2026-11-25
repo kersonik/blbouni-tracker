@@ -1,0 +1,160 @@
+/*
+ * BLBOUNI Clash of Clans — Flat Dark UI Stylesheet
+ * Zero drop-shadows, zero glow effects, zero background gradients.
+ */
+
+:root {
+    --bg: #0b0c0e;
+    --surface: #121418;
+    --surface-hover: #181b21;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f3f4f6;
+    --muted: #8b929e;
+    --accent: #f59e0b;
+}
+
+html,
+body {
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+/* Clean dark scrollbar */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #272b33 var(--bg);
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #272b33;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #3b414d;
+}
+
+/* Crisp numeric alignment */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Flat surfaces & borders */
+.flat-panel {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: none;
+    background-image: none;
+}
+
+.flat-panel-interactive {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: none;
+    background-image: none;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.flat-panel-interactive:hover {
+    background-color: var(--surface-hover);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.flat-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+}
+
+.flat-table thead th {
+    background-color: var(--bg);
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+}
+
+.flat-table tbody tr {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    transition: background-color 120ms ease;
+}
+
+.flat-table tbody tr:last-child {
+    border-bottom: 0;
+}
+
+.flat-table tbody tr:hover {
+    background-color: var(--surface-hover);
+}
+
+/* Compact segmented controls */
+.segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+}
+
+.segmented-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.625rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    color: var(--muted);
+    background-color: transparent;
+    border: 1px solid transparent;
+    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+    white-space: nowrap;
+}
+
+.segmented-item:hover {
+    color: var(--text);
+    background-color: var(--surface-hover);
+}
+
+.segmented-item.active {
+    color: var(--text);
+    background-color: var(--surface);
+    border-color: var(--border);
+    font-weight: 600;
+}
+
+/* Flat bottom-border tabs */
+.flat-tab {
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    background-color: transparent;
+    transition: color 120ms ease, border-color 120ms ease;
+}
+
+.flat-tab:hover {
+    color: var(--text);
+    border-bottom-color: rgba(255, 255, 255, 0.16);
+}
+
+.flat-tab.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+}
+
+/* Command search active row */
+.cmd-active {
+    background-color: var(--surface-hover);
+    border-left-color: var(--accent);
+}

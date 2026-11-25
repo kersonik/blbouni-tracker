@@ -1181,6 +1181,32 @@ def page_index(request: Request):
             LIMIT 5
         """).fetchall()
 
+        # Poslední neodehrané útoky (max 6)
+        recent_absences = conn.execute("""
+            SELECT ma.*, c.name AS clan_name
+            FROM missed_attacks ma
+            LEFT JOIN clans c ON ma.clan_tag = c.tag
+            ORDER BY replace(replace(ma.war_end_time, '-', ''), ':', '') DESC, ma.id DESC
+            LIMIT 6
+        """).fetchall()
+
+        # Poslední příchody / odchody / změny rolí (max 6)
+        recent_membership_rows = conn.execute("""
+            SELECT me.*, c.name AS clan_name
+            FROM membership_events me
+            LEFT JOIN clans c ON me.clan_tag = c.tag
+            ORDER BY replace(replace(me.created_at, '-', ''), ':', '') DESC, me.id DESC
+            LIMIT 6
+        """).fetchall()
+        recent_membership = [
+            {
+                **dict(m),
+                "old_value": format_membership_detail(m["old_value"]),
+                "new_value": format_membership_detail(m["new_value"]),
+            }
+            for m in recent_membership_rows
+        ]
+
     return render(request, "index.html", {
         "clans": clans,
         "global_stats": global_stats,
@@ -1188,6 +1214,8 @@ def page_index(request: Request):
         "recent_cwl": recent_cwl,
         "recent_cg": recent_cg,
         "recent_rw": recent_rw,
+        "recent_absences": recent_absences,
+        "recent_membership": recent_membership,
     })
 
 

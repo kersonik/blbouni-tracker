@@ -3,21 +3,21 @@
 {% block title %}Stránka nenalezena (404){% endblock %}
 
 {% block content %}
-<div class="py-20 text-center max-w-md mx-auto">
-    <div class="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-400 font-mono font-bold text-xl mb-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
-        404
-    </div>
-    <h1 class="text-2xl font-bold text-white mb-2 tracking-tight">Stránka nenalezena</h1>
-    <p class="text-zinc-400 text-xs sm:text-sm mb-6 leading-relaxed">
-        {{ detail or 'Požadovaná stránka, profil hráče nebo záznam události neexistuje.' }}
-    </p>
-    <div class="flex items-center justify-center gap-3">
-        <a href="/" class="px-4 py-2 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition-colors shadow-sm">
-            Zpět na Přehled
-        </a>
-        <a href="/players" class="px-4 py-2 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 font-medium text-xs border border-white/[0.08] transition-colors">
-            Seznam hráčů
-        </a>
+<div class="py-16 max-w-md mx-auto">
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-6 text-center space-y-4">
+        <div class="text-xs font-mono font-semibold text-amber-400 uppercase tracking-widest">404</div>
+        <h1 class="text-xl font-bold text-[#f3f4f6] tracking-tight">Stránka nenalezena</h1>
+        <p class="text-xs text-[#8b929e] leading-relaxed">
+            {{ detail or 'Požadovaná stránka, profil hráče nebo záznam události neexistuje.' }}
+        </p>
+        <div class="flex items-center justify-center gap-2.5 pt-1">
+            <a href="/" class="px-3.5 py-1.5 rounded-md bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs transition-colors">
+                Zpět na Přehled
+            </a>
+            <a href="/players" class="px-3.5 py-1.5 rounded-md bg-[#181b21] hover:bg-white/[0.08] text-[#f3f4f6] font-medium text-xs border border-white/[0.08] transition-colors">
+                Seznam hráčů
+            </a>
+        </div>
     </div>
 </div>
 {% endblock %}

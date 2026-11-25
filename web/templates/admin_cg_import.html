@@ -3,50 +3,43 @@
 {% block title %}Import Clan Games z Discordu{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
+<div class="space-y-5">
     <!-- Hlavička stránky -->
-    <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">Import Clan Games z Discordu</h1>
-        <p class="text-sm text-zinc-400 mt-1">
-            Vložení textového exportu nebo zprávy z klanového Discordu. Systém automaticky vyhledá body i hráče a naplní klanové tabulky.
-        </p>
+    <div class="flex items-center justify-between gap-3">
+        <h1 class="text-lg font-bold tracking-tight text-[#f3f4f6]">Import Clan Games z Discordu</h1>
+        <span class="text-xs text-[#8b929e] font-mono tabular-nums">{{ events | length }} sezón</span>
     </div>
 
     <!-- Nespárované záznamy k dořešení (pokud existují) -->
     {% if unmatched_items %}
-    <div class="bg-amber-400/10 border border-amber-400/30 rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+    <div class="bg-[#121418] border border-amber-400/40 rounded-lg p-4">
         <div class="flex items-center gap-2 mb-3">
-            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <h2 class="text-xs font-bold text-amber-300 uppercase tracking-wider">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <h2 class="text-xs font-semibold text-amber-400 uppercase tracking-wider">
                 Nespárovaní hráči k dořešení ({{ unmatched_items | length }})
             </h2>
         </div>
-        <p class="text-xs text-zinc-300 mb-4 leading-relaxed">
-            Tyto přezdívky nebo řádky z Discordu se nepodařilo automaticky spárovat s žádným hráčem v databázi. Přiřaďte je ručně k existujícímu účtu:
-        </p>
 
-        <div class="space-y-3">
+        <div class="space-y-2">
             {% for item in unmatched_items %}
-            <div class="bg-zinc-900 border border-white/[0.08] rounded-md p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="bg-[#0b0c0e] border border-white/[0.08] rounded-md p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <span class="px-2 py-1 rounded bg-amber-400/20 text-amber-300 font-mono text-xs font-bold tabular-nums">
+                    <span class="font-mono text-xs font-bold text-amber-400 tabular-nums">
                         {{ item.points | num_cz }} b
                     </span>
                     <div>
-                        <div class="font-bold text-white text-xs">{{ item.raw_name }}</div>
-                        <div class="text-[11px] text-zinc-400 font-mono">
+                        <div class="font-semibold text-[#f3f4f6] text-xs">{{ item.raw_name }}</div>
+                        <div class="text-[11px] text-[#8b929e] font-mono">
                             {{ item.clan_name or item.clan_tag }} &bull; Sezóna {{ item.season }}
                         </div>
                     </div>
                 </div>
 
                 <form method="POST" action="/admin/cg-unmatched/resolve/{{ item.id }}" class="flex items-center gap-2">
-                    <select 
-                        name="player_tag" 
-                        required 
-                        class="bg-zinc-950 border border-white/[0.08] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400 max-w-xs font-sans"
+                    <select
+                        name="player_tag"
+                        required
+                        class="bg-[#121418] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 max-w-xs font-sans"
                     >
                         <option value="">— Vyberte hráče pro spárování —</option>
                         {% for p in players %}
@@ -55,9 +48,9 @@
                         </option>
                         {% endfor %}
                     </select>
-                    <button 
-                        type="submit" 
-                        class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded transition-colors whitespace-nowrap shadow-sm"
+                    <button
+                        type="submit"
+                        class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs uppercase tracking-wider rounded-md transition-colors whitespace-nowrap"
                     >
                         Spárovat
                     </button>
@@ -69,26 +62,23 @@
     {% endif %}
 
     <!-- Formulář pro vložení Discord výpisu -->
-    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <h2 class="text-xs font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-4">
+        <h2 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider mb-3">
             Vložit text z Discordu
         </h2>
 
-        <form method="POST" action="/admin/cg-import" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <form method="POST" action="/admin/cg-import" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <!-- Výběr klanu -->
                 <div>
-                    <label for="clan_tag" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+                    <label for="clan_tag" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
                         Klan <span class="text-rose-400">*</span>
                     </label>
-                    <select 
-                        id="clan_tag" 
-                        name="clan_tag" 
+                    <select
+                        id="clan_tag"
+                        name="clan_tag"
                         required
-                        class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 font-sans"
+                        class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 font-sans"
                     >
                         {% for c in clans %}
                         <option value="{{ c.tag }}">{{ c.name }} ({{ c.tag }})</option>
@@ -98,63 +88,60 @@
 
                 <!-- Sezóna -->
                 <div>
-                    <label for="season" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+                    <label for="season" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
                         Sezóna (RRRR-MM) <span class="text-rose-400">*</span>
                     </label>
-                    <input 
-                        type="text" 
-                        id="season" 
-                        name="season" 
+                    <input
+                        type="text"
+                        id="season"
+                        name="season"
                         required
                         placeholder="Např. 2026-11"
                         value="2026-11"
                         pattern="\d{4}-\d{2}"
-                        class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white placeholder-zinc-500 font-mono focus:outline-none focus:border-amber-400"
+                        class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 font-mono focus:outline-none focus:border-amber-400"
                     >
                 </div>
 
                 <!-- Cíl klanu -->
                 <div>
-                    <label for="target_points" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+                    <label for="target_points" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
                         Cílové body klanu
                     </label>
-                    <input 
-                        type="number" 
-                        id="target_points" 
-                        name="target_points" 
-                        value="50000" 
+                    <input
+                        type="number"
+                        id="target_points"
+                        name="target_points"
+                        value="50000"
                         step="5000"
-                        class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
+                        class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] font-mono tabular-nums text-right focus:outline-none focus:border-amber-400"
                     >
                 </div>
             </div>
 
             <!-- Textarea pro Discord text -->
             <div>
-                <label for="discord_text" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+                <label for="discord_text" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
                     Text výpisu bodů z Discordu <span class="text-rose-400">*</span>
                 </label>
-                <textarea 
-                    id="discord_text" 
-                    name="discord_text" 
-                    rows="10" 
+                <textarea
+                    id="discord_text"
+                    name="discord_text"
+                    rows="8"
                     required
-                    placeholder="Vložte text z Discord bota ClashPerk, například:&#10;Clan Games Scoreboard (2026-11)&#10;BÉČKO BLBOUNI (#2YVQ9J2Y2)&#10;&#10;# POINTS NAME&#10;1 4000 BLB_Abtík_.&#10;2 4000 Dozert cz&#10;3 3250 Martin_99&#10;&#10;32300 -------------- 50000 (Tier 6)"
-                    class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3.5 py-2.5 text-xs text-white font-mono placeholder-zinc-600 focus:outline-none focus:border-amber-400"
+                    placeholder="Clan Games Scoreboard (2026-11)&#10;BÉČKO BLBOUNI (#2YVQ9J2Y2)&#10;&#10;# POINTS NAME&#10;1 4000 BLB_Abtík_.&#10;2 4000 Dozert cz&#10;&#10;32300 -------------- 50000 (Tier 6)"
+                    class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-2 text-xs text-[#f3f4f6] font-mono placeholder-[#8b929e]/50 focus:outline-none focus:border-amber-400"
                 ></textarea>
-                <p class="text-[11px] text-zinc-500 mt-1 font-mono">
-                    Systém automaticky rozpozná klan podle tagu v závorce (např. <code>(#2YVQ9J2Y2)</code>), sezónu ze záhlaví a cíl klanu z patičky. Při opakovaném vložení aktualizuje body hráčů bez duplicit.
+                <p class="text-[11px] text-[#8b929e] mt-1 font-mono">
+                    Automatické rozpoznání klanu podle tagu v závorce, sezóny ze záhlaví a cíle z patičky.
                 </p>
             </div>
 
-            <div class="flex justify-end pt-1">
-                <button 
-                    type="submit" 
-                    class="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center gap-2"
+            <div class="flex justify-end">
+                <button
+                    type="submit"
+                    class="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs uppercase tracking-wider rounded-md transition-colors"
                 >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                    </svg>
                     Zpracovat a importovat
                 </button>
             </div>
@@ -162,73 +149,69 @@
     </div>
 
     <!-- Přehled importovaných sezón -->
-    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <div class="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
-            <h3 class="text-xs font-bold text-white uppercase tracking-wider">Historie Clan Games</h3>
-            <span class="text-xs text-zinc-500 font-mono">{{ events | length }} sezón</span>
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider">Historie Clan Games</h3>
+            <span class="text-[11px] text-[#8b929e] font-mono tabular-nums">{{ events | length }} sezón</span>
         </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                        <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Sezóna</th>
-                        <th class="py-2.5 px-4">Klan</th>
-                        <th class="py-2.5 px-4 text-right">Celkem bodů</th>
-                        <th class="py-2.5 px-4 text-right">Cíl klanu</th>
-                        <th class="py-2.5 px-4">Plnění</th>
-                        <th class="py-2.5 px-4 text-center">Spárovaných hráčů</th>
-                        <th class="py-2.5 px-4 text-center">K dořešení</th>
-                        <th class="py-2.5 px-4 text-right">Veřejný detail</th>
+                    <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
+                        <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Sezóna</th>
+                        <th class="py-2 px-3.5">Klan</th>
+                        <th class="py-2 px-3.5 text-right">Celkem bodů</th>
+                        <th class="py-2 px-3.5 text-right">Cíl klanu</th>
+                        <th class="py-2 px-3.5">Plnění</th>
+                        <th class="py-2 px-3.5 text-right">Spárovaných</th>
+                        <th class="py-2 px-3.5 text-right">K dořešení</th>
+                        <th class="py-2 px-3.5 text-right">Detail</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-white/[0.04] font-normal font-sans">
+                <tbody class="divide-y divide-white/[0.05]">
                     {% for ev in events %}
-                    <tr class="hover:bg-white/[0.02] transition-colors">
-                        <td class="py-3 px-4 font-mono font-bold text-white whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
+                    <tr class="hover:bg-[#181b21] transition-colors">
+                        <td class="py-2 px-3.5 font-mono font-semibold text-[#f3f4f6] whitespace-nowrap sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 tabular-nums">
                             {{ ev.season }}
                         </td>
-                        <td class="py-3 px-4 whitespace-nowrap">
-                            <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-white/[0.06]">
-                                {{ ev.clan_name }}
-                            </span>
+                        <td class="py-2 px-3.5 whitespace-nowrap text-[#f3f4f6]">
+                            {{ ev.clan_name }}
                         </td>
-                        <td class="py-3 px-4 text-right font-mono font-bold text-amber-400 whitespace-nowrap tabular-nums">
+                        <td class="py-2 px-3.5 text-right font-mono font-semibold text-[#f3f4f6] whitespace-nowrap tabular-nums">
                             {{ ev.clan_total_points | num_cz }}
                         </td>
-                        <td class="py-3 px-4 text-right font-mono text-zinc-400 whitespace-nowrap tabular-nums">
+                        <td class="py-2 px-3.5 text-right font-mono text-[#8b929e] whitespace-nowrap tabular-nums">
                             {{ ev.target_points | num_cz }}
                         </td>
-                        <td class="py-3 px-4 whitespace-nowrap">
+                        <td class="py-2 px-3.5 whitespace-nowrap">
                             {% set pct = (ev.clan_total_points / ev.target_points * 100) if ev.target_points > 0 else 0 %}
                             <div class="flex items-center gap-2">
-                                <div class="w-20 bg-zinc-950 rounded-full h-1.5 overflow-hidden border border-white/[0.06]">
+                                <div class="w-20 bg-[#0b0c0e] rounded-full h-1.5 overflow-hidden border border-white/[0.08]">
                                     <div class="bg-amber-400 h-1.5 rounded-full" style="width: {{ [pct, 100] | min }}%"></div>
                                 </div>
-                                <span class="text-[11px] font-mono text-zinc-300 tabular-nums">{{ pct | round(1) }} %</span>
+                                <span class="text-[11px] font-mono text-[#8b929e] tabular-nums">{{ pct | round(1) }} %</span>
                             </div>
                         </td>
-                        <td class="py-3 px-4 text-center font-mono text-zinc-300 whitespace-nowrap tabular-nums">
+                        <td class="py-2 px-3.5 text-right font-mono text-[#f3f4f6] whitespace-nowrap tabular-nums">
                             {{ ev.results_count }}
                         </td>
-                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                        <td class="py-2 px-3.5 text-right whitespace-nowrap font-mono tabular-nums">
                             {% if ev.unresolved_count > 0 %}
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">
-                                    {{ ev.unresolved_count }}
-                                </span>
+                                <span class="text-amber-400 font-semibold">{{ ev.unresolved_count }}</span>
                             {% else %}
-                                <span class="text-zinc-600 font-mono">0</span>
+                                <span class="text-[#8b929e]">0</span>
                             {% endif %}
                         </td>
-                        <td class="py-3 px-4 text-right whitespace-nowrap">
-                            <a href="/cg/{{ ev.id }}" target="_blank" class="text-amber-400 hover:text-amber-300 font-semibold inline-flex items-center gap-1">
-                                Zobrazit →
+                        <td class="py-2 px-3.5 text-right whitespace-nowrap">
+                            <a href="/cg/{{ ev.id }}" target="_blank" class="text-amber-400 hover:text-amber-300 font-medium inline-flex items-center gap-1">
+                                Zobrazit &rarr;
                             </a>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="8" class="py-8 text-center text-zinc-500">
+                        <td colspan="8" class="py-8 text-center text-[#8b929e]">
                             Zatím nebyly naimportovány žádné Clan Games.
                         </td>
                     </tr>

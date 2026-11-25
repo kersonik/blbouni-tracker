@@ -7,123 +7,90 @@
 {% set active_scope = current_scope if current_scope is defined and current_scope is not none else request.query_params.get('scope', '') %}
 {% set active_status = current_status if current_status is defined and current_status is not none else request.query_params.get('status', '') %}
 
-<div class="space-y-6">
-    <!-- Hlavička stránky -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight text-white">Sync logy</h1>
-            <p class="text-sm text-zinc-400 mt-1">
-                Historie posledních 150 běhů synchronizace dat z Clash of Clans API podle klanu, rozsahu a stavu.
-            </p>
+<div class="space-y-4">
+    <!-- Kompaktní horní lišta: nadpis + filtry -->
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-3 flex-shrink-0">
+            <h1 class="text-base font-bold tracking-tight text-[#f3f4f6]">Sync logy</h1>
+            <span class="text-xs text-[#8b929e] font-mono tabular-nums">{{ (sync_logs or []) | length }} záznamů</span>
         </div>
-        <div class="text-xs text-zinc-400 font-mono tabular-nums">
-            Zobrazeno: <span class="text-white font-bold">{{ (sync_logs or []) | length }}</span> záznamů
-        </div>
-    </div>
 
-    <!-- Filtr sync logů -->
-    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <form method="GET" action="/admin/sync-logs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-            <div>
-                <label for="clan" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Klan
-                </label>
-                <select
-                    id="clan"
-                    name="clan"
-                    class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-                >
-                    <option value="">Všechny klany</option>
-                    {% for c in (clans or []) %}
-                    <option value="{{ c.tag }}" {% if active_clan == c.tag %}selected{% endif %}>
-                        {{ c.name }} ({{ c.tag }})
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
+        <form method="GET" action="/admin/sync-logs" class="flex flex-wrap items-center gap-2">
+            <select
+                id="clan"
+                name="clan"
+                aria-label="Klan"
+                class="bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400"
+            >
+                <option value="">Všechny klany</option>
+                {% for c in (clans or []) %}
+                <option value="{{ c.tag }}" {% if active_clan == c.tag %}selected{% endif %}>
+                    {{ c.name }} ({{ c.tag }})
+                </option>
+                {% endfor %}
+            </select>
 
-            <div>
-                <label for="scope" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Rozsah (Scope)
-                </label>
-                <select
-                    id="scope"
-                    name="scope"
-                    class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
-                >
-                    <option value="">Všechny rozsahy</option>
-                    {% for sc in ['members', 'cw', 'cwl', 'cg', 'rw', 'clan', 'global'] %}
-                    <option value="{{ sc }}" {% if active_scope == sc %}selected{% endif %}>{{ sc }}</option>
-                    {% endfor %}
-                </select>
-            </div>
+            <select
+                id="scope"
+                name="scope"
+                aria-label="Rozsah"
+                class="bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 font-mono"
+            >
+                <option value="">Všechny rozsahy</option>
+                {% for sc in ['members', 'cw', 'cwl', 'cg', 'rw', 'clan', 'global'] %}
+                <option value="{{ sc }}" {% if active_scope == sc %}selected{% endif %}>{{ sc }}</option>
+                {% endfor %}
+            </select>
 
-            <div>
-                <label for="status" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Stav
-                </label>
-                <select
-                    id="status"
-                    name="status"
-                    class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400"
-                >
-                    <option value="">Všechny stavy</option>
-                    <option value="ok" {% if active_status == 'ok' %}selected{% endif %}>OK</option>
-                    <option value="skipped" {% if active_status == 'skipped' %}selected{% endif %}>PŘESKOČENO</option>
-                    <option value="error" {% if active_status == 'error' %}selected{% endif %}>CHYBA</option>
-                </select>
-            </div>
+            <select
+                id="status"
+                name="status"
+                aria-label="Stav"
+                class="bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400"
+            >
+                <option value="">Všechny stavy</option>
+                <option value="ok" {% if active_status == 'ok' %}selected{% endif %}>OK</option>
+                <option value="skipped" {% if active_status == 'skipped' %}selected{% endif %}>PŘESKOČENO</option>
+                <option value="error" {% if active_status == 'error' %}selected{% endif %}>CHYBA</option>
+            </select>
 
-            <div class="flex items-center gap-2">
-                <button
-                    type="submit"
-                    class="flex-1 py-2 px-3 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center justify-center gap-1.5"
-                >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                    </svg>
-                    <span>Filtrovat</span>
-                </button>
-                {% if active_clan or active_scope or active_status %}
-                <a
-                    href="/admin/sync-logs"
-                    class="py-2 px-3 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white border border-white/[0.08] rounded-md text-xs font-medium transition-colors whitespace-nowrap"
-                >
-                    Reset
-                </a>
-                {% endif %}
-            </div>
+            <button
+                type="submit"
+                class="py-1.5 px-3 bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs uppercase tracking-wider rounded-md transition-colors"
+            >
+                Filtrovat
+            </button>
+            {% if active_clan or active_scope or active_status %}
+            <a
+                href="/admin/sync-logs"
+                class="py-1.5 px-2.5 bg-[#0b0c0e] hover:bg-[#181b21] text-[#8b929e] hover:text-[#f3f4f6] border border-white/[0.08] rounded-md text-xs font-medium transition-colors"
+            >
+                Reset
+            </a>
+            {% endif %}
         </form>
     </div>
 
     <!-- Tabulka sync logů -->
-    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <div class="px-5 py-3.5 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h2 class="text-xs font-bold text-white uppercase tracking-wider">Záznamy synchronizace</h2>
-                <p class="text-xs text-zinc-400 mt-0.5">Posledních 150 záznamů běhu workeru</p>
-            </div>
-            <span class="text-xs text-zinc-500 font-mono tabular-nums">{{ (sync_logs or []) | length }} záznamů</span>
-        </div>
-
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                        <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Čas</th>
-                        <th class="py-2.5 px-4 whitespace-nowrap">Klan</th>
-                        <th class="py-2.5 px-4 whitespace-nowrap">Rozsah</th>
-                        <th class="py-2.5 px-4 whitespace-nowrap">Stav</th>
-                        <th class="py-2.5 px-4">Zpráva</th>
+                    <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
+                        <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Čas</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Klan</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Rozsah</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Stav</th>
+                        <th class="py-2 px-3.5">Zpráva</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-white/[0.04] font-normal">
+                <tbody class="divide-y divide-white/[0.05]">
                     {% for s in (sync_logs or []) %}
-                    <tr class="hover:bg-white/[0.02] transition-colors">
-                        <td class="py-2.5 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
+                    <tr class="hover:bg-[#181b21] transition-colors">
+                        <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">
                             {{ s.created_at | date_cz }}
                         </td>
-                        <td class="py-2.5 px-4 whitespace-nowrap">
+                        <td class="py-2 px-3.5 whitespace-nowrap">
                             {% set matched_name = s.clan_name %}
                             {% if not matched_name and s.clan_tag and clans %}
                                 {% for c in clans if c.tag == s.clan_tag %}
@@ -131,45 +98,47 @@
                                 {% endfor %}
                             {% endif %}
                             {% if matched_name %}
-                            <span class="font-medium text-white">{{ matched_name }}</span>
-                            <span class="text-[10px] font-mono text-zinc-500 ml-1">{{ s.clan_tag }}</span>
+                            <span class="font-medium text-[#f3f4f6]">{{ matched_name }}</span>
+                            <span class="text-[10px] font-mono text-[#8b929e] ml-1">{{ s.clan_tag }}</span>
                             {% elif s.clan_tag %}
-                            <span class="font-mono text-zinc-300">{{ s.clan_tag }}</span>
+                            <span class="font-mono text-[#f3f4f6]">{{ s.clan_tag }}</span>
                             {% else %}
-                            <span class="text-zinc-500 font-mono">global</span>
+                            <span class="text-[#8b929e] font-mono">global</span>
                             {% endif %}
                         </td>
-                        <td class="py-2.5 px-4 whitespace-nowrap">
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06] uppercase">
-                                {{ s.scope }}
-                            </span>
+                        <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px] text-[#8b929e] uppercase">
+                            {{ s.scope }}
                         </td>
-                        <td class="py-2.5 px-4 whitespace-nowrap">
+                        <td class="py-2 px-3.5 whitespace-nowrap">
                             {% if s.status == 'ok' %}
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-emerald-400 uppercase">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                                 OK
                             </span>
                             {% elif s.status == 'skipped' %}
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 uppercase">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-amber-400 uppercase">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                                 PŘESKOČENO
                             </span>
                             {% elif s.status == 'error' %}
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 uppercase">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-rose-400 uppercase">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
                                 CHYBA
                             </span>
                             {% else %}
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-zinc-800 text-zinc-300 border border-white/[0.06] uppercase">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-[#8b929e] uppercase">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#8b929e]"></span>
                                 {{ s.status or '—' }}
                             </span>
                             {% endif %}
                         </td>
-                        <td class="py-2.5 px-4 text-zinc-200 break-words max-w-xl">
+                        <td class="py-2 px-3.5 text-[#f3f4f6] break-words max-w-xl">
                             {{ s.message or '—' }}
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="5" class="py-10 text-center text-zinc-500">
+                        <td colspan="5" class="py-8 text-center text-[#8b929e]">
                             Pro zvolený filtr nebyly nalezeny žádné záznamy synchronizace.
                         </td>
                     </tr>

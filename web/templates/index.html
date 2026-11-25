@@ -1,361 +1,279 @@
 {% extends "base.html" %}
 
-{% block title %}Přehled rodiny klanů{% endblock %}
+{% block title %}Přehled{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
+<div class="space-y-5">
 
-    <!-- Horní panel & souhrnné metriky rodiny -->
-    <div class="rounded-lg bg-zinc-900/80 border border-white/[0.08] p-5 sm:p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div>
-                <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    BLBOUNI <span class="text-amber-400 font-normal">Clash of Clans</span>
-                </h1>
-                <p class="text-zinc-400 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
-                    Centrální přehled Clan Wars, War League, Clan Games a Raid Weekend.
-                </p>
-            </div>
-
-            <!-- Souhrnné statistiky -->
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3 w-full lg:w-auto">
-                <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3 text-center sm:text-left min-w-[100px]">
-                    <div class="text-[11px] text-zinc-500 font-medium">Aktivní hráči</div>
-                    <div class="text-lg sm:text-xl font-bold text-white font-mono tabular-nums mt-0.5">
-                        {{ global_stats.total_active_players if global_stats else 0 }}
-                    </div>
-                </div>
-                <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3 text-center sm:text-left min-w-[100px]">
-                    <div class="text-[11px] text-zinc-500 font-medium">Clan Wars</div>
-                    <div class="text-lg sm:text-xl font-bold text-zinc-200 font-mono tabular-nums mt-0.5">
-                        {{ global_stats.total_cw if global_stats else 0 }}
-                    </div>
-                </div>
-                <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3 text-center sm:text-left min-w-[100px]">
-                    <div class="text-[11px] text-zinc-500 font-medium">War League</div>
-                    <div class="text-lg sm:text-xl font-bold text-amber-400 font-mono tabular-nums mt-0.5">
-                        {{ global_stats.total_cwl if global_stats else 0 }}
-                    </div>
-                </div>
-                <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3 text-center sm:text-left min-w-[100px]">
-                    <div class="text-[11px] text-zinc-500 font-medium">Raid Weekend</div>
-                    <div class="text-lg sm:text-xl font-bold text-zinc-200 font-mono tabular-nums mt-0.5">
-                        {{ global_stats.total_rw if global_stats else 0 }}
-                    </div>
-                </div>
-                <div class="bg-zinc-950/70 border border-white/[0.06] rounded-md p-3 text-center sm:text-left min-w-[100px] col-span-2 sm:col-span-1">
-                    <div class="text-[11px] text-zinc-500 font-medium">Clan Games</div>
-                    <div class="text-lg sm:text-xl font-bold text-zinc-200 font-mono tabular-nums mt-0.5">
-                        {{ global_stats.total_cg if global_stats else 0 }}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 1. KARTY KLANŮ -->
-    <div class="space-y-3">
-        <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-2">
-                <span class="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
-                Aktivní klany rodiny
-            </h2>
-            <a href="/players" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">
-                Kompletní soupiska hráčů →
-            </a>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {% for clan in clans %}
-            <div class="rounded-lg bg-zinc-900/80 border border-white/[0.08] p-5 flex flex-col justify-between shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] relative overflow-hidden group hover:border-white/[0.15] transition-all">
-                <div>
-                    <!-- Horní řádek klanu -->
-                    <div class="flex items-start justify-between gap-4 mb-4">
-                        <div class="flex items-center gap-3.5">
-                            <a href="/clans/{{ clan.tag|clean_tag }}" class="flex-shrink-0">
-                                <img src="{{ clan.badge_url }}" alt="{{ clan.name }}" class="w-12 h-12 object-contain drop-shadow" loading="lazy">
+    <!-- Kompaktní 3sloupcový přehled klanů (BLBOUNI -> BÉČKO BLBOUNI -> C - BLBOUNI) -->
+    <section aria-label="Klany rodiny BLBOUNI" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {% for clan in clans %}
+        <div class="flat-panel-interactive rounded-lg p-3.5 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <a href="/clans/{{ clan.tag|clean_tag }}" class="flex-shrink-0">
+                        <img src="{{ clan.badge_url }}" alt="{{ clan.name }}" class="w-9 h-9 object-contain" loading="lazy">
+                    </a>
+                    <div class="min-w-0">
+                        <h2 class="text-sm font-bold text-[#f3f4f6] truncate">
+                            <a href="/clans/{{ clan.tag|clean_tag }}" class="hover:text-amber-400 transition-colors">
+                                {{ clan.name }}
                             </a>
-                            <div>
-                                <h3 class="text-lg font-bold text-white group-hover:text-amber-400 transition-colors">
-                                    <a href="/clans/{{ clan.tag|clean_tag }}" class="hover:text-amber-400 transition-colors">
-                                        {{ clan.name }}
-                                    </a>
-                                </h3>
-                                <div class="flex items-center gap-2 mt-0.5">
-                                    <button type="button" data-copy="{{ clan.tag }}" class="inline-flex items-center gap-1 font-mono text-xs text-zinc-400 hover:text-amber-400 transition-colors" title="Kopírovat tag klanu">
-                                        <span>{{ clan.tag }}</span>
-                                        <svg class="w-3 h-3 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                        </svg>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div>
-                            {% if clan.is_war_log_public %}
-                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-[11px] font-medium">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Public War Log
-                                </span>
-                            {% else %}
-                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-white/[0.06] text-[11px] font-medium">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span> Skrytý War Log
-                                </span>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- 4 KPI mikro-dlaždice -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-3 border-y border-white/[0.06] my-4">
-                        <div class="bg-zinc-950/60 rounded-md p-2.5 border border-white/[0.04]">
-                            <div class="text-[10px] uppercase font-semibold text-zinc-500 tracking-wider">Členové</div>
-                            <div class="text-base font-bold text-white mt-0.5 font-mono tabular-nums">
-                                {{ clan.active_members }} <span class="text-xs text-zinc-500 font-normal">/ 50</span>
-                            </div>
-                        </div>
-                        <div class="bg-zinc-950/60 rounded-md p-2.5 border border-white/[0.04]">
-                            <div class="text-[10px] uppercase font-semibold text-zinc-500 tracking-wider">Raid Loot</div>
-                            <div class="text-base font-bold text-amber-400 mt-0.5 font-mono tabular-nums">
-                                {{ clan.latest_rw_loot|num_cz if clan.latest_rw_loot else '—' }}
-                            </div>
-                        </div>
-                        <div class="bg-zinc-950/60 rounded-md p-2.5 border border-white/[0.04]">
-                            <div class="text-[10px] uppercase font-semibold text-zinc-500 tracking-wider">Clan War</div>
-                            <div class="text-xs font-semibold text-zinc-200 mt-1 truncate">
-                                {% if clan.latest_cw_state == 'preparation' %}
-                                    <span class="text-sky-400">Příprava</span>
-                                {% elif clan.latest_cw_state == 'inWar' %}
-                                    <span class="text-rose-400">Bojový den</span>
-                                {% elif clan.latest_cw_state == 'warEnded' %}
-                                    <span class="text-zinc-400">Ukončeno</span>
-                                {% else %}
-                                    <span class="text-zinc-500">Není aktivní</span>
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="bg-zinc-950/60 rounded-md p-2.5 border border-white/[0.04]">
-                            <div class="text-[10px] uppercase font-semibold text-zinc-500 tracking-wider">Clan Games</div>
-                            <div class="text-base font-bold text-zinc-200 mt-0.5 font-mono tabular-nums">
-                                {{ clan.latest_cg_points|num_cz if clan.latest_cg_points is not none else '—' }}
-                            </div>
+                        </h2>
+                        <div class="flex items-center gap-2 mt-0.5 text-[11px] font-mono text-[#8b929e]">
+                            <button type="button" data-copy="{{ clan.tag }}" class="inline-flex items-center gap-1 hover:text-amber-400 transition-colors" title="Kopírovat tag klanu">
+                                <span>{{ clan.tag }}</span>
+                            </button>
+                            <span class="text-zinc-700">·</span>
+                            <span class="tabular-nums text-[#f3f4f6]">{{ clan.active_members }}<span class="text-[#8b929e]">/50</span></span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Spodní akce karty -->
-                <div class="space-y-3 pt-1">
-                    <div class="text-[11px] text-zinc-500 flex items-center justify-between font-mono">
-                        <span>Poslední CoC sync:</span>
-                        <span class="text-zinc-400 tabular-nums">{{ clan.updated_at|date_cz }}</span>
-                    </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <a href="/clans/{{ clan.tag|clean_tag }}" class="py-1.5 px-2 text-center rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold transition-colors shadow-sm">
-                            Bilance klanu
-                        </a>
-                        <a href="/players?clan={{ clan.tag|clean_tag }}" class="py-1.5 px-2 text-center rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 text-xs font-medium border border-white/[0.08] transition-colors">
-                            Hráči
-                        </a>
-                        <a href="/cw?clan={{ clan.tag|clean_tag }}" class="py-1.5 px-2 text-center rounded-md bg-amber-400/10 hover:bg-amber-400/20 text-amber-400 text-xs font-semibold border border-amber-400/25 transition-colors">
-                            Clan Wars
-                        </a>
-                        <a href="/rw?clan={{ clan.tag|clean_tag }}" class="py-1.5 px-2 text-center rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 text-xs font-medium border border-white/[0.08] transition-colors">
-                            Raid Weekend
-                        </a>
-                    </div>
+                <div class="flex items-center gap-1.5 text-[11px] whitespace-nowrap flex-shrink-0">
+                    {% if clan.is_war_log_public %}
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span class="text-emerald-400 font-medium">Public War Log</span>
+                    {% else %}
+                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
+                    <span class="text-[#8b929e]">Skrytý War Log</span>
+                    {% endif %}
                 </div>
             </div>
-            {% endfor %}
+
+            <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06] text-xs">
+                <div class="flex items-center gap-3 text-[11px] font-mono tabular-nums text-[#8b929e]">
+                    <span>RW <strong class="text-[#f3f4f6]">{{ clan.latest_rw_loot|num_cz if clan.latest_rw_loot else '—' }}</strong></span>
+                    <span>CG <strong class="text-[#f3f4f6]">{{ clan.latest_cg_points|num_cz if clan.latest_cg_points is not none else '—' }}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <a href="/clans/{{ clan.tag|clean_tag }}" class="px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-xs transition-colors">
+                        Bilance
+                    </a>
+                    <a href="/players?clan={{ clan.tag|clean_tag }}" class="px-2.5 py-1 rounded-md bg-[#0b0c0e] hover:bg-[#181b21] text-[#f3f4f6] border border-white/[0.08] font-medium text-xs transition-colors">
+                        Členové
+                    </a>
+                </div>
+            </div>
         </div>
+        {% endfor %}
+    </section>
+
+    <!-- Řádek 1: Nedávné absence & Pohyby členů -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Poslední neodehrané Attacks -->
+        <section class="flat-panel rounded-lg overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-[#f3f4f6]">Poslední neodehrané Attacks</h3>
+                <a href="/absences" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Vše →</a>
+            </div>
+            {% if recent_absences %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-[#0b0c0e] text-[#8b929e] border-b border-white/[0.08] text-[10px] uppercase tracking-wider">
+                        <tr>
+                            <th class="py-2 px-3">Hráč</th>
+                            <th class="py-2 px-3">Akce</th>
+                            <th class="py-2 px-3 text-right">Chybělo</th>
+                            <th class="py-2 px-3">Stav</th>
+                            <th class="py-2 px-3 text-right">Datum</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/[0.05]">
+                        {% for r in recent_absences %}
+                        <tr class="hover:bg-[#181b21] transition-colors">
+                            <td class="py-2 px-3 whitespace-nowrap">
+                                <a href="/players/{{ r.player_tag|clean_tag }}" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">{{ r.player_name }}</a>
+                                <span class="text-[10px] text-[#8b929e] ml-1">{{ r.clan_name or '' }}</span>
+                            </td>
+                            <td class="py-2 px-3 whitespace-nowrap text-[#8b929e]">
+                                <span class="font-mono text-[#f3f4f6]">{{ (r.event_type or 'CW')|upper }}</span>
+                                <span class="ml-1 truncate max-w-[110px] inline-block align-bottom">{{ r.opponent_name or '' }}</span>
+                            </td>
+                            <td class="py-2 px-3 text-right font-mono tabular-nums font-semibold {% if r.is_excused %}text-amber-400{% else %}text-rose-400{% endif %}">
+                                {{ r.attacks_missed }}/{{ r.attacks_required }}
+                            </td>
+                            <td class="py-2 px-3 whitespace-nowrap">
+                                {% if r.is_excused %}
+                                <span class="inline-flex items-center gap-1.5 text-amber-400"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Omluveno</span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1.5 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Neomluveno</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-2 px-3 text-right font-mono tabular-nums text-[#8b929e] whitespace-nowrap">{{ r.war_end_time|date_short }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="py-6 text-center text-xs text-[#8b929e]">Zatím žádné zaznamenané absence.</div>
+            {% endif %}
+        </section>
+
+        <!-- Poslední příchody a odchody -->
+        <section class="flat-panel rounded-lg overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-[#f3f4f6]">Poslední pohyby členů</h3>
+                <a href="/absences#tab-membership" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Vše →</a>
+            </div>
+            {% if recent_membership %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-[#0b0c0e] text-[#8b929e] border-b border-white/[0.08] text-[10px] uppercase tracking-wider">
+                        <tr>
+                            <th class="py-2 px-3">Hráč</th>
+                            <th class="py-2 px-3">Klan</th>
+                            <th class="py-2 px-3">Událost</th>
+                            <th class="py-2 px-3">Detail</th>
+                            <th class="py-2 px-3 text-right">Datum</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/[0.05]">
+                        {% for m in recent_membership %}
+                        {% set ev_t = m.event_type or m.type %}
+                        <tr class="hover:bg-[#181b21] transition-colors">
+                            <td class="py-2 px-3 whitespace-nowrap">
+                                <a href="/players/{{ m.player_tag|clean_tag }}" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">{{ m.player_name }}</a>
+                            </td>
+                            <td class="py-2 px-3 whitespace-nowrap text-[#8b929e]">{{ m.clan_name or '—' }}</td>
+                            <td class="py-2 px-3 whitespace-nowrap">
+                                {% if ev_t == 'join' %}
+                                <span class="inline-flex items-center gap-1.5 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Vstup</span>
+                                {% elif ev_t == 'leave' %}
+                                <span class="inline-flex items-center gap-1.5 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Odchod</span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1.5 text-amber-400"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Role</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-2 px-3 font-mono text-[11px] text-[#8b929e] truncate max-w-[160px]">
+                                {% if m.old_value and m.new_value %}{{ m.old_value }} → {{ m.new_value }}{% elif m.new_value %}{{ m.new_value }}{% elif m.old_value %}{{ m.old_value }}{% else %}—{% endif %}
+                            </td>
+                            <td class="py-2 px-3 text-right font-mono tabular-nums text-[#8b929e] whitespace-nowrap">{{ m.created_at|date_short }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="py-6 text-center text-xs text-[#8b929e]">Zatím žádné pohyby členů.</div>
+            {% endif %}
+        </section>
     </div>
 
-    <!-- 2. POSLEDNÍ VÁLKY A RAID WEEKENDY -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        <!-- Poslední CW války -->
-        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 flex flex-col justify-between shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-            <div>
-                <div class="flex items-center justify-between mb-3.5">
-                    <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-widest flex items-center gap-2">
-                        <span class="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
-                        Poslední Clan Wars (CW)
-                    </h3>
-                    <a href="/cw" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">
-                        Všechny CW →
-                    </a>
-                </div>
-
-                {% if recent_cw %}
-                <div class="space-y-2">
-                    {% for war in recent_cw %}
-                    <a href="/cw/{{ war.id }}" class="block p-3 rounded-md bg-zinc-950/60 hover:bg-zinc-850 border border-white/[0.06] hover:border-white/[0.12] transition-all group">
-                        <div class="flex items-center justify-between gap-3 mb-2">
-                            <div class="flex items-center gap-2">
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border {{ war.clan_name|clan_badge }}">
-                                    {{ war.clan_name }}
-                                </span>
-                                <span class="text-xs text-zinc-500 font-mono">vs</span>
-                                <span class="font-semibold text-white group-hover:text-amber-400 transition-colors text-sm truncate max-w-[180px]">
-                                    {{ war.opponent_name or 'Neznámý soupeř' }}
-                                </span>
-                            </div>
-                            <div>
-                                {% if war.state == 'preparation' %}
-                                    <span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25 text-[10px] font-semibold uppercase">Příprava</span>
-                                {% elif war.state == 'inWar' %}
-                                    <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/25 text-[10px] font-semibold uppercase">Bojový den</span>
-                                {% else %}
-                                    <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-white/[0.06] text-[10px] font-semibold uppercase">Ukončeno</span>
-                                {% endif %}
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between text-xs text-zinc-400 pt-2 border-t border-white/[0.04] font-mono tabular-nums">
-                            <div>Velikost: <span class="text-zinc-200 font-semibold">{{ war.team_size }}v{{ war.team_size }}</span></div>
-                            <div>Nasazeno: <span class="text-zinc-200 font-semibold">{{ war.deployed_count or 0 }}</span></div>
-                            <div>Začátek: <span class="text-zinc-300">{{ war.start_time|date_short }}</span></div>
-                        </div>
-                    </a>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <div class="py-10 text-center text-zinc-500 text-xs">
-                    Zatím nebyly zaznamenány žádné Clan Wars.
-                </div>
-                {% endif %}
+    <!-- Řádek 2: Poslední Clan Wars & Raid Weekend -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Poslední Clan Wars -->
+        <section class="flat-panel rounded-lg overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-[#f3f4f6]">Poslední Clan Wars (CW)</h3>
+                <a href="/cw" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Vše →</a>
             </div>
-            <div class="mt-4 pt-3 border-t border-white/[0.06] text-right">
-                <a href="/cw" class="text-xs text-zinc-400 hover:text-white font-medium transition-colors">Historie CW →</a>
-            </div>
-        </div>
-
-        <!-- Poslední Raid Weekend (RW) -->
-        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 flex flex-col justify-between shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-            <div>
-                <div class="flex items-center justify-between mb-3.5">
-                    <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-widest flex items-center gap-2">
-                        <span class="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
-                        Poslední Raid Weekend (RW)
-                    </h3>
-                    <a href="/rw" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">
-                        Všechny RW →
-                    </a>
-                </div>
-
-                {% if recent_rw %}
-                <div class="space-y-2">
-                    {% for rw in recent_rw %}
-                    <a href="/rw/{{ rw.id }}" class="block p-3 rounded-md bg-zinc-950/60 hover:bg-zinc-850 border border-white/[0.06] hover:border-white/[0.12] transition-all group">
-                        <div class="flex items-center justify-between gap-3 mb-2">
-                            <div class="flex items-center gap-2">
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border {{ rw.clan_name|clan_badge }}">
-                                    {{ rw.clan_name }}
-                                </span>
-                                <span class="text-xs text-zinc-400 font-mono tabular-nums">
-                                    {{ rw.start_time|date_short }} – {{ rw.end_time|date_short }}
-                                </span>
-                            </div>
-                            <span class="text-amber-400 font-bold text-sm font-mono tabular-nums">
-                                {{ rw.capital_total_loot|num_cz }}
-                            </span>
-                        </div>
-
-                        <div class="flex items-center justify-between text-xs text-zinc-400 pt-2 border-t border-white/[0.04]">
-                            <div>Stav: <span class="text-zinc-300 font-medium">{{ 'Ukončeno' if rw.state == 'ended' else rw.state }}</span></div>
-                            <div>Účastníků: <span class="text-zinc-200 font-semibold font-mono tabular-nums">{{ rw.participants_count }}</span></div>
-                            <div class="text-amber-400 group-hover:underline text-[11px] font-medium">Zobrazit výsledky →</div>
-                        </div>
-                    </a>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <div class="py-10 text-center text-zinc-500 text-xs">
-                    Zatím nebyly zaznamenány žádné Raid Weekendy.
-                </div>
-                {% endif %}
-            </div>
-            <div class="mt-4 pt-3 border-t border-white/[0.06] text-right">
-                <a href="/rw" class="text-xs text-zinc-400 hover:text-white font-medium transition-colors">Historie RW →</a>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- 3. CWL & CLAN GAMES -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        <!-- CWL Sezóny -->
-        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-            <div class="flex items-center justify-between mb-3.5">
-                <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-widest flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
-                    War League (CWL)
-                </h3>
-                <a href="/cwl" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">
-                    Všechny CWL →
+            {% if recent_cw %}
+            <div class="divide-y divide-white/[0.05]">
+                {% for war in recent_cw %}
+                <a href="/cw/{{ war.id }}" class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[#181b21] transition-colors text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[#8b929e] font-medium whitespace-nowrap">{{ war.clan_name }}</span>
+                        <span class="text-zinc-600 font-mono">vs</span>
+                        <span class="font-semibold text-[#f3f4f6] truncate">{{ war.opponent_name or 'Neznámý soupeř' }}</span>
+                    </div>
+                    <div class="flex items-center gap-3 flex-shrink-0 font-mono tabular-nums text-[11px]">
+                        <span class="text-[#8b929e]">{{ war.team_size }}v{{ war.team_size }}</span>
+                        {% if war.state == 'preparation' %}
+                        <span class="inline-flex items-center gap-1 text-sky-400"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>Příprava</span>
+                        {% elif war.state == 'inWar' %}
+                        <span class="inline-flex items-center gap-1 text-rose-400"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Bojový den</span>
+                        {% else %}
+                        <span class="text-[#8b929e]">Ukončeno</span>
+                        {% endif %}
+                        <span class="text-[#8b929e]">{{ war.start_time|date_short }}</span>
+                    </div>
                 </a>
+                {% endfor %}
             </div>
+            {% else %}
+            <div class="py-6 text-center text-xs text-[#8b929e]">Zatím žádné zaznamenané Clan Wars.</div>
+            {% endif %}
+        </section>
 
+        <!-- Poslední Raid Weekend -->
+        <section class="flat-panel rounded-lg overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-[#f3f4f6]">Poslední Raid Weekend (RW)</h3>
+                <a href="/rw" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Vše →</a>
+            </div>
+            {% if recent_rw %}
+            <div class="divide-y divide-white/[0.05]">
+                {% for rw in recent_rw %}
+                <a href="/rw/{{ rw.id }}" class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[#181b21] transition-colors text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-semibold text-[#f3f4f6] whitespace-nowrap">{{ rw.clan_name }}</span>
+                        <span class="text-[#8b929e] font-mono tabular-nums text-[11px]">{{ rw.start_time|date_short }} – {{ rw.end_time|date_short }}</span>
+                    </div>
+                    <div class="flex items-center gap-3 flex-shrink-0 font-mono tabular-nums">
+                        <span class="text-[#8b929e] text-[11px]">{{ rw.participants_count }} hráčů</span>
+                        <span class="font-bold text-amber-400">{{ rw.capital_total_loot|num_cz }}</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="py-6 text-center text-xs text-[#8b929e]">Zatím žádné zaznamenané Raid Weekendy.</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Řádek 3: War League & Clan Games -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- War League -->
+        <section class="flat-panel rounded-lg overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-[#f3f4f6]">War League (CWL)</h3>
+                <a href="/cwl" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Vše →</a>
+            </div>
             {% if recent_cwl %}
-            <div class="space-y-2">
+            <div class="divide-y divide-white/[0.05]">
                 {% for cwl in recent_cwl %}
-                <a href="/cwl/{{ cwl.id }}" class="block p-3 rounded-md bg-zinc-950/60 hover:bg-zinc-850 border border-white/[0.06] hover:border-white/[0.12] transition-all group">
-                    <div class="flex items-center justify-between">
-                        <span class="px-2 py-0.5 rounded text-xs font-bold border {{ cwl.clan_name|clan_badge }}">{{ cwl.clan_name }}</span>
-                        <div class="flex items-center gap-3">
-                            <span class="text-xs text-zinc-400 font-mono">{{ cwl.battles_count }} kol</span>
-                            <span class="text-sm font-bold text-amber-400 font-mono">Sezóna {{ cwl.season }}</span>
-                        </div>
+                <a href="/cwl/{{ cwl.id }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-[#181b21] transition-colors text-xs">
+                    <span class="font-semibold text-[#f3f4f6]">{{ cwl.clan_name }}</span>
+                    <div class="flex items-center gap-3 font-mono tabular-nums">
+                        <span class="text-[#8b929e] text-[11px]">{{ cwl.battles_count }} kol</span>
+                        <span class="font-bold text-amber-400">{{ cwl.season }}</span>
                     </div>
                 </a>
                 {% endfor %}
             </div>
             {% else %}
-            <div class="py-8 text-center rounded-md bg-zinc-950/40 border border-white/[0.04] p-4">
-                <div class="text-zinc-300 font-medium text-xs">Zatím žádné zaznamenané CWL sezóny</div>
-                <p class="text-zinc-500 text-[11px] mt-1 max-w-sm mx-auto">
-                    Data o War League se zobrazí během CWL týdne.
-                </p>
-            </div>
+            <div class="py-6 text-center text-xs text-[#8b929e]">Zatím žádné zaznamenané CWL sezóny.</div>
             {% endif %}
-        </div>
+        </section>
 
-        <!-- Clan Games Sezóny -->
-        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-            <div class="flex items-center justify-between mb-3.5">
-                <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-widest flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
-                    Clan Games (CG)
-                </h3>
-                <a href="/cg" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">
-                    Všechny CG →
-                </a>
+        <!-- Clan Games -->
+        <section class="flat-panel rounded-lg overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-[#f3f4f6]">Clan Games (CG)</h3>
+                <a href="/cg" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition-colors">Vše →</a>
             </div>
-
             {% if recent_cg %}
-            <div class="space-y-2">
+            <div class="divide-y divide-white/[0.05]">
                 {% for cg in recent_cg %}
-                <a href="/cg/{{ cg.id }}" class="block p-3 rounded-md bg-zinc-950/60 hover:bg-zinc-850 border border-white/[0.06] hover:border-white/[0.12] transition-all group">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <span class="px-2 py-0.5 rounded text-xs font-bold border {{ cg.clan_name|clan_badge }}">{{ cg.clan_name }}</span>
-                        <span class="text-sm font-bold text-amber-400 font-mono">Sezóna {{ cg.season }}</span>
+                <a href="/cg/{{ cg.id }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-[#181b21] transition-colors text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-[#f3f4f6]">{{ cg.clan_name }}</span>
+                        <span class="font-mono text-amber-400 font-semibold">{{ cg.season }}</span>
                     </div>
-                    <div class="flex items-center justify-between text-xs text-zinc-400 font-mono tabular-nums">
-                        <span>Body: <strong class="text-white">{{ cg.clan_total_points|num_cz }}</strong> / {{ cg.target_points|num_cz }}</span>
-                        <span>Hráčů: <strong class="text-white">{{ cg.players_count }}</strong></span>
+                    <div class="flex items-center gap-3 font-mono tabular-nums text-[11px]">
+                        <span class="text-[#8b929e]">{{ cg.players_count }} hráčů</span>
+                        <span class="text-[#f3f4f6] font-semibold">{{ cg.clan_total_points|num_cz }} / {{ cg.target_points|num_cz }}</span>
                     </div>
                 </a>
                 {% endfor %}
             </div>
             {% else %}
-            <div class="py-8 text-center rounded-md bg-zinc-950/40 border border-white/[0.04] p-4">
-                <div class="text-zinc-300 font-medium text-xs">Zatím žádné záznamy Clan Games</div>
-                <p class="text-zinc-500 text-[11px] mt-1 max-w-sm mx-auto">
-                    Výsledky z Clan Games se načítají po skončení sezóny.
-                </p>
-            </div>
+            <div class="py-6 text-center text-xs text-[#8b929e]">Zatím žádné záznamy Clan Games.</div>
             {% endif %}
-        </div>
-
+        </section>
     </div>
 
 </div>

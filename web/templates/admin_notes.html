@@ -3,41 +3,33 @@
 {% block title %}Poznámky k hráčům{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
+<div class="space-y-5">
     <!-- Hlavička stránky -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight text-white">Poznámky k hráčům</h1>
-            <p class="text-sm text-zinc-400 mt-1">
-                Interní hodnocení, varování a poznámky vedení zobrazené na veřejném profilu hráče.
-            </p>
-        </div>
-        <div class="text-xs text-zinc-400 font-mono">
-            Celkem poznámek: <span class="text-white font-bold">{{ notes | length }}</span>
+    <div class="flex items-center justify-between gap-3">
+        <h1 class="text-lg font-bold tracking-tight text-[#f3f4f6]">Poznámky k hráčům</h1>
+        <div class="text-xs text-[#8b929e] font-mono tabular-nums">
+            Celkem: <span class="text-[#f3f4f6] font-semibold">{{ notes | length }}</span>
         </div>
     </div>
 
     <!-- Formulář pro přidání nové poznámky -->
-    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <h2 class="text-xs font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            Přidat novou poznámku k hráči
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-4">
+        <h2 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider mb-3">
+            Přidat poznámku k hráči
         </h2>
 
-        <form method="POST" action="/admin/notes/add" class="space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form method="POST" action="/admin/notes/add" class="space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <!-- Výběr hráče -->
                 <div class="md:col-span-2">
-                    <label for="player_tag" class="block text-xs font-semibold text-zinc-300 mb-1.5">
-                        Vyberte člena klanu <span class="text-rose-400">*</span>
+                    <label for="player_tag" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
+                        Hráč <span class="text-rose-400">*</span>
                     </label>
-                    <select 
-                        id="player_tag" 
-                        name="player_tag" 
+                    <select
+                        id="player_tag"
+                        name="player_tag"
                         required
-                        class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
+                        class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
                     >
                         <option value="">— Vyberte hráče ze seznamu —</option>
                         <optgroup label="Momentální členi">
@@ -59,44 +51,41 @@
 
                 <!-- Autor poznámky -->
                 <div>
-                    <label for="author" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+                    <label for="author" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
                         Autor zápisu <span class="text-rose-400">*</span>
                     </label>
-                    <input 
-                        type="text" 
-                        id="author" 
-                        name="author" 
-                        value="{{ current_admin_user or request.session.get('admin_user', 'Vedení') }}" 
+                    <input
+                        type="text"
+                        id="author"
+                        name="author"
+                        value="{{ current_admin_user or request.session.get('admin_user', 'Vedení') }}"
                         required
                         placeholder="Např. Vedení / Zip"
-                        class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
+                        class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
                     >
                 </div>
             </div>
 
             <!-- Obsah poznámky -->
             <div>
-                <label for="content" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+                <label for="content" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1">
                     Text poznámky <span class="text-rose-400">*</span>
                 </label>
-                <textarea 
-                    id="content" 
-                    name="content" 
-                    rows="3" 
+                <textarea
+                    id="content"
+                    name="content"
+                    rows="2"
                     required
-                    placeholder="Např. Dlouhodobě spolehlivý hráč, účastní se CWL i CG bez připomínek..."
-                    class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
+                    placeholder="Interní poznámka vedení..."
+                    class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-2 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
                 ></textarea>
             </div>
 
-            <div class="flex justify-end pt-1">
-                <button 
-                    type="submit" 
-                    class="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center gap-2"
+            <div class="flex justify-end">
+                <button
+                    type="submit"
+                    class="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs uppercase tracking-wider rounded-md transition-colors"
                 >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
                     Uložit poznámku
                 </button>
             </div>
@@ -104,50 +93,48 @@
     </div>
 
     <!-- Tabulka existujících poznámek -->
-    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <div class="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
-            <h3 class="text-xs font-bold text-white uppercase tracking-wider">Uložené poznámky</h3>
-            <span class="text-xs text-zinc-500 font-mono">{{ notes | length }} záznamů</span>
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider">Uložené poznámky</h3>
+            <span class="text-[11px] text-[#8b929e] font-mono tabular-nums">{{ notes | length }}</span>
         </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr class="bg-zinc-950/70 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
-                        <th class="py-2.5 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">Hráč</th>
-                        <th class="py-2.5 px-4">Klan</th>
-                        <th class="py-2.5 px-4">Autor</th>
-                        <th class="py-2.5 px-4">Text poznámky</th>
-                        <th class="py-2.5 px-4 whitespace-nowrap">Datum zápisu</th>
-                        <th class="py-2.5 px-4 text-right">Akce</th>
+                    <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
+                        <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Hráč</th>
+                        <th class="py-2 px-3.5">Klan</th>
+                        <th class="py-2 px-3.5">Autor</th>
+                        <th class="py-2 px-3.5">Text poznámky</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Datum zápisu</th>
+                        <th class="py-2 px-3.5 text-right">Akce</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-white/[0.04] font-normal font-sans">
+                <tbody class="divide-y divide-white/[0.05]">
                     {% for n in notes %}
-                    <tr class="hover:bg-white/[0.02] transition-colors">
-                        <td class="py-3 px-4 whitespace-nowrap sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0">
-                            <a href="/players/{{ n.player_tag | clean_tag }}" target="_blank" class="font-bold text-white hover:text-amber-400 transition-colors">
+                    <tr class="hover:bg-[#181b21] transition-colors">
+                        <td class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">
+                            <a href="/players/{{ n.player_tag | clean_tag }}" target="_blank" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">
                                 {{ n.player_name }}
                             </a>
-                            <div class="text-[11px] font-mono text-zinc-500">{{ n.player_tag }}</div>
+                            <div class="text-[11px] font-mono text-[#8b929e]">{{ n.player_tag }}</div>
                         </td>
-                        <td class="py-3 px-4 whitespace-nowrap">
-                            <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-white/[0.06]">
-                                {{ n.clan_name or '—' }}
-                            </span>
+                        <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e]">
+                            {{ n.clan_name or '—' }}
                         </td>
-                        <td class="py-3 px-4 whitespace-nowrap font-medium text-amber-400/90 font-mono">
+                        <td class="py-2 px-3.5 whitespace-nowrap font-medium text-[#f3f4f6] font-mono text-[11px]">
                             {{ n.author }}
                         </td>
-                        <td class="py-3 px-4 text-zinc-200 leading-relaxed max-w-lg">
+                        <td class="py-2 px-3.5 text-[#f3f4f6] leading-relaxed max-w-lg">
                             {{ n.content }}
                         </td>
-                        <td class="py-3 px-4 whitespace-nowrap text-zinc-400 font-mono text-[11px] tabular-nums">
+                        <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums">
                             {{ n.created_at | date_cz }}
                         </td>
-                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <td class="py-2 px-3.5 text-right whitespace-nowrap">
                             <form method="POST" action="/admin/notes/delete/{{ n.id }}" onsubmit="return confirm('Opravdu chcete smazat tuto poznámku k hráči {{ n.player_name }}?');" class="inline">
-                                <button type="submit" class="text-xs px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors font-medium">
+                                <button type="submit" class="text-[11px] px-2.5 py-1 rounded-md bg-[#0b0c0e] hover:bg-rose-500/10 text-rose-400 border border-rose-500/25 transition-colors font-medium">
                                     Smazat
                                 </button>
                             </form>
@@ -155,7 +142,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="py-8 text-center text-zinc-500">
+                        <td colspan="6" class="py-8 text-center text-[#8b929e]">
                             Zatím nebyly vloženy žádné poznámky k hráčům.
                         </td>
                     </tr>

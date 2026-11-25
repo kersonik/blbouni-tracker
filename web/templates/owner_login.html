@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Owner přístup | BLBOUNI</title>
+    <title>Diagnostický přístup | BLBOUNI</title>
 
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,54 +20,45 @@
                     fontFamily: {
                         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-                    },
-                    colors: {
-                        zinc: {
-                            850: '#1c1c21',
-                            925: '#111114',
-                            950: '#09090b',
-                        }
                     }
                 }
             }
         }
     </script>
+    <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4 selection:bg-amber-400/25 selection:text-amber-200 font-sans antialiased relative">
+<body class="bg-[#0b0c0e] text-[#f3f4f6] min-h-screen flex items-center justify-center p-4 selection:bg-amber-400/25 selection:text-amber-200 font-sans antialiased">
 
-    <!-- Jemné radiální zlaté světlo -->
-    <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(245,158,11,0.06),transparent_70%)] z-0"></div>
-
-    <div class="w-full max-w-md relative z-10">
+    <div class="w-full max-w-sm">
         <!-- Hlavička -->
-        <div class="text-center mb-8">
-            <div class="inline-flex w-12 h-12 rounded-lg bg-amber-400/10 border border-amber-400/30 items-center justify-center text-amber-400 mb-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="flex items-center gap-2.5 mb-5">
+            <div class="w-8 h-8 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                 </svg>
             </div>
-            <h1 class="text-xl font-bold tracking-tight text-white uppercase">
-                BLBOUNI Diagnostika
-            </h1>
-            <p class="text-xs text-zinc-400 mt-1.5 font-mono">Diagnostika, systémové logy a správa přístupů</p>
+            <div>
+                <h1 class="text-base font-bold tracking-tight text-[#f3f4f6] uppercase leading-tight">
+                    BLBOUNI Diagnostika
+                </h1>
+                <p class="text-[11px] text-[#8b929e] font-mono">Systémové logy a správa přístupů</p>
+            </div>
         </div>
 
-        <!-- Přihlašovací karta -->
-        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-6 sm:p-7 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+        <!-- Přihlašovací panel -->
+        <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-5">
             {% if error %}
-            <div class="mb-5 p-3 rounded-md bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-center gap-2">
-                <svg class="w-4 h-4 flex-shrink-0 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
+            <div class="mb-4 px-3 py-2 rounded-md bg-[#0b0c0e] border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-400 flex-shrink-0"></span>
                 <span>{{ error }}</span>
             </div>
             {% endif %}
 
-            <form method="POST" action="/owner/login" class="space-y-4">
+            <form method="POST" action="/owner/login" class="space-y-3.5">
                 <input type="hidden" name="next" value="{{ next or '/owner/logs' }}">
 
                 <div>
-                    <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                    <label for="password" class="block text-[11px] font-semibold uppercase tracking-wider text-[#8b929e] mb-1.5">
                         Heslo vlastníka
                     </label>
                     <input
@@ -77,22 +68,22 @@
                         required
                         autofocus
                         autocomplete="current-password"
-                        placeholder="Zadejte owner heslo"
-                        class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
+                        placeholder="Zadejte heslo"
+                        class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-2 text-sm text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
                     >
                 </div>
 
                 <button
                     type="submit"
-                    class="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm mt-3"
+                    class="w-full py-2 px-4 bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-xs uppercase tracking-wider rounded-md transition-colors mt-1"
                 >
                     Ověřit a vstoupit
                 </button>
             </form>
 
-            <div class="mt-6 pt-5 border-t border-white/[0.06] text-center">
-                <a href="/" class="text-xs text-zinc-400 hover:text-zinc-200 transition-colors inline-flex items-center gap-1.5 font-medium">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="mt-4 pt-3.5 border-t border-white/[0.08] text-center">
+                <a href="/" class="text-xs text-[#8b929e] hover:text-[#f3f4f6] transition-colors inline-flex items-center gap-1.5 font-medium">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                     </svg>
                     <span>Zpět na veřejnou kroniku</span>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Administrace{% endblock %} | BLBOUNI</title>
-    
+
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,182 +20,147 @@
                     fontFamily: {
                         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-                    },
-                    colors: {
-                        zinc: {
-                            850: '#1c1c21',
-                            925: '#111114',
-                            950: '#09090b',
-                        }
                     }
                 }
             }
         }
     </script>
-    <style>
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #09090b;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #27272a;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #3f3f46;
-        }
-    </style>
+    <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-amber-400/25 selection:text-amber-200 relative">
+<body class="bg-[#0b0c0e] text-[#f3f4f6] min-h-screen flex flex-col font-sans antialiased selection:bg-amber-400/25 selection:text-amber-200">
 
-    <!-- Jemné radiální zlaté světlo nahoře -->
-    <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(245,158,11,0.06),transparent_70%)] z-0"></div>
-
-    <div class="relative z-10 flex flex-col min-h-screen">
-        <!-- Horní lišta administrace -->
-        <header class="sticky top-0 z-50 bg-zinc-950/80 backdrop-blur-md border-b border-amber-400/20">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-14 sm:h-16">
-                    <!-- Logo & Brand -->
-                    <div class="flex items-center gap-3">
-                        <a href="/admin" class="flex items-center gap-2.5 group">
-                            <div class="w-8 h-8 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-400/20 transition-all shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-base font-bold tracking-wider text-white group-hover:text-amber-400 transition-colors uppercase">
-                                    BLBOUNI
-                                </span>
-                                <span class="text-xs font-medium text-zinc-400 hidden sm:inline">
-                                    Správa vedení
-                                </span>
-                            </div>
-                        </a>
-                    </div>
+    <!-- Horní lišta administrace -->
+    <header class="sticky top-0 z-50 bg-[#0b0c0e] border-b border-white/[0.08]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-[52px] gap-4">
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-6 min-w-0">
+                    <a href="/admin" class="flex items-center gap-2 group flex-shrink-0">
+                        <div class="w-7 h-7 rounded-md bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-400/20 transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <span class="text-sm font-bold tracking-wider text-[#f3f4f6] group-hover:text-amber-400 transition-colors uppercase">
+                            BLBOUNI
+                        </span>
+                        <span class="text-[11px] font-medium text-[#8b929e] hidden sm:inline">
+                            Správa
+                        </span>
+                    </a>
 
                     <!-- Desktop Navigace -->
-                    <nav class="hidden md:flex items-center space-x-1 lg:space-x-1.5 text-xs font-medium">
-                        <a href="/admin" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'dashboard' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                    <nav class="hidden md:flex items-stretch h-[52px] gap-4 lg:gap-5 text-xs font-medium">
+                        <a href="/admin" class="inline-flex items-center whitespace-nowrap border-b-2 transition-colors {% if active_tab == 'dashboard' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e] hover:text-[#f3f4f6] hover:border-white/[0.16]{% endif %}">
                             Přehled
                         </a>
-                        <a href="/admin/absences" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'absences' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/admin/absences" class="inline-flex items-center whitespace-nowrap border-b-2 transition-colors {% if active_tab == 'absences' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e] hover:text-[#f3f4f6] hover:border-white/[0.16]{% endif %}">
                             Omluvenky
                         </a>
-                        <a href="/admin/notes" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'notes' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
-                            Poznámky k hráčům
+                        <a href="/admin/notes" class="inline-flex items-center whitespace-nowrap border-b-2 transition-colors {% if active_tab == 'notes' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e] hover:text-[#f3f4f6] hover:border-white/[0.16]{% endif %}">
+                            Poznámky
                         </a>
-                        <a href="/admin/overrides" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'overrides' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
-                            Ruční opravy &amp; Omluvenky
+                        <a href="/admin/overrides" class="inline-flex items-center whitespace-nowrap border-b-2 transition-colors {% if active_tab == 'overrides' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e] hover:text-[#f3f4f6] hover:border-white/[0.16]{% endif %}">
+                            Ruční opravy
                         </a>
-                        <a href="/admin/cg-import" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'cg_import' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/admin/cg-import" class="inline-flex items-center whitespace-nowrap border-b-2 transition-colors {% if active_tab == 'cg_import' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e] hover:text-[#f3f4f6] hover:border-white/[0.16]{% endif %}">
                             Import Clan Games
                         </a>
-                        <a href="/admin/sync-logs" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'sync_logs' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/admin/sync-logs" class="inline-flex items-center whitespace-nowrap border-b-2 transition-colors {% if active_tab == 'sync_logs' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e] hover:text-[#f3f4f6] hover:border-white/[0.16]{% endif %}">
                             Sync logy
                         </a>
                     </nav>
-
-                    <!-- Pravá část: Přihlášený uživatel, veřejný web a odhlášení -->
-                    <div class="flex items-center gap-2">
-                        {% set admin_username = current_admin_user or request.session.get('admin_user') %}
-                        {% if admin_username %}
-                        <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-zinc-900/90 border border-white/[0.08] text-xs font-mono text-zinc-200 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]" title="Přihlášený správce">
-                            <svg class="w-4 h-4 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
-                            <span class="max-w-[110px] sm:max-w-none truncate">{{ admin_username }}</span>
-                        </div>
-                        {% endif %}
-                        <a href="/" target="_blank" class="text-xs px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white border border-white/[0.08] transition-colors flex items-center gap-1.5">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                            <span class="hidden sm:inline">Veřejný web</span>
-                        </a>
-                        <a href="/admin/logout" class="text-xs px-3 py-1.5 rounded-md bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition-colors flex items-center gap-1.5 font-medium">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
-                            <span>Odhlásit</span>
-                        </a>
-                    </div>
                 </div>
 
-                <!-- Mobilní navigace -->
-                <div class="md:hidden flex items-center gap-1 overflow-x-auto py-2.5 border-t border-white/[0.08] text-xs font-semibold">
-                    <a href="/admin" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'dashboard' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Přehled</a>
-                    <a href="/admin/absences" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'absences' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Omluvenky</a>
-                    <a href="/admin/notes" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'notes' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Poznámky</a>
-                    <a href="/admin/overrides" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'overrides' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Opravy &amp; Omluvenky</a>
-                    <a href="/admin/cg-import" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'cg_import' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Import CG</a>
-                    <a href="/admin/sync-logs" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'sync_logs' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Sync logy</a>
-                </div>
-            </div>
-        </header>
-
-        <!-- Hlavní obsah -->
-        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <!-- Zprávy a oznámení -->
-            {% if request.query_params.get('success') %}
-            <div class="mb-5 p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs sm:text-sm flex items-center gap-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <svg class="w-4 h-4 flex-shrink-0 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-                <div>
-                    {% if request.query_params.get('success') == 'created' %}
-                        Záznam byl úspěšně uložen.
-                    {% elif request.query_params.get('success') == 'deleted' %}
-                        Záznam byl úspěšně smazán.
-                    {% elif request.query_params.get('success') == 'updated' %}
-                        Změny byly úspěšně uloženy.
-                    {% elif request.query_params.get('success') == 'imported' %}
-                        Import Clan Games byl dokončen. Spárováno: {{ request.query_params.get('matched', 0) }}, nespárováno: {{ request.query_params.get('unmatched', 0) }}.
-                    {% elif request.query_params.get('success') == 'resolved' %}
-                        Záznam byl úspěšně spárován s hráčem a body byly přičteny.
-                    {% elif request.query_params.get('success') == 'excused' %}
-                        Absence byla úspěšně omluvena.
-                    {% elif request.query_params.get('success') == 'unexcused' %}
-                        Omluvenka byla zrušena.
-                    {% else %}
-                        Operace proběhla úspěšně.
+                <!-- Pravá část: Přihlášený uživatel, veřejný web a odhlášení -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    {% set admin_username = current_admin_user or request.session.get('admin_user') %}
+                    {% if admin_username %}
+                    <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-[#8b929e] pr-1" title="Přihlášený správce">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span class="max-w-[110px] truncate text-[#f3f4f6]">{{ admin_username }}</span>
+                    </span>
                     {% endif %}
+                    <a href="/" target="_blank" class="text-xs px-2.5 py-1.5 rounded-md bg-[#121418] hover:bg-[#181b21] text-[#8b929e] hover:text-[#f3f4f6] border border-white/[0.08] transition-colors inline-flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        <span class="hidden sm:inline">Veřejný web</span>
+                    </a>
+                    <a href="/admin/logout" class="text-xs px-2.5 py-1.5 rounded-md bg-[#121418] hover:bg-rose-500/10 text-rose-400 border border-rose-500/25 transition-colors inline-flex items-center gap-1.5 font-medium">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>Odhlásit</span>
+                    </a>
                 </div>
             </div>
-            {% endif %}
 
-            {% if request.query_params.get('error') %}
-            <div class="mb-5 p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs sm:text-sm flex items-center gap-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-                <svg class="w-4 h-4 flex-shrink-0 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                <div>
-                    {% if request.query_params.get('error') == 'missing_data' %}
-                        Vyplňte prosím všechna povinná pole.
-                    {% elif request.query_params.get('error') == 'missing_player' %}
-                        Vyberte prosím platného hráče.
-                    {% else %}
-                        Došlo k chybě při provádění požadavku.
-                    {% endif %}
-                </div>
+            <!-- Mobilní navigace -->
+            <div class="md:hidden flex items-center gap-4 overflow-x-auto border-t border-white/[0.08] text-xs font-medium">
+                <a href="/admin" class="whitespace-nowrap py-2 border-b-2 {% if active_tab == 'dashboard' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e]{% endif %}">Přehled</a>
+                <a href="/admin/absences" class="whitespace-nowrap py-2 border-b-2 {% if active_tab == 'absences' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e]{% endif %}">Omluvenky</a>
+                <a href="/admin/notes" class="whitespace-nowrap py-2 border-b-2 {% if active_tab == 'notes' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e]{% endif %}">Poznámky</a>
+                <a href="/admin/overrides" class="whitespace-nowrap py-2 border-b-2 {% if active_tab == 'overrides' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e]{% endif %}">Opravy</a>
+                <a href="/admin/cg-import" class="whitespace-nowrap py-2 border-b-2 {% if active_tab == 'cg_import' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e]{% endif %}">Import CG</a>
+                <a href="/admin/sync-logs" class="whitespace-nowrap py-2 border-b-2 {% if active_tab == 'sync_logs' %}border-amber-400 text-[#f3f4f6] font-semibold{% else %}border-transparent text-[#8b929e]{% endif %}">Sync logy</a>
             </div>
-            {% endif %}
+        </div>
+    </header>
 
-            {% block content %}{% endblock %}
-        </main>
-
-        <!-- Patička -->
-        <footer class="mt-auto border-t border-white/[0.08] bg-zinc-950 py-6 text-center text-xs text-zinc-500">
-            <div class="max-w-7xl mx-auto px-4 font-mono text-[11px]">
-                Interní administrátorský panel klanové rodiny BLBOUNI. Všechny operace jsou zaznamenávány v audit logu.
+    <!-- Hlavní obsah -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+        <!-- Zprávy a oznámení -->
+        {% if request.query_params.get('success') %}
+        <div class="mb-4 px-3.5 py-2.5 rounded-lg bg-[#121418] border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+            <div>
+                {% if request.query_params.get('success') == 'created' %}
+                    Záznam byl úspěšně uložen.
+                {% elif request.query_params.get('success') == 'deleted' %}
+                    Záznam byl úspěšně smazán.
+                {% elif request.query_params.get('success') == 'updated' %}
+                    Změny byly úspěšně uloženy.
+                {% elif request.query_params.get('success') == 'imported' %}
+                    Import Clan Games byl dokončen. Spárováno: {{ request.query_params.get('matched', 0) }}, nespárováno: {{ request.query_params.get('unmatched', 0) }}.
+                {% elif request.query_params.get('success') == 'resolved' %}
+                    Záznam byl úspěšně spárován s hráčem a body byly přičteny.
+                {% elif request.query_params.get('success') == 'excused' %}
+                    Absence byla úspěšně omluvena.
+                {% elif request.query_params.get('success') == 'unexcused' %}
+                    Omluvenka byla zrušena.
+                {% else %}
+                    Operace proběhla úspěšně.
+                {% endif %}
             </div>
-        </footer>
-    </div>
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get('error') %}
+        <div class="mb-4 px-3.5 py-2.5 rounded-lg bg-[#121418] border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400 flex-shrink-0"></span>
+            <div>
+                {% if request.query_params.get('error') == 'missing_data' %}
+                    Vyplňte prosím všechna povinná pole.
+                {% elif request.query_params.get('error') == 'missing_player' %}
+                    Vyberte prosím platného hráče.
+                {% else %}
+                    Došlo k chybě při provádění požadavku.
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Patička -->
+    <footer class="mt-auto border-t border-white/[0.08] bg-[#0b0c0e] py-4 text-center text-[11px] text-[#8b929e] font-mono">
+        <div class="max-w-7xl mx-auto px-4">
+            BLBOUNI Administrace — všechny operace jsou zaznamenávány v audit logu.
+        </div>
+    </footer>
 
 </body>
 </html>
