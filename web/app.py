@@ -288,11 +288,32 @@ def render(request: Request, template_name: str, context: Optional[dict] = None,
     )
 
 
+def clan_order_sql(alias: str = "c") -> str:
+    """Vrací SQL výraz pro závazné pořadí klanů: 1. BLBOUNI, 2. BÉČKO BLBOUNI, 3. C - BLBOUNI."""
+    prefix = f"{alias}." if alias else ""
+    return (
+        f"CASE WHEN {prefix}tag = '#208JPY02U' OR {prefix}name = 'BLBOUNI' THEN 0 "
+        f"WHEN {prefix}tag = '#2YVQ9J2Y2' THEN 1 "
+        f"WHEN {prefix}tag = '#2GUC8CRC8' THEN 2 "
+        f"ELSE 3 END, {prefix}name ASC"
+    )
+
+
+def _player_clan_rank_sql(col: str = "p.current_clan_tag") -> str:
+    """Vrací SQL CASE výraz pro pořadí klanů u seznamu hráčů."""
+    return (
+        f"CASE WHEN {col} = '#208JPY02U' THEN 0 "
+        f"WHEN {col} = '#2YVQ9J2Y2' THEN 1 "
+        f"WHEN {col} = '#2GUC8CRC8' THEN 2 "
+        f"ELSE 3 END"
+    )
+
+
 def get_all_clans(conn):
-    # Hlavní klan BLBOUNI (#208JPY02U) musí být vždy první, poté BÉČKO BLBOUNI a další
-    return conn.execute("""
+    # Hlavní klan BLBOUNI (#208JPY02U) musí být vždy první, poté BÉČKO BLBOUNI (#2YVQ9J2Y2) a C - BLBOUNI (#2GUC8CRC8)
+    return conn.execute(f"""
         SELECT * FROM clans 
-        ORDER BY CASE WHEN tag = '#208JPY02U' OR name = 'BLBOUNI' THEN 0 ELSE 1 END, name ASC
+        ORDER BY {clan_order_sql("")}
     """).fetchall()
 
 
@@ -576,7 +597,7 @@ def page_index(request: Request):
     """1. Hlavní stránka (Přehled)"""
     with get_db() as conn:
         # Přehled klanů s počtem aktivních a celkových členů a nejnovějšími KPI
-        clans_raw = conn.execute("""
+        clans_raw = conn.execute(f"""
             SELECT 
                 c.*,
                 (SELECT COUNT(*) FROM players WHERE current_clan_tag = c.tag AND is_active = 1) AS active_members,
@@ -586,7 +607,7 @@ def page_index(request: Request):
                 (SELECT opponent_name FROM cw_events WHERE clan_tag = c.tag ORDER BY created_at DESC LIMIT 1) AS latest_cw_opponent,
                 (SELECT clan_total_points FROM cg_events WHERE clan_tag = c.tag ORDER BY season DESC LIMIT 1) AS latest_cg_points
             FROM clans c
-            ORDER BY CASE WHEN c.tag = '#208JPY02U' OR c.name = 'BLBOUNI' THEN 0 ELSE 1 END, c.name ASC
+            ORDER BY {clan_order_sql("c")}
         """).fetchall()
         clans = [dict(c, badge_url=get_clan_badge_url(c["tag"])) for c in clans_raw]
 
@@ -601,7 +622,7 @@ def page_index(request: Request):
         """).fetchone()
 
         # Poslední CW války (max 5)
-        recent_cw = conn.execute("""
+        recent_cw = conn.execute(f"""
             SELECT 
                 ce.*,
                 c.name AS clan_name,
@@ -610,43 +631,43 @@ def page_index(request: Request):
                 (SELECT SUM(2) FROM cw_participants WHERE cw_event_id = ce.id AND is_mandatory = 1) AS mand_attacks_total
             FROM cw_events ce
             LEFT JOIN clans c ON ce.clan_tag = c.tag
-            ORDER BY ce.created_at DESC
+            ORDER BY ce.created_at DESC, {clan_order_sql("c")}
             LIMIT 5
         """).fetchall()
 
         # Poslední CWL sezóny (max 4)
-        recent_cwl = conn.execute("""
+        recent_cwl = conn.execute(f"""
             SELECT 
                 ce.*,
                 c.name AS clan_name,
                 (SELECT COUNT(*) FROM cwl_battles WHERE cwl_event_id = ce.id) AS battles_count
             FROM cwl_events ce
             LEFT JOIN clans c ON ce.clan_tag = c.tag
-            ORDER BY ce.season DESC, ce.created_at DESC
+            ORDER BY ce.season DESC, {clan_order_sql("c")}, ce.created_at DESC
             LIMIT 4
         """).fetchall()
 
         # Poslední Clan Games (max 4)
-        recent_cg = conn.execute("""
+        recent_cg = conn.execute(f"""
             SELECT 
                 cg.*,
                 c.name AS clan_name,
                 (SELECT COUNT(*) FROM cg_results WHERE cg_event_id = cg.id) AS players_count
             FROM cg_events cg
             LEFT JOIN clans c ON cg.clan_tag = c.tag
-            ORDER BY cg.season DESC, cg.created_at DESC
+            ORDER BY cg.season DESC, {clan_order_sql("c")}, cg.created_at DESC
             LIMIT 4
         """).fetchall()
 
         # Poslední Raid Weekendy (max 5)
-        recent_rw = conn.execute("""
+        recent_rw = conn.execute(f"""
             SELECT 
                 re.*,
                 c.name AS clan_name,
                 (SELECT COUNT(*) FROM rw_results WHERE rw_event_id = re.id) AS participants_count
             FROM rw_events re
             LEFT JOIN clans c ON re.clan_tag = c.tag
-            ORDER BY re.start_time DESC
+            ORDER BY re.start_time DESC, {clan_order_sql("c")}
             LIMIT 5
         """).fetchall()
 
@@ -1027,7 +1048,7 @@ def page_cw_list(request: Request, clan: Optional[str] = None, state: Optional[s
             query += " AND ce.state = ?"
             params.append(state)
 
-        query += " ORDER BY COALESCE(ce.start_time, ce.created_at) DESC"
+        query += f" ORDER BY COALESCE(ce.start_time, ce.created_at) DESC, {clan_order_sql('c')}"
         wars = conn.execute(query, params).fetchall()
 
         blbouni_cw_count = conn.execute(
@@ -1116,7 +1137,7 @@ def page_cwl_list(request: Request, clan: Optional[str] = None):
             query += " AND ce.clan_tag = ?"
             params.append(normalized_clan)
 
-        query += " ORDER BY ce.season DESC, ce.created_at DESC"
+        query += f" ORDER BY ce.season DESC, {clan_order_sql('c')}, ce.created_at DESC"
         seasons = conn.execute(query, params).fetchall()
 
     return render(request, "cwl_list.html", {
@@ -1192,7 +1213,7 @@ def page_cg_list(request: Request, clan: Optional[str] = None):
             query += " AND cg.clan_tag = ?"
             params.append(normalized_clan)
 
-        query += " ORDER BY cg.season DESC, cg.created_at DESC"
+        query += f" ORDER BY cg.season DESC, {clan_order_sql('c')}, cg.created_at DESC"
         events = conn.execute(query, params).fetchall()
 
     return render(request, "cg_list.html", {
@@ -1262,7 +1283,7 @@ def page_rw_list(request: Request, clan: Optional[str] = None):
             query += " AND re.clan_tag = ?"
             params.append(normalized_clan)
 
-        query += " ORDER BY re.start_time DESC"
+        query += f" ORDER BY re.start_time DESC, {clan_order_sql('c')}"
         weekends = conn.execute(query, params).fetchall()
 
     return render(request, "rw_list.html", {
@@ -1538,7 +1559,7 @@ def page_absences(
             "excused_30d": int(kpi_row["excused_30d"] or 0) if kpi_row else 0,
         }
 
-        offenders_sql = """
+        offenders_sql = f"""
             SELECT
                 ma.player_tag,
                 COALESCE(p.name, ma.player_name, ma.player_tag) AS player_name,
@@ -1551,7 +1572,7 @@ def page_absences(
             WHERE ma.is_excused = 0
               AND substr(replace(ma.war_end_time, '-', ''), 1, 8) >= ?
             GROUP BY ma.player_tag
-            ORDER BY unexcused_attacks DESC, events_count DESC
+            ORDER BY unexcused_attacks DESC, events_count DESC, {clan_order_sql("c")}
             LIMIT 10
         """
         top_offenders_30d = conn.execute(offenders_sql, (cutoff_30d,)).fetchall()
@@ -1575,7 +1596,7 @@ def page_absences(
         elif excuse_val == "excused":
             abs_query += " AND ma.is_excused = 1"
 
-        abs_query += " ORDER BY replace(replace(ma.war_end_time, '-', ''), ':', '') DESC, ma.id DESC LIMIT 300"
+        abs_query += f" ORDER BY replace(replace(ma.war_end_time, '-', ''), ':', '') DESC, {clan_order_sql('c')}, ma.id DESC LIMIT 300"
         absences = conn.execute(abs_query, abs_params).fetchall()
 
         mem_query = """
@@ -1592,7 +1613,7 @@ def page_absences(
             mem_query += " AND me.event_type = ?"
             mem_params.append(normalized_mem_type)
 
-        mem_query += " ORDER BY replace(replace(me.created_at, '-', ''), ':', '') DESC, me.id DESC LIMIT 250"
+        mem_query += f" ORDER BY replace(replace(me.created_at, '-', ''), ':', '') DESC, {clan_order_sql('c')}, me.id DESC LIMIT 250"
         membership_rows = conn.execute(mem_query, mem_params).fetchall()
         membership_events = [
             {
@@ -1773,13 +1794,13 @@ def admin_notes_page(request: Request, success: Optional[str] = None):
             ORDER BY pn.created_at DESC
         """).fetchall()
 
-        players = conn.execute("""
+        players = conn.execute(f"""
             SELECT p.tag, p.name, p.is_active, c.name AS clan_name
             FROM players p
             LEFT JOIN clans c ON p.current_clan_tag = c.tag
             ORDER BY 
                 p.is_active DESC,
-                CASE WHEN p.current_clan_tag = '#208JPY02U' THEN 0 WHEN p.current_clan_tag = '#2YVQ9J2Y2' THEN 1 ELSE 2 END,
+                {_player_clan_rank_sql("p.current_clan_tag")},
                 p.name COLLATE NOCASE ASC
         """).fetchall()
 
@@ -2151,13 +2172,13 @@ def admin_cg_import_page(
         clans = get_all_clans(conn)
 
         # Poslední importované Clan Games akce
-        events = conn.execute("""
+        events = conn.execute(f"""
             SELECT ce.*, c.name AS clan_name,
                    (SELECT COUNT(*) FROM cg_results WHERE cg_event_id = ce.id) AS results_count,
                    (SELECT COUNT(*) FROM cg_unmatched WHERE cg_event_id = ce.id AND resolved = 0) AS unresolved_count
             FROM cg_events ce
             LEFT JOIN clans c ON ce.clan_tag = c.tag
-            ORDER BY ce.id DESC
+            ORDER BY ce.season DESC, {clan_order_sql("c")}, ce.id DESC
             LIMIT 15
         """).fetchall()
 
@@ -2172,13 +2193,13 @@ def admin_cg_import_page(
         """).fetchall()
 
         # Seznam všech hráčů pro přiřazení
-        players = conn.execute("""
+        players = conn.execute(f"""
             SELECT p.tag, p.name, p.current_clan_tag, c.name AS clan_name
             FROM players p
             LEFT JOIN clans c ON p.current_clan_tag = c.tag
             ORDER BY 
                 p.is_active DESC,
-                CASE WHEN p.current_clan_tag = '#208JPY02U' THEN 0 WHEN p.current_clan_tag = '#2YVQ9J2Y2' THEN 1 ELSE 2 END,
+                {_player_clan_rank_sql("p.current_clan_tag")},
                 p.name COLLATE NOCASE ASC
         """).fetchall()
 

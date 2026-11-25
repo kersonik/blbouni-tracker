@@ -108,22 +108,22 @@ const SVG_SORT_NEUTRAL = '<svg class="w-3.5 h-3.5 text-zinc-600 inline-block ml-
 const SVG_SORT_ASC = '<svg class="w-3.5 h-3.5 text-amber-400 inline-block ml-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M5 15l7-7 7 7"/></svg>';
 const SVG_SORT_DESC = '<svg class="w-3.5 h-3.5 text-amber-400 inline-block ml-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M19 9l-7 7-7-7"/></svg>';
 
+function clanRank(val) {
+    const clean = (val || "").trim().toUpperCase();
+    if (clean === "BLBOUNI") return 0;
+    if (clean.includes("BÉČKO") || clean.includes("BECKO")) return 1;
+    if (clean === "C - BLBOUNI" || clean.startsWith("C -") || clean.startsWith("C-")) return 2;
+    return 3;
+}
+
 function compareClans(valA, valB) {
     const cleanA = (valA || "").trim().toUpperCase();
     const cleanB = (valB || "").trim().toUpperCase();
     if (cleanA === cleanB) return 0;
 
-    // Hlavní klan BLBOUNI je vždy první
-    const isMainA = cleanA === "BLBOUNI";
-    const isMainB = cleanB === "BLBOUNI";
-    if (isMainA && !isMainB) return -1;
-    if (!isMainA && isMainB) return 1;
-
-    // BÉČKO BLBOUNI následuje po hlavním klanu
-    const isBeckA = cleanA.includes("BÉČKO") || cleanA.includes("BECKO");
-    const isBeckB = cleanB.includes("BÉČKO") || cleanB.includes("BECKO");
-    if (isBeckA && !isBeckB) return -1;
-    if (!isBeckA && isBeckB) return 1;
+    const rankA = clanRank(cleanA);
+    const rankB = clanRank(cleanB);
+    if (rankA !== rankB) return rankA - rankB;
 
     return cleanA.localeCompare(cleanB, "cs", { sensitivity: "base" });
 }
