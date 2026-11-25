@@ -3,7 +3,7 @@ import re
 import sqlite3
 import traceback
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import quote
 
@@ -78,6 +78,14 @@ def to_compact_date(s: Optional[str]) -> Optional[str]:
     if len(digits) >= 8:
         return digits[:8]
     return digits if digits else None
+
+
+def _compact_ts_key(s: Optional[str]) -> str:
+    """Normalizuje ISO nebo Supercell časové razítko na 14místný klíč YYYYMMDDHHMMSS pro spolehlivé řazení."""
+    if not s:
+        return "00000000000000"
+    digits = "".join(c for c in str(s) if c.isdigit())
+    return digits[:14].ljust(14, "0")
 
 
 def format_date_cz(s: Optional[str], with_time: bool = True) -> str:
@@ -596,19 +604,6 @@ def page_index(request: Request):
             LIMIT 5
         """).fetchall()
 
-        # Kompaktní stav poslední synchronizace (max 8)
-        sync_logs = conn.execute("""
-            SELECT 
-                sl.*,
-                c.name AS clan_name
-            FROM sync_logs sl
-            LEFT JOIN clans c ON sl.clan_tag = c.tag
-            ORDER BY sl.created_at DESC
-            LIMIT 8
-        """).fetchall()
-
-        last_sync = sync_logs[0] if sync_logs else None
-
     return render(request, "index.html", {
         "clans": clans,
         "global_stats": global_stats,
@@ -616,8 +611,6 @@ def page_index(request: Request):
         "recent_cwl": recent_cwl,
         "recent_cg": recent_cg,
         "recent_rw": recent_rw,
-        "sync_logs": sync_logs,
-        "last_sync": last_sync,
     })
 
 
@@ -848,12 +841,86 @@ def page_player_detail(
         rw_avg_gold = round(rw_capital_gold_total / rw_weekends_count) if rw_weekends_count > 0 else 0
         rw_avg_per_attack = round(rw_capital_gold_total / rw_attacks_used_total) if rw_attacks_used_total > 0 else 0
 
+        # --- Časová osa aktivity & absencí hráče ---
+        mem_query = """
+            SELECT me.*, c.name AS clan_name
+            FROM membership_events me
+            LEFT JOIN clans c ON me.clan_tag = c.tag
+            WHERE me.player_tag = ?
+        """
+        mem_params = [normalized_tag]
+        if compact_from:
+            mem_query += " AND substr(replace(me.created_at, '-', ''), 1, 8) >= ?"
+            mem_params.append(compact_from)
+        if compact_to:
+            mem_query += " AND substr(replace(me.created_at, '-', ''), 1, 8) <= ?"
+            mem_params.append(compact_to)
+        mem_rows = conn.execute(mem_query, mem_params).fetchall()
+
+        ma_query = """
+            SELECT ma.*, c.name AS clan_name
+            FROM missed_attacks ma
+            LEFT JOIN clans c ON ma.clan_tag = c.tag
+            WHERE ma.player_tag = ?
+        """
+        ma_params = [normalized_tag]
+        if compact_from:
+            ma_query += " AND substr(replace(ma.war_end_time, '-', ''), 1, 8) >= ?"
+            ma_params.append(compact_from)
+        if compact_to:
+            ma_query += " AND substr(replace(ma.war_end_time, '-', ''), 1, 8) <= ?"
+            ma_params.append(compact_to)
+        ma_rows = conn.execute(ma_query, ma_params).fetchall()
+
+        timeline_events = []
+        for me in mem_rows:
+            ev_type = me["event_type"]
+            category = "role_change" if ev_type == "role_change" else "join_leave"
+            timeline_events.append({
+                "category": category,
+                "type": ev_type,
+                "created_at": me["created_at"],
+                "clan_name": me["clan_name"],
+                "clan_tag": me["clan_tag"],
+                "old_value": me["old_value"],
+                "new_value": me["new_value"],
+            })
+
+        for ma in ma_rows:
+            timeline_events.append({
+                "category": "missed_attack",
+                "type": "missed_attack",
+                "created_at": ma["war_end_time"],
+                "clan_name": ma["clan_name"],
+                "clan_tag": ma["clan_tag"],
+                "old_value": None,
+                "new_value": None,
+                "event_type": ma["event_type"],
+                "cwl_round": ma["cwl_round"],
+                "opponent_name": ma["opponent_name"],
+                "attacks_missed": ma["attacks_missed"],
+                "attacks_required": ma["attacks_required"],
+                "is_excused": ma["is_excused"],
+                "excuse_reason": ma["excuse_reason"],
+                "excused_by": ma["excused_by"],
+            })
+
+        timeline_events.sort(key=lambda ev: _compact_ts_key(ev.get("created_at")), reverse=True)
+        timeline_counts = {
+            "all": len(timeline_events),
+            "join_leave": sum(1 for ev in timeline_events if ev["category"] == "join_leave"),
+            "missed_attack": sum(1 for ev in timeline_events if ev["category"] == "missed_attack"),
+            "role_change": sum(1 for ev in timeline_events if ev["category"] == "role_change"),
+        }
+
     return render(request, "player_detail.html", {
         "player": player,
         "notes": notes,
         "date_from": from_date or "",
         "date_to": to_date or "",
         "active_tab": tab,
+        "timeline_events": timeline_events,
+        "timeline_counts": timeline_counts,
         # CW souhrn & tabulka
         "cw_history": cw_history,
         "cw_mand_attacks_used": cw_mand_attacks_used,
@@ -1374,6 +1441,126 @@ def page_stats(
         "date_from": from_date or "",
         "date_to": to_date or "",
         "total_count": len(processed_players),
+    })
+
+
+@app.get("/absences")
+@app.head("/absences")
+def page_absences(
+    request: Request,
+    clan: Optional[str] = None,
+    event_type: Optional[str] = None,
+    excuse: str = "all",
+    mem_clan: Optional[str] = None,
+    mem_type: Optional[str] = None,
+):
+    """Veřejný přehled neodehraných útoků (CW/CWL) a příchodů/odchodů členů."""
+    normalized_clan = normalize_tag(clan) if clan else None
+    normalized_type = event_type.strip().upper() if event_type and event_type.strip().upper() in ("CW", "CWL") else None
+    excuse_val = (excuse or "all").strip().lower()
+    if excuse_val not in ("all", "unexcused", "excused"):
+        excuse_val = "all"
+
+    normalized_mem_clan = normalize_tag(mem_clan) if mem_clan else None
+    normalized_mem_type = (
+        mem_type.strip().lower()
+        if mem_type and mem_type.strip().lower() in ("join", "leave", "role_change")
+        else None
+    )
+
+    now_utc = datetime.now(timezone.utc)
+    cutoff_30d = (now_utc - timedelta(days=30)).strftime("%Y%m%d")
+    cutoff_90d = (now_utc - timedelta(days=90)).strftime("%Y%m%d")
+
+    with get_db() as conn:
+        clans = get_all_clans(conn)
+
+        kpi_row = conn.execute(
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN is_excused = 0 THEN attacks_missed ELSE 0 END), 0) AS unexcused_30d,
+                COUNT(DISTINCT CASE WHEN is_excused = 0 THEN player_tag END) AS players_unexcused_30d,
+                COALESCE(SUM(CASE WHEN is_excused = 1 THEN attacks_missed ELSE 0 END), 0) AS excused_30d
+            FROM missed_attacks
+            WHERE substr(replace(war_end_time, '-', ''), 1, 8) >= ?
+            """,
+            (cutoff_30d,),
+        ).fetchone()
+        kpi = {
+            "unexcused_30d": int(kpi_row["unexcused_30d"] or 0) if kpi_row else 0,
+            "players_unexcused_30d": int(kpi_row["players_unexcused_30d"] or 0) if kpi_row else 0,
+            "excused_30d": int(kpi_row["excused_30d"] or 0) if kpi_row else 0,
+        }
+
+        offenders_sql = """
+            SELECT
+                ma.player_tag,
+                COALESCE(p.name, ma.player_name, ma.player_tag) AS player_name,
+                c.name AS clan_name,
+                COALESCE(SUM(ma.attacks_missed), 0) AS unexcused_attacks,
+                COUNT(*) AS events_count
+            FROM missed_attacks ma
+            LEFT JOIN players p ON ma.player_tag = p.tag
+            LEFT JOIN clans c ON COALESCE(p.current_clan_tag, ma.clan_tag) = c.tag
+            WHERE ma.is_excused = 0
+              AND substr(replace(ma.war_end_time, '-', ''), 1, 8) >= ?
+            GROUP BY ma.player_tag
+            ORDER BY unexcused_attacks DESC, events_count DESC
+            LIMIT 10
+        """
+        top_offenders_30d = conn.execute(offenders_sql, (cutoff_30d,)).fetchall()
+        top_offenders_90d = conn.execute(offenders_sql, (cutoff_90d,)).fetchall()
+
+        abs_query = """
+            SELECT ma.*, c.name AS clan_name
+            FROM missed_attacks ma
+            LEFT JOIN clans c ON ma.clan_tag = c.tag
+            WHERE 1=1
+        """
+        abs_params = []
+        if normalized_clan:
+            abs_query += " AND ma.clan_tag = ?"
+            abs_params.append(normalized_clan)
+        if normalized_type:
+            abs_query += " AND ma.event_type = ?"
+            abs_params.append(normalized_type)
+        if excuse_val == "unexcused":
+            abs_query += " AND ma.is_excused = 0"
+        elif excuse_val == "excused":
+            abs_query += " AND ma.is_excused = 1"
+
+        abs_query += " ORDER BY replace(replace(ma.war_end_time, '-', ''), ':', '') DESC, ma.id DESC LIMIT 300"
+        absences = conn.execute(abs_query, abs_params).fetchall()
+
+        mem_query = """
+            SELECT me.*, c.name AS clan_name
+            FROM membership_events me
+            LEFT JOIN clans c ON me.clan_tag = c.tag
+            WHERE 1=1
+        """
+        mem_params = []
+        if normalized_mem_clan:
+            mem_query += " AND me.clan_tag = ?"
+            mem_params.append(normalized_mem_clan)
+        if normalized_mem_type:
+            mem_query += " AND me.event_type = ?"
+            mem_params.append(normalized_mem_type)
+
+        mem_query += " ORDER BY replace(replace(me.created_at, '-', ''), ':', '') DESC, me.id DESC LIMIT 250"
+        membership_events = conn.execute(mem_query, mem_params).fetchall()
+
+    return render(request, "absences.html", {
+        "clans": clans,
+        "kpi": kpi,
+        "top_offenders_30d": top_offenders_30d,
+        "top_offenders_90d": top_offenders_90d,
+        "absences": absences,
+        "membership_events": membership_events,
+        "current_clan": normalized_clan,
+        "current_type": normalized_type.lower() if normalized_type else None,
+        "current_excuse": excuse_val,
+        "current_mem_clan": normalized_mem_clan,
+        "current_mem_type": normalized_mem_type,
     })
 
 
@@ -2153,6 +2340,209 @@ async def admin_cg_unmatched_resolve(request: Request, unmatched_id: int):
         conn.commit()
 
     return RedirectResponse(url="/admin/cg-import?success=resolved", status_code=303)
+
+
+@app.get("/admin/absences")
+@app.head("/admin/absences")
+def admin_absences_page(
+    request: Request,
+    clan: Optional[str] = None,
+    event_type: Optional[str] = None,
+    excuse: Optional[str] = None,
+    excuse_status: Optional[str] = None,
+    success: Optional[str] = None,
+):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    normalized_clan = normalize_tag(clan) if clan else None
+    normalized_type = event_type.strip().upper() if event_type and event_type.strip().upper() in ("CW", "CWL") else None
+    effective_excuse = (excuse_status or excuse or "unexcused").strip().lower()
+    if effective_excuse not in ("unexcused", "all", "excused"):
+        effective_excuse = "unexcused"
+
+    with get_db() as conn:
+        clans = get_all_clans(conn)
+        query = """
+            SELECT ma.*, c.name AS clan_name
+            FROM missed_attacks ma
+            LEFT JOIN clans c ON ma.clan_tag = c.tag
+            WHERE 1=1
+        """
+        params = []
+        if normalized_clan:
+            query += " AND ma.clan_tag = ?"
+            params.append(normalized_clan)
+        if normalized_type:
+            query += " AND ma.event_type = ?"
+            params.append(normalized_type)
+        if effective_excuse == "unexcused":
+            query += " AND ma.is_excused = 0"
+        elif effective_excuse == "excused":
+            query += " AND ma.is_excused = 1"
+
+        query += " ORDER BY ma.is_excused ASC, replace(replace(ma.war_end_time, '-', ''), ':', '') DESC, ma.id DESC LIMIT 300"
+        absences = conn.execute(query, params).fetchall()
+
+    return render(request, "admin_absences.html", {
+        "absences": absences,
+        "clans": clans,
+        "current_clan": normalized_clan,
+        "current_type": normalized_type,
+        "current_excuse": effective_excuse,
+        "current_excuse_status": effective_excuse,
+        "success": success,
+        "active_tab": "absences",
+    })
+
+
+@app.post("/admin/absences/{absence_id}/excuse")
+async def admin_absence_excuse(request: Request, absence_id: int):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    form = await request.form()
+    excuse_reason = (form.get("excuse_reason") or "").strip() or "Omluveno vedením"
+    current_user = request.session.get("admin_user") or "Vedení"
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
+    ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    with get_db() as conn:
+        old_row = conn.execute("SELECT * FROM missed_attacks WHERE id = ?", (absence_id,)).fetchone()
+        if not old_row:
+            raise HTTPException(status_code=404, detail="Záznam absence nebyl nalezen.")
+
+        conn.execute(
+            """
+            UPDATE missed_attacks
+            SET is_excused = 1, excuse_reason = ?, excused_by = ?, excused_at = ?
+            WHERE id = ?
+            """,
+            (excuse_reason, current_user, ts, absence_id),
+        )
+
+        old_desc = f"is_excused={old_row['is_excused']}, důvod={old_row['excuse_reason']}"
+        new_desc = f"is_excused=1, důvod={excuse_reason}"
+        log_audit(
+            conn,
+            current_user,
+            "missed_attacks",
+            str(absence_id),
+            old_value=old_desc,
+            new_value=new_desc,
+            reason=f"Omluvena absence ({old_row['event_type']} hráč {old_row['player_tag']})",
+            username=current_user,
+            ip_address=ip,
+            user_agent=ua,
+        )
+        conn.commit()
+
+    params = ["success=excused"]
+    for key in ("clan", "event_type", "excuse", "excuse_status"):
+        val = (form.get(key) or "").strip()
+        if val:
+            params.append(f"{key}={quote(val, safe='')}")
+    return RedirectResponse(url="/admin/absences?" + "&".join(params), status_code=303)
+
+
+@app.post("/admin/absences/{absence_id}/unexcuse")
+async def admin_absence_unexcuse(request: Request, absence_id: int):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    form = await request.form()
+    current_user = request.session.get("admin_user") or "Vedení"
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
+
+    with get_db() as conn:
+        old_row = conn.execute("SELECT * FROM missed_attacks WHERE id = ?", (absence_id,)).fetchone()
+        if not old_row:
+            raise HTTPException(status_code=404, detail="Záznam absence nebyl nalezen.")
+
+        conn.execute(
+            """
+            UPDATE missed_attacks
+            SET is_excused = 0, excuse_reason = NULL, excused_by = NULL, excused_at = NULL
+            WHERE id = ?
+            """,
+            (absence_id,),
+        )
+
+        old_desc = f"is_excused={old_row['is_excused']}, důvod={old_row['excuse_reason']}, omluvil={old_row['excused_by']}"
+        new_desc = "is_excused=0, důvod=None, omluvil=None"
+        log_audit(
+            conn,
+            current_user,
+            "missed_attacks",
+            str(absence_id),
+            old_value=old_desc,
+            new_value=new_desc,
+            reason=f"Zrušena omluvenka ({old_row['event_type']} hráč {old_row['player_tag']})",
+            username=current_user,
+            ip_address=ip,
+            user_agent=ua,
+        )
+        conn.commit()
+
+    params = ["success=unexcused"]
+    for key in ("clan", "event_type", "excuse", "excuse_status"):
+        val = (form.get(key) or "").strip()
+        if val:
+            params.append(f"{key}={quote(val, safe='')}")
+    return RedirectResponse(url="/admin/absences?" + "&".join(params), status_code=303)
+
+
+@app.get("/admin/sync-logs")
+@app.head("/admin/sync-logs")
+def admin_sync_logs_page(
+    request: Request,
+    clan: Optional[str] = None,
+    scope: Optional[str] = None,
+    status: Optional[str] = None,
+):
+    auth_check = require_admin(request)
+    if auth_check:
+        return auth_check
+
+    normalized_clan = normalize_tag(clan) if clan else None
+    normalized_scope = scope.strip().lower() if scope and scope.strip() else None
+    normalized_status = status.strip().lower() if status and status.strip() else None
+
+    with get_db() as conn:
+        clans = get_all_clans(conn)
+        query = """
+            SELECT sl.*, c.name AS clan_name
+            FROM sync_logs sl
+            LEFT JOIN clans c ON sl.clan_tag = c.tag
+            WHERE 1=1
+        """
+        params = []
+        if normalized_clan:
+            query += " AND sl.clan_tag = ?"
+            params.append(normalized_clan)
+        if normalized_scope:
+            query += " AND sl.scope = ?"
+            params.append(normalized_scope)
+        if normalized_status:
+            query += " AND sl.status = ?"
+            params.append(normalized_status)
+
+        query += " ORDER BY sl.id DESC LIMIT 150"
+        sync_logs = conn.execute(query, params).fetchall()
+
+    return render(request, "admin_sync_logs.html", {
+        "sync_logs": sync_logs,
+        "clans": clans,
+        "current_clan": normalized_clan,
+        "current_scope": normalized_scope,
+        "current_status": normalized_status,
+        "active_tab": "sync_logs",
+    })
 
 
 

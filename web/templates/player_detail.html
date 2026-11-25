@@ -295,6 +295,151 @@
 
     </div>
 
+    <!-- HISTORIE & AKTIVITA HRÁČE -->
+    {% set tl_counts = timeline_counts or {} %}
+    {% set tl_events = timeline_events or [] %}
+    <section class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Historie &amp; Aktivita hráče</span>
+                </h2>
+                <p class="text-xs text-zinc-400 mt-1">
+                    Chronologická osa vstupů, odchodů, změn rolí a neodehraných útoků.
+                </p>
+            </div>
+
+            <!-- 1-click klientské filtry -->
+            <div id="timeline-filter-pills" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtr událostí hráče">
+                <button
+                    type="button"
+                    data-timeline-filter="all"
+                    class="timeline-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-amber-400/15 text-amber-300 border-amber-400/40"
+                >
+                    Vše (<span class="font-mono tabular-nums">{{ tl_counts.get('all', tl_events|length) }}</span>)
+                </button>
+                <button
+                    type="button"
+                    data-timeline-filter="join_leave"
+                    class="timeline-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-zinc-950/70 text-zinc-400 border-white/[0.08] hover:text-zinc-200 hover:bg-white/[0.04]"
+                >
+                    Vstupy &amp; Odchody (<span class="font-mono tabular-nums">{{ tl_counts.get('join_leave', 0) }}</span>)
+                </button>
+                <button
+                    type="button"
+                    data-timeline-filter="missed_attack"
+                    class="timeline-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-zinc-950/70 text-zinc-400 border-white/[0.08] hover:text-zinc-200 hover:bg-white/[0.04]"
+                >
+                    Neodehrané útoky (<span class="font-mono tabular-nums">{{ tl_counts.get('missed_attack', 0) }}</span>)
+                </button>
+                <button
+                    type="button"
+                    data-timeline-filter="role_change"
+                    class="timeline-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-zinc-950/70 text-zinc-400 border-white/[0.08] hover:text-zinc-200 hover:bg-white/[0.04]"
+                >
+                    Změny rolí (<span class="font-mono tabular-nums">{{ tl_counts.get('role_change', 0) }}</span>)
+                </button>
+            </div>
+        </div>
+
+        {% if tl_events %}
+        <div id="player-timeline-list" class="space-y-2.5">
+            {% for ev in tl_events %}
+            {% set et = ev.event_type or ev.type or ev.category %}
+            <div
+                data-category="{{ ev.category }}"
+                class="timeline-item p-3.5 rounded-md bg-zinc-950/70 border border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 {% if ev.category == 'missed_attack' and not ev.is_excused %}border-l-2 border-l-rose-500{% elif et == 'join' %}border-l-2 border-l-emerald-500{% elif et == 'leave' %}border-l-2 border-l-rose-500{% elif ev.category == 'role_change' %}border-l-2 border-l-amber-400{% endif %}"
+            >
+                <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        {% if et == 'join' %}
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                Vstup do klanu
+                            </span>
+                        {% elif et == 'leave' %}
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                                Odchod z klanu
+                            </span>
+                        {% elif ev.category == 'role_change' or et == 'role_change' %}
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                Změna role
+                            </span>
+                        {% elif ev.category == 'missed_attack' %}
+                            {% if ev.cwl_round is defined and ev.cwl_round is not none %}
+                            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-sky-500/10 text-sky-300 border border-sky-500/25">
+                                CWL Kolo {{ ev.cwl_round }}
+                            </span>
+                            {% elif (ev.event_type or '')|lower == 'cwl' %}
+                            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-sky-500/10 text-sky-300 border border-sky-500/25">
+                                CWL
+                            </span>
+                            {% else %}
+                            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-zinc-800 text-zinc-300 border border-white/[0.06]">
+                                CW
+                            </span>
+                            {% endif %}
+
+                            {% if ev.is_excused %}
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30" title="Omluvil: {{ ev.excused_by or 'Vedení' }}">
+                                Omluveno{% if ev.excuse_reason %}: {{ ev.excuse_reason }}{% endif %}
+                            </span>
+                            {% else %}
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                                Neomluveno
+                            </span>
+                            {% endif %}
+                        {% endif %}
+
+                        {% if ev.clan_name %}
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border {{ ev.clan_name|clan_badge }}">
+                            {{ ev.clan_name }}
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="text-xs text-zinc-300">
+                        {% if et == 'join' %}
+                            <span class="text-zinc-400">Detail:</span>
+                            <span class="text-zinc-100 font-medium">{{ ev.new_value or 'Vstoupil do klanu' }}</span>
+                        {% elif et == 'leave' %}
+                            <span class="text-zinc-400">Detail:</span>
+                            <span class="text-zinc-100 font-medium">{{ ev.old_value or 'Opustil klan' }}</span>
+                        {% elif ev.category == 'role_change' or et == 'role_change' %}
+                            <span class="font-mono text-zinc-400">{{ ev.old_value or '—' }}</span>
+                            <span class="text-amber-400 mx-1">→</span>
+                            <span class="font-mono text-white font-semibold">{{ ev.new_value or '—' }}</span>
+                        {% elif ev.category == 'missed_attack' %}
+                            <span class="text-zinc-400">Soupeř:</span>
+                            <span class="text-white font-semibold">{{ ev.opponent_name or 'Neznámý soupeř' }}</span>
+                            <span class="text-zinc-600 mx-1.5">|</span>
+                            <span class="text-zinc-400">Chybějící útoky:</span>
+                            <span class="font-mono font-bold tabular-nums {% if ev.is_excused %}text-amber-400{% else %}text-rose-400{% endif %}">
+                                {{ ev.attacks_missed }}/{{ ev.attacks_required }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="text-[11px] font-mono text-zinc-400 tabular-nums whitespace-nowrap flex-shrink-0">
+                    {{ ev.created_at|date_cz }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="timeline-empty-filter" class="hidden py-8 text-center text-zinc-500 text-xs rounded-md bg-zinc-950/40 border border-white/[0.04]">
+            Pro vybranou kategorii nejsou u tohoto hráče žádné události.
+        </div>
+        {% else %}
+        <div class="py-8 text-center text-zinc-500 text-xs rounded-md bg-zinc-950/40 border border-white/[0.04]">
+            Pro tohoto hráče zatím nebyly zaznamenány žádné události historie či neodehraných útoků.
+        </div>
+        {% endif %}
+    </section>
+
     <!-- 4. PŘEPÍNATELNÉ ZÁLOŽKY (CW / CWL / CG / RW) -->
     <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         
@@ -644,4 +789,41 @@
     </div>
 
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const pills = document.querySelectorAll('.timeline-pill');
+    const items = document.querySelectorAll('.timeline-item');
+    const emptyState = document.getElementById('timeline-empty-filter');
+    if (!pills.length) return;
+
+    const activeClasses = ['bg-amber-400/15', 'text-amber-300', 'border-amber-400/40'];
+    const inactiveClasses = ['bg-zinc-950/70', 'text-zinc-400', 'border-white/[0.08]', 'hover:text-zinc-200', 'hover:bg-white/[0.04]'];
+
+    pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+            const category = pill.getAttribute('data-timeline-filter');
+
+            pills.forEach(function (p) {
+                const isCurrent = p === pill;
+                activeClasses.forEach(function (c) { p.classList.toggle(c, isCurrent); });
+                inactiveClasses.forEach(function (c) { p.classList.toggle(c, !isCurrent); });
+            });
+
+            let visibleCount = 0;
+            items.forEach(function (item) {
+                const match = category === 'all' || item.getAttribute('data-category') === category;
+                item.classList.toggle('hidden', !match);
+                if (match) visibleCount++;
+            });
+
+            if (emptyState) {
+                emptyState.classList.toggle('hidden', visibleCount > 0);
+            }
+        });
+    });
+})();
+</script>
 {% endblock %}

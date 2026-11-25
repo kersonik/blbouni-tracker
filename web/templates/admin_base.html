@@ -81,17 +81,23 @@
 
                     <!-- Desktop Navigace -->
                     <nav class="hidden md:flex items-center space-x-1 lg:space-x-1.5 text-xs font-medium">
-                        <a href="/admin" class="px-3 py-1.5 rounded-md transition-all {% if active_tab == 'dashboard' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/admin" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'dashboard' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Přehled
                         </a>
-                        <a href="/admin/notes" class="px-3 py-1.5 rounded-md transition-all {% if active_tab == 'notes' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/admin/absences" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'absences' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Omluvenky
+                        </a>
+                        <a href="/admin/notes" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'notes' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Poznámky k hráčům
                         </a>
-                        <a href="/admin/overrides" class="px-3 py-1.5 rounded-md transition-all {% if active_tab == 'overrides' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
-                            Ruční opravy & Omluvenky
+                        <a href="/admin/overrides" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'overrides' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Ruční opravy &amp; Omluvenky
                         </a>
-                        <a href="/admin/cg-import" class="px-3 py-1.5 rounded-md transition-all {% if active_tab == 'cg_import' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                        <a href="/admin/cg-import" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'cg_import' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
                             Import Clan Games
+                        </a>
+                        <a href="/admin/sync-logs" class="whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-md transition-all {% if active_tab == 'sync_logs' %}bg-white/[0.08] text-amber-400 border border-amber-400/30 font-semibold shadow-sm{% else %}text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]{% endif %}">
+                            Sync logy
                         </a>
                     </nav>
 
@@ -124,9 +130,11 @@
                 <!-- Mobilní navigace -->
                 <div class="md:hidden flex items-center gap-1 overflow-x-auto py-2.5 border-t border-white/[0.08] text-xs font-semibold">
                     <a href="/admin" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'dashboard' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Přehled</a>
+                    <a href="/admin/absences" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'absences' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Omluvenky</a>
                     <a href="/admin/notes" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'notes' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Poznámky</a>
-                    <a href="/admin/overrides" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'overrides' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Opravy & Omluvenky</a>
+                    <a href="/admin/overrides" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'overrides' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Opravy &amp; Omluvenky</a>
                     <a href="/admin/cg-import" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'cg_import' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Import CG</a>
+                    <a href="/admin/sync-logs" class="whitespace-nowrap px-2.5 py-1 rounded {% if active_tab == 'sync_logs' %}bg-amber-400/15 text-amber-300{% else %}text-zinc-300{% endif %}">Sync logy</a>
                 </div>
             </div>
         </header>
@@ -150,6 +158,10 @@
                         Import Clan Games byl dokončen. Spárováno: {{ request.query_params.get('matched', 0) }}, nespárováno: {{ request.query_params.get('unmatched', 0) }}.
                     {% elif request.query_params.get('success') == 'resolved' %}
                         Záznam byl úspěšně spárován s hráčem a body byly přičteny.
+                    {% elif request.query_params.get('success') == 'excused' %}
+                        Absence byla úspěšně omluvena.
+                    {% elif request.query_params.get('success') == 'unexcused' %}
+                        Omluvenka byla zrušena.
                     {% else %}
                         Operace proběhla úspěšně.
                     {% endif %}

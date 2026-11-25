@@ -48,6 +48,56 @@ def init_db(conn: sqlite3.Connection):
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS missed_attacks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_type TEXT NOT NULL,
+            event_id INTEGER NOT NULL,
+            clan_tag TEXT NOT NULL,
+            player_tag TEXT NOT NULL,
+            player_name TEXT,
+            opponent_name TEXT,
+            cwl_round INTEGER,
+            attacks_used INTEGER NOT NULL,
+            attacks_required INTEGER NOT NULL,
+            attacks_missed INTEGER NOT NULL,
+            war_opt_in TEXT,
+            war_end_time TEXT NOT NULL,
+            is_excused INTEGER DEFAULT 0,
+            excuse_reason TEXT,
+            excused_by TEXT,
+            excused_at TEXT,
+            UNIQUE(event_type, event_id, player_tag)
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_missed_player ON missed_attacks(player_tag)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_missed_end ON missed_attacks(war_end_time)")
+
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS membership_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            clan_tag TEXT NOT NULL,
+            player_tag TEXT NOT NULL,
+            player_name TEXT,
+            event_type TEXT NOT NULL,
+            old_value TEXT,
+            new_value TEXT,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_mem_events_player ON membership_events(player_tag)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_mem_events_created ON membership_events(created_at)")
+
+    player_cols = {row[1] for row in conn.execute("PRAGMA table_info(players)").fetchall()}
+    if player_cols:
+        if "role" not in player_cols:
+            conn.execute("ALTER TABLE players ADD COLUMN role TEXT")
+        if "town_hall" not in player_cols:
+            conn.execute("ALTER TABLE players ADD COLUMN town_hall INTEGER")
 
 
 def get_db() -> sqlite3.Connection:
@@ -174,6 +224,14 @@ def sync_clan_and_members(conn, client: httpx.Client, clan_tag: str) -> list[dic
             (clan_data["tag"], clan_data["name"], int(clan_data.get("isWarLogPublic", False)), ts),
         )
 
+        # Snapshot stávajících aktivních členů před úpravou tabulky players
+        db_active_rows = conn.execute(
+            "SELECT tag, name, role, town_hall FROM players WHERE current_clan_tag = ? AND is_active = 1",
+            (clan_tag,),
+        ).fetchall()
+        db_active_map = {row["tag"]: row for row in db_active_rows}
+        had_existing_active = len(db_active_map) > 0
+
         members = clan_data.get("memberList", [])
         active_tags = []
 
@@ -196,28 +254,84 @@ def sync_clan_and_members(conn, client: httpx.Client, clan_tag: str) -> list[dic
             elif pcode in (401, 403, 429) or pcode >= 500:
                 _log_coc_http_error(conn, clan_tag, "player", player_path, pcode, pdata, subject=f"Player {ptag}")
 
+            # CoC API používá 'admin' pro Elder
+            pdata_dict = pdata if pcode == 200 and isinstance(pdata, dict) else {}
+            raw_role = m.get("role") or pdata_dict.get("role")
+            new_role = "elder" if raw_role == "admin" else raw_role
+            new_th = m.get("townHallLevel")
+            if new_th is None:
+                new_th = pdata_dict.get("townHallLevel")
+
+            if had_existing_active and ptag not in db_active_map:
+                prev_player = conn.execute(
+                    """
+                    SELECT p.current_clan_tag, c.name AS clan_name
+                    FROM players p
+                    LEFT JOIN clans c ON c.tag = p.current_clan_tag
+                    WHERE p.tag = ?
+                    """,
+                    (ptag,),
+                ).fetchone()
+                old_clan_val = None
+                if prev_player and prev_player["current_clan_tag"] and prev_player["current_clan_tag"] != clan_tag:
+                    old_clan_val = prev_player["clan_name"] or prev_player["current_clan_tag"]
+                th_disp = new_th if new_th is not None else "?"
+                role_disp = new_role or "?"
+                conn.execute(
+                    """
+                    INSERT INTO membership_events (clan_tag, player_tag, player_name, event_type, old_value, new_value, created_at)
+                    VALUES (?, ?, ?, 'join', ?, ?, ?)
+                    """,
+                    (clan_tag, ptag, pname, old_clan_val, f"TH {th_disp}, role: {role_disp}", ts),
+                )
+            elif ptag in db_active_map:
+                old_role = db_active_map[ptag]["role"]
+                if old_role and new_role and old_role != new_role:
+                    conn.execute(
+                        """
+                        INSERT INTO membership_events (clan_tag, player_tag, player_name, event_type, old_value, new_value, created_at)
+                        VALUES (?, ?, ?, 'role_change', ?, ?, ?)
+                        """,
+                        (clan_tag, ptag, pname, old_role, new_role, ts),
+                    )
+
             conn.execute(
                 """
-                INSERT INTO players (tag, name, current_clan_tag, first_seen_at, last_seen_at, is_active, last_war_preference, cg_achievement_points)
-                VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+                INSERT INTO players (tag, name, current_clan_tag, first_seen_at, last_seen_at, is_active, last_war_preference, cg_achievement_points, role, town_hall)
+                VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)
                 ON CONFLICT(tag) DO UPDATE SET
                     name = excluded.name,
                     current_clan_tag = excluded.current_clan_tag,
                     last_seen_at = excluded.last_seen_at,
                     is_active = 1,
                     last_war_preference = COALESCE(excluded.last_war_preference, players.last_war_preference),
-                    cg_achievement_points = CASE WHEN excluded.cg_achievement_points > 0 THEN excluded.cg_achievement_points ELSE players.cg_achievement_points END
+                    cg_achievement_points = CASE WHEN excluded.cg_achievement_points > 0 THEN excluded.cg_achievement_points ELSE players.cg_achievement_points END,
+                    role = COALESCE(excluded.role, players.role),
+                    town_hall = COALESCE(excluded.town_hall, players.town_hall)
                 """,
-                (ptag, pname, clan_tag, ts, ts, war_pref, cg_points),
+                (ptag, pname, clan_tag, ts, ts, war_pref, cg_points, new_role, new_th),
             )
 
         # Archivace hráčů, kteří odešli z tohoto klanu
         if active_tags:
+            active_tag_set = set(active_tags)
             placeholders = ",".join("?" for _ in active_tags)
             conn.execute(
                 f"UPDATE players SET is_active = 0 WHERE current_clan_tag = ? AND tag NOT IN ({placeholders})",
                 [clan_tag, *active_tags],
             )
+            for ptag, old_row in db_active_map.items():
+                if ptag not in active_tag_set:
+                    old_th = old_row["town_hall"]
+                    old_role = old_row["role"]
+                    old_val = f"TH {old_th if old_th is not None else '?'}, role: {old_role or '?'}"
+                    conn.execute(
+                        """
+                        INSERT INTO membership_events (clan_tag, player_tag, player_name, event_type, old_value, new_value, created_at)
+                        VALUES (?, ?, ?, 'leave', ?, NULL, ?)
+                        """,
+                        (clan_tag, ptag, old_row["name"], old_val, ts),
+                    )
 
         log_sync(conn, clan_tag, "members", "ok", f"Synchronizováno {len(active_tags)} členů")
         conn.commit()
@@ -225,6 +339,132 @@ def sync_clan_and_members(conn, client: httpx.Client, clan_tag: str) -> list[dic
     except Exception as exc:
         _record_unhandled_exception(conn, clan_tag, "members", clan_path, exc, traceback.format_exc())
         return []
+
+
+def update_missed_attacks_for_cw(conn, cw_event_id: int):
+    """Upsert missed_attacks rows for an ended regular Clan War without overwriting excuse fields."""
+    cw = conn.execute(
+        "SELECT id, clan_tag, state, opponent_name, end_time, created_at FROM cw_events WHERE id = ?",
+        (cw_event_id,),
+    ).fetchone()
+    if not cw or cw["state"] != "warEnded":
+        return
+
+    war_end_time = cw["end_time"] or cw["created_at"] or now_iso()
+    rows = conn.execute(
+        """
+        SELECT p.player_tag, COALESCE(pl.name, p.player_tag) AS player_name,
+               p.attacks_used, p.war_preference
+        FROM cw_participants p
+        LEFT JOIN players pl ON pl.tag = p.player_tag
+        WHERE p.cw_event_id = ? AND p.deployed = 1 AND p.attacks_used < 2
+        """,
+        (cw_event_id,),
+    ).fetchall()
+
+    for r in rows:
+        attacks_used = r["attacks_used"] or 0
+        attacks_missed = max(0, 2 - attacks_used)
+        conn.execute(
+            """
+            INSERT INTO missed_attacks (
+                event_type, event_id, clan_tag, player_tag, player_name,
+                opponent_name, cwl_round, attacks_used, attacks_required, attacks_missed,
+                war_opt_in, war_end_time
+            )
+            VALUES ('CW', ?, ?, ?, ?, ?, NULL, ?, 2, ?, ?, ?)
+            ON CONFLICT(event_type, event_id, player_tag) DO UPDATE SET
+                attacks_used = excluded.attacks_used,
+                attacks_missed = excluded.attacks_missed,
+                player_name = excluded.player_name,
+                opponent_name = excluded.opponent_name,
+                war_opt_in = excluded.war_opt_in,
+                war_end_time = excluded.war_end_time
+            """,
+            (
+                cw_event_id,
+                cw["clan_tag"],
+                r["player_tag"],
+                r["player_name"],
+                cw["opponent_name"],
+                attacks_used,
+                attacks_missed,
+                r["war_preference"],
+                war_end_time,
+            ),
+        )
+
+
+def update_missed_attacks_for_cwl(conn, battle_id: int):
+    """Upsert missed_attacks rows for an ended CWL battle without overwriting excuse fields."""
+    battle = conn.execute(
+        """
+        SELECT b.id, b.round_number, b.state, b.opponent_name, b.end_time,
+               e.clan_tag, e.created_at AS event_created_at
+        FROM cwl_battles b
+        JOIN cwl_events e ON e.id = b.cwl_event_id
+        WHERE b.id = ?
+        """,
+        (battle_id,),
+    ).fetchone()
+    if not battle or battle["state"] != "warEnded":
+        return
+
+    war_end_time = battle["end_time"] or battle["event_created_at"] or now_iso()
+    rows = conn.execute(
+        """
+        SELECT p.player_tag, COALESCE(pl.name, p.player_tag) AS player_name,
+               p.attack_done
+        FROM cwl_participants p
+        LEFT JOIN players pl ON pl.tag = p.player_tag
+        WHERE p.battle_id = ? AND p.deployed = 1 AND COALESCE(p.attack_done, 0) = 0
+        """,
+        (battle_id,),
+    ).fetchall()
+
+    for r in rows:
+        attacks_used = 1 if r["attack_done"] else 0
+        attacks_missed = 0 if r["attack_done"] else 1
+        conn.execute(
+            """
+            INSERT INTO missed_attacks (
+                event_type, event_id, clan_tag, player_tag, player_name,
+                opponent_name, cwl_round, attacks_used, attacks_required, attacks_missed,
+                war_opt_in, war_end_time
+            )
+            VALUES ('CWL', ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL, ?)
+            ON CONFLICT(event_type, event_id, player_tag) DO UPDATE SET
+                attacks_used = excluded.attacks_used,
+                attacks_missed = excluded.attacks_missed,
+                player_name = excluded.player_name,
+                opponent_name = excluded.opponent_name,
+                war_opt_in = excluded.war_opt_in,
+                war_end_time = excluded.war_end_time
+            """,
+            (
+                battle_id,
+                battle["clan_tag"],
+                r["player_tag"],
+                r["player_name"],
+                battle["opponent_name"],
+                battle["round_number"],
+                attacks_used,
+                attacks_missed,
+                war_end_time,
+            ),
+        )
+
+
+def backfill_missed_attacks(conn):
+    """Backfill missed_attacks for all existing ended CW and CWL battles in the database."""
+    cw_rows = conn.execute("SELECT id FROM cw_events WHERE state = 'warEnded'").fetchall()
+    for row in cw_rows:
+        update_missed_attacks_for_cw(conn, row["id"])
+
+    cwl_rows = conn.execute("SELECT id FROM cwl_battles WHERE state = 'warEnded'").fetchall()
+    for row in cwl_rows:
+        update_missed_attacks_for_cwl(conn, row["id"])
+    conn.commit()
 
 
 def sync_current_war(conn, client: httpx.Client, clan_tag: str) -> bool:
@@ -336,6 +576,9 @@ def sync_current_war(conn, client: httpx.Client, clan_tag: str) -> bool:
 
         if state in ("inWar", "warEnded") and not pref_locked:
             conn.execute("UPDATE cw_events SET pref_locked = 1 WHERE id = ?", (cw_id,))
+
+        if state == "warEnded":
+            update_missed_attacks_for_cw(conn, cw_id)
 
         log_sync(conn, clan_tag, "cw", "ok", f"Stav: {state}, soupeř: {opp.get('name')}, nasazeno: {len(roster)}")
         conn.commit()
@@ -530,6 +773,9 @@ def sync_cwl(conn, client: httpx.Client, clan_tag: str) -> bool:
                         (battle_id, ptag, attack_done, ts),
                     )
 
+                if state == "warEnded":
+                    update_missed_attacks_for_cwl(conn, battle_id)
+
         log_sync(conn, clan_tag, "cwl", "ok", f"CWL sezóna {season}, zpracováno {processed_battles} našich kol")
         conn.commit()
         return cwl_active
@@ -672,6 +918,7 @@ def run_once() -> bool:
 
         headers = {"Authorization": f"Bearer {API_TOKEN}", "Accept": "application/json"}
         with get_db() as conn, httpx.Client(headers=headers, timeout=15.0) as client:
+            backfill_missed_attacks(conn)
             for tag in CLAN_TAGS:
                 try:
                     sync_clan_and_members(conn, client, tag)
@@ -696,7 +943,11 @@ def run_once() -> bool:
 
 
 if __name__ == "__main__":
-    if "--once" in sys.argv:
+    if "--backfill" in sys.argv:
+        with get_db() as conn:
+            backfill_missed_attacks(conn)
+        print("Backfill dokončen.")
+    elif "--once" in sys.argv:
         run_once()
         print("Sync dokončen.")
     else:

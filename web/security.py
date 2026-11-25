@@ -122,8 +122,26 @@ def ensure_owner_password_hash(env_path: str = ENV_PATH) -> Optional[str]:
     return plaintext
 
 
+def _ensure_columns(
+    conn: sqlite3.Connection,
+    table_name: str,
+    columns: tuple[tuple[str, str], ...],
+) -> None:
+    """Safely add missing columns to an existing SQLite table."""
+    cols_info = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
+    if not cols_info:
+        return
+    existing_cols = {
+        row["name"] if isinstance(row, sqlite3.Row) else row[1]
+        for row in cols_info
+    }
+    for col_name, col_type in columns:
+        if col_name not in existing_cols:
+            conn.execute(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}")
+
+
 def ensure_security_schema(conn: sqlite3.Connection) -> None:
-    """Safely create security tables and missing audit_logs columns without modifying existing data."""
+    """Safely create security/tracking tables and missing columns without modifying existing data."""
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS admin_users (
@@ -165,19 +183,67 @@ def ensure_security_schema(conn: sqlite3.Connection) -> None:
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS missed_attacks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_type TEXT NOT NULL,
+            event_id INTEGER NOT NULL,
+            clan_tag TEXT NOT NULL,
+            player_tag TEXT NOT NULL,
+            player_name TEXT,
+            opponent_name TEXT,
+            cwl_round INTEGER,
+            attacks_used INTEGER NOT NULL,
+            attacks_required INTEGER NOT NULL,
+            attacks_missed INTEGER NOT NULL,
+            war_opt_in TEXT,
+            war_end_time TEXT NOT NULL,
+            is_excused INTEGER DEFAULT 0,
+            excuse_reason TEXT,
+            excused_by TEXT,
+            excused_at TEXT,
+            UNIQUE(event_type, event_id, player_tag)
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_missed_player ON missed_attacks(player_tag)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_missed_end ON missed_attacks(war_end_time)")
 
-    cols_info = conn.execute("PRAGMA table_info(audit_logs)").fetchall()
-    existing_cols = {
-        row["name"] if isinstance(row, sqlite3.Row) else row[1]
-        for row in cols_info
-    }
-    for col_name, col_type in (
-        ("username", "TEXT"),
-        ("ip_address", "TEXT"),
-        ("user_agent", "TEXT"),
-    ):
-        if col_name not in existing_cols:
-            conn.execute(f"ALTER TABLE audit_logs ADD COLUMN {col_name} {col_type}")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS membership_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            clan_tag TEXT NOT NULL,
+            player_tag TEXT NOT NULL,
+            player_name TEXT,
+            event_type TEXT NOT NULL,
+            old_value TEXT,
+            new_value TEXT,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_mem_events_player ON membership_events(player_tag)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_mem_events_created ON membership_events(created_at)")
+
+    _ensure_columns(
+        conn,
+        "audit_logs",
+        (
+            ("username", "TEXT"),
+            ("ip_address", "TEXT"),
+            ("user_agent", "TEXT"),
+        ),
+    )
+    _ensure_columns(
+        conn,
+        "players",
+        (
+            ("role", "TEXT"),
+            ("town_hall", "INTEGER"),
+        ),
+    )
 
     conn.commit()
 

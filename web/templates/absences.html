@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+
+{% block title %}Aktivita &amp; Absence{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Hlavička stránky -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+        <div>
+            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-400/10 text-amber-400 border border-amber-400/20 mb-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Disciplína &amp; Pohyby v klanech
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                Aktivita &amp; Absence
+            </h1>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">
+                Přehled neodehraných válečných útoků (CW / CWL) a historie příchodů, odchodů i změn rolí.
+            </p>
+        </div>
+    </div>
+
+    <!-- Přepínač sekcí -->
+    <div class="flex border-b border-white/[0.08] bg-zinc-950/60 px-2 pt-2 rounded-t-lg overflow-x-auto text-xs font-semibold gap-1">
+        <button
+            type="button"
+            data-tab-target="#tab-absences"
+            class="px-4 py-2.5 border-b-2 transition-all flex items-center gap-2 border-amber-400 text-amber-400 bg-zinc-800/80 rounded-t-md whitespace-nowrap"
+        >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>Neodehrané útoky</span>
+            <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.06] text-[10px] font-mono tabular-nums">{{ (absences or []) | length }}</span>
+        </button>
+
+        <button
+            type="button"
+            data-tab-target="#tab-membership"
+            class="px-4 py-2.5 border-b-2 transition-all flex items-center gap-2 border-transparent text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 rounded-t-md whitespace-nowrap"
+        >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Příchody a odchody</span>
+            <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.06] text-[10px] font-mono tabular-nums">{{ (membership_events or []) | length }}</span>
+        </button>
+    </div>
+
+    <!-- SEKCE A: NEODEHRANÉ ÚTOKY (CW / CWL) -->
+    <section id="tab-absences" class="tab-pane space-y-6">
+
+        <!-- 3 KPI karty -->
+        {% set k = kpi or {} %}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="flex items-center justify-between text-xs text-zinc-400">
+                    <span class="font-bold uppercase tracking-wider">Neomluvené útoky</span>
+                    <span class="text-[10px] font-mono text-zinc-500">30 dní</span>
+                </div>
+                <div class="text-2xl font-extrabold font-mono tabular-nums mt-2 {% if (k.unexcused_30d or 0) > 0 %}text-rose-400{% else %}text-emerald-400{% endif %}">
+                    {{ k.unexcused_30d or 0 }}
+                </div>
+                <div class="text-[11px] text-zinc-500 mt-1">zameškaných povinných útoků</div>
+            </div>
+
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="flex items-center justify-between text-xs text-zinc-400">
+                    <span class="font-bold uppercase tracking-wider">Hráči s neomluvenou absencí</span>
+                    <span class="text-[10px] font-mono text-zinc-500">30 dní</span>
+                </div>
+                <div class="text-2xl font-extrabold font-mono tabular-nums text-white mt-2">
+                    {{ k.players_unexcused_30d or 0 }}
+                </div>
+                <div class="text-[11px] text-zinc-500 mt-1">unikátních hráčů bez omluvenky</div>
+            </div>
+
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="flex items-center justify-between text-xs text-zinc-400">
+                    <span class="font-bold uppercase tracking-wider">Omluvené absence</span>
+                    <span class="text-[10px] font-mono text-zinc-500">30 dní</span>
+                </div>
+                <div class="text-2xl font-extrabold font-mono tabular-nums text-amber-400 mt-2">
+                    {{ k.excused_30d or 0 }}
+                </div>
+                <div class="text-[11px] text-zinc-500 mt-1">uznaných omluvenek vedením</div>
+            </div>
+        </div>
+
+        <!-- Žebříčky opakovaných hříšníků (30d a 90d) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- 30 dní -->
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-sm bg-rose-400"></span>
+                        Opakované neomluvené absence (30 dní)
+                    </h2>
+                    <span class="text-[11px] font-mono text-zinc-500">TOP hráči</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-zinc-300">
+                        <thead class="bg-zinc-950/70 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-white/[0.06]">
+                            <tr>
+                                <th class="py-2 px-3">Hráč</th>
+                                <th class="py-2 px-3">Klan</th>
+                                <th class="py-2 px-3 text-right">Neoml. útoky</th>
+                                <th class="py-2 px-3 text-right">Akcí</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.04]">
+                            {% for row in (top_offenders_30d or []) %}
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                    <a href="/players/{{ row.player_tag|clean_tag }}" class="font-bold text-white hover:text-amber-400 transition-colors">
+                                        {{ row.player_name }}
+                                    </a>
+                                    <div class="text-[10px] font-mono text-zinc-500">{{ row.player_tag }}</div>
+                                </td>
+                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                    {% if row.clan_name %}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border {{ row.clan_name|clan_badge }}">
+                                        {{ row.clan_name }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-zinc-500">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2.5 px-3 text-right font-mono font-bold text-rose-400 tabular-nums">
+                                    {{ row.unexcused_attacks }}
+                                </td>
+                                <td class="py-2.5 px-3 text-right font-mono text-zinc-400 tabular-nums">
+                                    {{ row.events_count }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="py-6 text-center text-zinc-500 text-xs">
+                                    Za posledních 30 dní nejsou žádné neomluvené absence.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 90 dní -->
+            <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div class="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+                    <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-sm bg-amber-400"></span>
+                        Opakované neomluvené absence (90 dní)
+                    </h2>
+                    <span class="text-[11px] font-mono text-zinc-500">TOP hráči</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-zinc-300">
+                        <thead class="bg-zinc-950/70 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-white/[0.06]">
+                            <tr>
+                                <th class="py-2 px-3">Hráč</th>
+                                <th class="py-2 px-3">Klan</th>
+                                <th class="py-2 px-3 text-right">Neoml. útoky</th>
+                                <th class="py-2 px-3 text-right">Akcí</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.04]">
+                            {% for row in (top_offenders_90d or []) %}
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                    <a href="/players/{{ row.player_tag|clean_tag }}" class="font-bold text-white hover:text-amber-400 transition-colors">
+                                        {{ row.player_name }}
+                                    </a>
+                                    <div class="text-[10px] font-mono text-zinc-500">{{ row.player_tag }}</div>
+                                </td>
+                                <td class="py-2.5 px-3 whitespace-nowrap">
+                                    {% if row.clan_name %}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border {{ row.clan_name|clan_badge }}">
+                                        {{ row.clan_name }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-zinc-500">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2.5 px-3 text-right font-mono font-bold text-rose-400 tabular-nums">
+                                    {{ row.unexcused_attacks }}
+                                </td>
+                                <td class="py-2.5 px-3 text-right font-mono text-zinc-400 tabular-nums">
+                                    {{ row.events_count }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="py-6 text-center text-zinc-500 text-xs">
+                                    Za posledních 90 dní nejsou žádné neomluvené absence.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtrační lišta pro absence -->
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <form method="get" action="/absences#tab-absences" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <input type="hidden" name="tab" value="absences">
+
+                <div class="lg:col-span-4 relative">
+                    <label for="absences-search" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        Rychlé hledání v tabulce
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            id="absences-search"
+                            data-filter-table="#absences-table"
+                            data-count-target="#absences-count"
+                            placeholder="Jméno hráče, tag nebo soupeř..."
+                            class="w-full pl-9 pr-3 py-2 rounded-md bg-zinc-950 border border-white/[0.08] focus:border-amber-400 focus:ring-1 focus:ring-amber-400 text-xs text-zinc-100 placeholder-zinc-500"
+                        >
+                    </div>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label for="abs-clan" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        Klan
+                    </label>
+                    <select id="abs-clan" name="clan" class="w-full py-2 px-3 rounded-md bg-zinc-950 border border-white/[0.08] text-zinc-200 text-xs focus:border-amber-400 focus:ring-1 focus:ring-amber-400">
+                        <option value="">Všechny klany</option>
+                        {% for c in (clans or []) %}
+                        <option value="{{ c.tag|clean_tag }}" {% if current_clan == c.tag or current_clan == (c.tag|clean_tag) %}selected{% endif %}>
+                            {{ c.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label for="abs-type" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        Typ akce
+                    </label>
+                    <select id="abs-type" name="event_type" class="w-full py-2 px-3 rounded-md bg-zinc-950 border border-white/[0.08] text-zinc-200 text-xs focus:border-amber-400 focus:ring-1 focus:ring-amber-400">
+                        <option value="">Vše (CW i CWL)</option>
+                        <option value="cw" {% if (current_type or '')|lower == 'cw' %}selected{% endif %}>CW</option>
+                        <option value="cwl" {% if (current_type or '')|lower == 'cwl' %}selected{% endif %}>CWL</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label for="abs-excuse" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        Stav omluvenky
+                    </label>
+                    <select id="abs-excuse" name="excuse" class="w-full py-2 px-3 rounded-md bg-zinc-950 border border-white/[0.08] text-zinc-200 text-xs focus:border-amber-400 focus:ring-1 focus:ring-amber-400">
+                        <option value="" {% if not current_excuse or current_excuse == 'all' %}selected{% endif %}>Vše</option>
+                        <option value="unexcused" {% if current_excuse == 'unexcused' %}selected{% endif %}>Pouze neomluvené</option>
+                        <option value="excused" {% if current_excuse == 'excused' %}selected{% endif %}>Pouze omluvené</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-1 flex items-center gap-1.5">
+                    <button type="submit" class="w-full py-2 px-3 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition-colors">
+                        Filtrovat
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Chronologická tabulka neodehraných útoků -->
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
+                <h2 class="text-xs font-bold text-white uppercase tracking-wider">Chronologický přehled neodehraných útoků</h2>
+                <span class="text-xs text-zinc-500 font-mono tabular-nums">
+                    <span id="absences-count" class="text-amber-400 font-bold">{{ (absences or []) | length }}</span> záznamů
+                </span>
+            </div>
+
+            <div class="overflow-x-auto relative">
+                <table id="absences-table" class="w-full text-left text-xs sm:text-sm text-zinc-300" data-sortable>
+                    <thead class="bg-zinc-950 text-zinc-400 uppercase text-[10px] sm:text-xs font-semibold tracking-wider border-b border-white/[0.08]">
+                        <tr>
+                            <th class="py-3 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-sort="text">Hráč</th>
+                            <th class="py-3 px-3 text-left whitespace-nowrap" data-sort="text">Čas konce</th>
+                            <th class="py-3 px-3 text-left" data-sort="clan">Klan</th>
+                            <th class="py-3 px-3 text-left" data-sort="text">Akce &amp; Soupeř</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">Štít</th>
+                            <th class="py-3 px-3 text-center whitespace-nowrap" data-sort="number">Chybějící</th>
+                            <th class="py-3 px-3 text-left" data-sort="text">Stav</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/[0.04] font-medium">
+                        {% for r in (absences or []) %}
+                        <tr class="hover:bg-white/[0.03] transition-colors group">
+                            <td class="py-2.5 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0 {% if not r.is_excused %}border-l-2 border-l-rose-500{% endif %}" data-val="{{ r.player_name }}">
+                                <a href="/players/{{ r.player_tag|clean_tag }}" class="font-bold text-white group-hover:text-amber-400 transition-colors block truncate max-w-[145px] sm:max-w-none">
+                                    {{ r.player_name }}
+                                </a>
+                                <div class="text-[11px] font-mono text-zinc-500">{{ r.player_tag }}</div>
+                            </td>
+                            <td class="py-2.5 px-3 whitespace-nowrap text-zinc-400 font-mono text-xs tabular-nums" data-val="{{ r.war_end_time or '' }}">
+                                {{ r.war_end_time|date_cz }}
+                            </td>
+                            <td class="py-2.5 px-3 whitespace-nowrap" data-val="{{ r.clan_name or '' }}">
+                                {% if r.clan_name %}
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold border {{ r.clan_name|clan_badge }}">
+                                    {{ r.clan_name }}
+                                </span>
+                                {% else %}
+                                <span class="text-zinc-500">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-2.5 px-3 whitespace-nowrap">
+                                <div class="flex items-center gap-1.5">
+                                    {% if r.cwl_round is defined and r.cwl_round is not none %}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-500/10 text-sky-300 border border-sky-500/25">CWL Kolo {{ r.cwl_round }}</span>
+                                    {% elif (r.event_type or '')|lower == 'cwl' %}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-500/10 text-sky-300 border border-sky-500/25">CWL</span>
+                                    {% else %}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-800 text-zinc-300 border border-white/[0.06]">CW</span>
+                                    {% endif %}
+                                    <span class="text-zinc-200 font-semibold text-xs">{{ r.opponent_name or 'Neznámý soupeř' }}</span>
+                                </div>
+                            </td>
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                                {% if r.war_opt_in in ['in', 'IN', 1, True] %}
+                                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold text-[10px] font-mono">IN</span>
+                                {% elif r.war_opt_in in ['out', 'OUT', 0, False] %}
+                                <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/25 font-bold text-[10px] font-mono">OUT</span>
+                                {% else %}
+                                <span class="text-zinc-500 font-mono text-xs">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap font-mono font-bold tabular-nums" data-val="{{ r.attacks_missed }}">
+                                <span class="{% if r.is_excused %}text-amber-400{% else %}text-rose-400{% endif %}">
+                                    {{ r.attacks_missed }}/{{ r.attacks_required }}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-3 text-left min-w-[170px]" data-val="{% if r.is_excused %}Omluveno{% else %}Neomluveno{% endif %}">
+                                {% if r.is_excused %}
+                                <div class="inline-flex flex-col gap-1">
+                                    <span class="inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30" title="Omluvil: {{ r.excused_by or 'Vedení' }}">
+                                        Omluveno
+                                    </span>
+                                    {% if r.excuse_reason %}
+                                    <span class="text-[11px] text-zinc-400 font-normal leading-snug">{{ r.excuse_reason }}</span>
+                                    {% endif %}
+                                </div>
+                                {% else %}
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                                    Neomluveno
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr class="no-filter">
+                            <td colspan="7" class="py-10 text-center text-zinc-500 text-xs">
+                                Pro zvolený filtr nebyly nalezeny žádné neodehrané útoky.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- SEKCE B: PŘÍCHODY A ODCHODY ČLENŮ -->
+    <section id="tab-membership" class="tab-pane hidden space-y-6">
+
+        <!-- Filtrační lišta pro pohyby členů -->
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <form method="get" action="/absences#tab-membership" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <input type="hidden" name="tab" value="membership">
+
+                <div class="lg:col-span-5 relative">
+                    <label for="membership-search" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        Rychlé hledání v pohybech
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            id="membership-search"
+                            data-filter-table="#membership-table"
+                            data-count-target="#membership-count"
+                            placeholder="Hledat hráče, tag nebo detail..."
+                            class="w-full pl-9 pr-3 py-2 rounded-md bg-zinc-950 border border-white/[0.08] focus:border-amber-400 focus:ring-1 focus:ring-amber-400 text-xs text-zinc-100 placeholder-zinc-500"
+                        >
+                    </div>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label for="mem-clan" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        Klan
+                    </label>
+                    <select id="mem-clan" name="mem_clan" class="w-full py-2 px-3 rounded-md bg-zinc-950 border border-white/[0.08] text-zinc-200 text-xs focus:border-amber-400 focus:ring-1 focus:ring-amber-400">
+                        <option value="">Všechny klany</option>
+                        {% for c in (clans or []) %}
+                        <option value="{{ c.tag|clean_tag }}" {% if current_mem_clan == c.tag or current_mem_clan == (c.tag|clean_tag) %}selected{% endif %}>
+                            {{ c.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label for="mem-type" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        Typ události
+                    </label>
+                    <select id="mem-type" name="mem_type" class="w-full py-2 px-3 rounded-md bg-zinc-950 border border-white/[0.08] text-zinc-200 text-xs focus:border-amber-400 focus:ring-1 focus:ring-amber-400">
+                        <option value="">Všechny události</option>
+                        <option value="join" {% if current_mem_type == 'join' %}selected{% endif %}>Vstupy (join)</option>
+                        <option value="leave" {% if current_mem_type == 'leave' %}selected{% endif %}>Odchody (leave)</option>
+                        <option value="role_change" {% if current_mem_type == 'role_change' %}selected{% endif %}>Změny rolí (role_change)</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-1">
+                    <button type="submit" class="w-full py-2 px-3 rounded-md bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition-colors">
+                        Filtrovat
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabulka pohybů členů -->
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg overflow-hidden shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div class="px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between">
+                <h2 class="text-xs font-bold text-white uppercase tracking-wider">Historie vstupů, odchodů a rolí</h2>
+                <span class="text-xs text-zinc-500 font-mono tabular-nums">
+                    <span id="membership-count" class="text-amber-400 font-bold">{{ (membership_events or []) | length }}</span> událostí
+                </span>
+            </div>
+
+            <div class="overflow-x-auto relative">
+                <table id="membership-table" class="w-full text-left text-xs sm:text-sm text-zinc-300" data-sortable>
+                    <thead class="bg-zinc-950 text-zinc-400 uppercase text-[10px] sm:text-xs font-semibold tracking-wider border-b border-white/[0.08]">
+                        <tr>
+                            <th class="py-3 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-sort="text">Hráč</th>
+                            <th class="py-3 px-3 text-left whitespace-nowrap" data-sort="text">Čas</th>
+                            <th class="py-3 px-3 text-left" data-sort="clan">Klan</th>
+                            <th class="py-3 px-3 text-center" data-sort="text">Událost</th>
+                            <th class="py-3 px-3 text-left" data-sort="text">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/[0.04] font-medium">
+                        {% for m in (membership_events or []) %}
+                        <tr class="hover:bg-white/[0.03] transition-colors group">
+                            <td class="py-2.5 px-3 text-left sticky left-0 bg-zinc-950/95 backdrop-blur-sm z-10 border-r border-white/[0.04] sm:border-r-0" data-val="{{ m.player_name }}">
+                                <a href="/players/{{ m.player_tag|clean_tag }}" class="font-bold text-white group-hover:text-amber-400 transition-colors block truncate max-w-[145px] sm:max-w-none">
+                                    {{ m.player_name }}
+                                </a>
+                                <div class="text-[11px] font-mono text-zinc-500">{{ m.player_tag }}</div>
+                            </td>
+                            <td class="py-2.5 px-3 whitespace-nowrap text-zinc-400 font-mono text-xs tabular-nums" data-val="{{ m.created_at or '' }}">
+                                {{ m.created_at|date_cz }}
+                            </td>
+                            <td class="py-2.5 px-3 whitespace-nowrap" data-val="{{ m.clan_name or '' }}">
+                                {% if m.clan_name %}
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold border {{ m.clan_name|clan_badge }}">
+                                    {{ m.clan_name }}
+                                </span>
+                                {% else %}
+                                <span class="text-zinc-500">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                                {% set ev_t = m.event_type or m.type %}
+                                {% if ev_t == 'join' %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                    Vstup
+                                </span>
+                                {% elif ev_t == 'leave' %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                                    Odchod
+                                </span>
+                                {% else %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                                    Role
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="py-2.5 px-3 text-xs text-zinc-300 font-mono">
+                                {% if m.old_value and m.new_value %}
+                                    <span class="text-zinc-500">{{ m.old_value }}</span>
+                                    <span class="text-amber-400 mx-1">-&gt;</span>
+                                    <span class="text-zinc-100">{{ m.new_value }}</span>
+                                {% elif m.new_value %}
+                                    <span class="text-emerald-300">{{ m.new_value }}</span>
+                                {% elif m.old_value %}
+                                    <span class="text-rose-300">{{ m.old_value }}</span>
+                                {% else %}
+                                    <span class="text-zinc-500">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr class="no-filter">
+                            <td colspan="5" class="py-10 text-center text-zinc-500 text-xs">
+                                Pro zvolený filtr nebyly nalezeny žádné pohyby členů.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash;
+    const serverTab = "{{ active_tab or '' }}";
+
+    let targetTab = null;
+    if (hash === "#tab-membership" || hash === "#tab-absences") {
+        targetTab = hash;
+    } else if (params.get("tab") === "membership" || params.get("mem_clan") || params.get("mem_type") || serverTab === "membership") {
+        targetTab = "#tab-membership";
+    }
+
+    if (targetTab) {
+        const btn = document.querySelector('[data-tab-target="' + targetTab + '"]');
+        if (btn) {
+            btn.click();
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -355,57 +355,5 @@
 
     </div>
 
-    <!-- 4. HISTORIE SYNCHRONIZACE -->
-    <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
-        <div class="flex items-center justify-between mb-3.5">
-            <h3 class="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-2">
-                <span class="w-1.5 h-1.5 rounded-sm bg-zinc-600"></span>
-                Záznamy synchronizace
-            </h3>
-            <span class="text-[11px] text-zinc-500 font-mono">Worker na pozadí</span>
-        </div>
-
-        <div class="overflow-x-auto rounded border border-white/[0.04]">
-            <table class="w-full text-left text-xs text-zinc-300">
-                <thead class="bg-zinc-950 text-zinc-500 uppercase text-[10px] tracking-wider border-b border-white/[0.06]">
-                    <tr>
-                        <th class="py-2.5 px-3 text-left">Čas</th>
-                        <th class="py-2.5 px-3 text-left">Klan</th>
-                        <th class="py-2.5 px-3 text-left">Rozsah</th>
-                        <th class="py-2.5 px-3 text-center">Stav</th>
-                        <th class="py-2.5 px-3 text-left">Zpráva</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-white/[0.04] font-medium font-mono text-[11px]">
-                    {% for log in sync_logs %}
-                    <tr class="hover:bg-white/[0.02] transition-colors">
-                        <td class="py-2.5 px-3 text-zinc-400 whitespace-nowrap tabular-nums">{{ log.created_at|date_cz }}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap">
-                            {% if log.clan_name %}
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border {{ log.clan_name|clan_badge }}">
-                                    {{ log.clan_name }}
-                                </span>
-                            {% else %}
-                                <span class="text-zinc-500">{{ log.clan_tag or 'Všechny' }}</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-2.5 px-3 uppercase text-zinc-300 font-semibold">{{ log.scope }}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap text-center">
-                            {% if log.status == 'ok' %}
-                                <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-semibold text-[10px]">OK</span>
-                            {% elif log.status == 'skipped' %}
-                                <span class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/25 font-semibold text-[10px]">PŘESKOČENO</span>
-                            {% else %}
-                                <span class="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/25 font-semibold text-[10px]">CHYBA</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-2.5 px-3 text-zinc-400 font-sans text-xs">{{ log.message or '—' }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-
 </div>
 {% endblock %}
