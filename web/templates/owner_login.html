@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Owner přístup | BLBOUNI</title>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS přes oficiální CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+                    },
+                    colors: {
+                        zinc: {
+                            850: '#1c1c21',
+                            925: '#111114',
+                            950: '#09090b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4 selection:bg-amber-400/25 selection:text-amber-200 font-sans antialiased relative">
+
+    <!-- Jemné radiální zlaté světlo -->
+    <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(245,158,11,0.06),transparent_70%)] z-0"></div>
+
+    <div class="w-full max-w-md relative z-10">
+        <!-- Hlavička -->
+        <div class="text-center mb-8">
+            <div class="inline-flex w-12 h-12 rounded-lg bg-amber-400/10 border border-amber-400/30 items-center justify-center text-amber-400 mb-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                </svg>
+            </div>
+            <h1 class="text-xl font-bold tracking-tight text-white uppercase flex items-center justify-center gap-2">
+                BLBOUNI <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30 font-mono">OWNER</span>
+            </h1>
+            <p class="text-xs text-zinc-400 mt-1.5 font-mono">Diagnostika, systémové logy a správa přístupů</p>
+        </div>
+
+        <!-- Přihlašovací karta -->
+        <div class="bg-zinc-900/80 border border-white/[0.08] rounded-lg p-6 sm:p-7 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            {% if error %}
+            <div class="mb-5 p-3 rounded-md bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-center gap-2">
+                <svg class="w-4 h-4 flex-shrink-0 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="/owner/login" class="space-y-4">
+                <input type="hidden" name="next" value="{{ next or '/owner/logs' }}">
+
+                <div>
+                    <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+                        Heslo vlastníka
+                    </label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        required
+                        autofocus
+                        autocomplete="current-password"
+                        placeholder="Zadejte owner heslo"
+                        class="w-full bg-zinc-950 border border-white/[0.08] rounded-md px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-mono"
+                    >
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm mt-3"
+                >
+                    Ověřit a vstoupit
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-white/[0.06] text-center">
+                <a href="/" class="text-xs text-zinc-400 hover:text-zinc-200 transition-colors inline-flex items-center gap-1.5 font-medium">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    <span>Zpět na veřejnou kroniku</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

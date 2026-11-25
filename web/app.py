@@ -1,21 +1,34 @@
 import os
 import re
 import sqlite3
+import traceback
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Optional
+from urllib.parse import quote
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
+from web.owner import create_owner_router
+from web.security import (
+    async_record_failed_login_delay,
+    clear_failed_logins,
+    ensure_owner_password_hash,
+    ensure_security_schema,
+    get_client_ip,
+    log_audit_entry,
+    log_error_entry,
+    verify_password,
+)
+
 # Načtení proměnných prostředí
 load_dotenv("/var/www/blbouni/.env")
 DB_PATH = os.getenv("DB_PATH", "/var/www/blbouni/data/coc.db")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "blbouni_admin_2026")
 SECRET_KEY = os.getenv("SECRET_KEY", "blbouni_secret_key_8f7b2c9e1a4d")
 
 app = FastAPI(title="Klanová kronika Clash of Clans", docs_url=None, redoc_url=None)
@@ -118,6 +131,7 @@ def format_percent(val: Optional[float], decimals: int = 1) -> str:
 # Oficiální odznaky klanů z CoC CDN
 CLAN_BADGES = {
     "#208JPY02U": "https://api-assets.clashofclans.com/badges/512/dkVSMg8m9hgPQPBDjg8maSyeAfb2-E1FMPC6JASKuds.png",
+    "#2GUC8CRC8": "https://api-assets.clashofclans.com/badges/512/Si54izsut9_JhuL9UPeru-8mwxZvosFRr0aFu9nwCFw.png",
     "#2YVQ9J2Y2": "https://api-assets.clashofclans.com/badges/512/CA8ZWoWZJHELBBqCiwgITL7uJreCcSB_HZvyZkkN0Go.png",
 }
 
@@ -204,9 +218,14 @@ def get_last_sync_info() -> Optional[dict]:
 
 def render(request: Request, template_name: str, context: Optional[dict] = None, status_code: int = 200):
     """Pomocná funkce pro bezpečné vykreslení šablon kompatibilní s novou verzí Starlette."""
-    ctx = context or {}
+    ctx = dict(context) if context else {}
     if "last_sync_info" not in ctx:
         ctx["last_sync_info"] = get_last_sync_info()
+    if "current_admin_user" not in ctx:
+        try:
+            ctx["current_admin_user"] = request.session.get("admin_user")
+        except Exception:
+            ctx["current_admin_user"] = None
     return templates.TemplateResponse(
         request=request,
         name=template_name,
@@ -223,11 +242,58 @@ def get_all_clans(conn):
     """).fetchall()
 
 
+app.include_router(create_owner_router(get_db, render, get_all_clans, DB_PATH))
+
+
+@app.on_event("startup")
+def startup_security_init():
+    """Inicializuje bezpečnostní schéma databáze a hash hesla vlastníka při startu."""
+    ensure_owner_password_hash()
+    with get_db() as conn:
+        ensure_security_schema(conn)
+
+
 # --- Administrační pomocné funkce ---
 
+def _safe_next_url(next_url: Optional[str], default: str = "/admin") -> str:
+    """Ověří, že cílová URL pro přesměrování je bezpečná lokální cesta."""
+    if not next_url or not isinstance(next_url, str):
+        return default
+    candidate = next_url.strip()
+    if not candidate.startswith("/") or candidate.startswith("//") or "\\" in candidate:
+        return default
+    return candidate
+
+
 def is_admin_authenticated(request: Request) -> bool:
-    """Zkontroluje, zda má aktuální session platné přihlášení administrátora."""
-    return bool(request.session.get("is_admin"))
+    """Zkontroluje, zda má aktuální session platné a aktivní přihlášení administrátora."""
+    try:
+        is_admin = bool(request.session.get("is_admin"))
+        admin_user = request.session.get("admin_user")
+    except Exception:
+        return False
+
+    if not is_admin:
+        return False
+    if not admin_user or not isinstance(admin_user, str):
+        try:
+            request.session.clear()
+        except Exception:
+            pass
+        return False
+
+    try:
+        with get_db() as conn:
+            row = conn.execute(
+                "SELECT username, role, is_active FROM admin_users WHERE username = ? COLLATE NOCASE",
+                (admin_user.strip(),),
+            ).fetchone()
+        if not row or int(row["is_active"] or 0) != 1:
+            request.session.clear()
+            return False
+        return True
+    except Exception:
+        return False
 
 
 def require_admin(request: Request) -> Optional[RedirectResponse]:
@@ -236,7 +302,8 @@ def require_admin(request: Request) -> Optional[RedirectResponse]:
         next_path = request.url.path
         if request.url.query:
             next_path += f"?{request.url.query}"
-        return RedirectResponse(url=f"/admin/login?next={next_path}", status_code=303)
+        encoded_next = quote(next_path, safe="/")
+        return RedirectResponse(url=f"/admin/login?next={encoded_next}", status_code=303)
     return None
 
 
@@ -248,23 +315,35 @@ def log_audit(
     old_value: Optional[str] = None,
     new_value: Optional[str] = None,
     reason: Optional[str] = None,
+    username: Optional[str] = None,
+    ip_address: Optional[str] = None,
+    user_agent: Optional[str] = None,
+    request: Optional[Request] = None,
 ):
     """Zaznamená provedenou administrátorskou operaci do tabulky audit_logs."""
-    ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
-    conn.execute(
-        """
-        INSERT INTO audit_logs (admin_user, table_name, record_id, old_value, new_value, reason, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            admin_user or "Vedení",
-            table_name,
-            str(record_id),
-            str(old_value) if old_value is not None else None,
-            str(new_value) if new_value is not None else None,
-            reason or "",
-            ts,
-        ),
+    if request is not None:
+        if username is None:
+            try:
+                username = request.session.get("admin_user")
+            except Exception:
+                username = None
+        if ip_address is None:
+            ip_address = get_client_ip(request)
+        if user_agent is None:
+            user_agent = request.headers.get("user-agent", "")
+
+    effective_admin = admin_user or username or "Vedení"
+    log_audit_entry(
+        conn,
+        admin_user=effective_admin,
+        table_name=table_name,
+        record_id=str(record_id),
+        old_value=old_value,
+        new_value=new_value,
+        reason=reason,
+        username=username if username is not None else effective_admin,
+        ip_address=ip_address,
+        user_agent=user_agent,
     )
 
 
@@ -1303,26 +1382,83 @@ def page_stats(
 @app.get("/admin/login")
 @app.head("/admin/login")
 def admin_login_page(request: Request, next: Optional[str] = "/admin", error: Optional[str] = None):
+    safe_next = _safe_next_url(next, "/admin")
     if is_admin_authenticated(request):
-        return RedirectResponse(url=next or "/admin", status_code=303)
-    return render(request, "admin_login.html", {"next": next or "/admin", "error": error})
+        return RedirectResponse(url=safe_next, status_code=303)
+    return render(request, "admin_login.html", {"next": safe_next, "error": error, "username": ""})
 
 
 @app.post("/admin/login")
 async def admin_login_submit(request: Request):
     form = await request.form()
-    password = form.get("password", "")
-    next_url = form.get("next", "/admin") or "/admin"
+    username = str(form.get("username") or "").strip()
+    password = str(form.get("password") or "")
+    next_url = _safe_next_url(form.get("next"), "/admin")
 
-    if password == ADMIN_PASSWORD:
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
+
+    user = None
+    if username and password:
+        with get_db() as conn:
+            row = conn.execute(
+                "SELECT id, username, password_hash, role, is_active FROM admin_users WHERE username = ? COLLATE NOCASE",
+                (username,),
+            ).fetchone()
+            if row and int(row["is_active"] or 0) == 1 and verify_password(password, row["password_hash"]):
+                user = row
+
+    if user:
+        clear_failed_logins(ip)
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE admin_users SET last_login_at = ? WHERE id = ?",
+                (ts, user["id"]),
+            )
+            log_audit_entry(
+                conn,
+                admin_user=user["username"],
+                table_name="auth_admin",
+                record_id="login",
+                old_value=None,
+                new_value=None,
+                reason="Úspěšné přihlášení do /admin",
+                username=user["username"],
+                ip_address=ip,
+                user_agent=ua,
+            )
+            conn.commit()
+
         request.session["is_admin"] = True
-        request.session["admin_user"] = "Vedení"
+        request.session["admin_user"] = user["username"]
+        request.session["admin_role"] = user["role"] or "leader"
         return RedirectResponse(url=next_url, status_code=303)
+
+    await async_record_failed_login_delay(ip)
+    with get_db() as conn:
+        log_audit_entry(
+            conn,
+            admin_user=username or "(prázdné)",
+            table_name="auth_admin",
+            record_id="login_failed",
+            old_value=None,
+            new_value=None,
+            reason="Neúspěšný pokus o přihlášení do /admin",
+            username=username or "(prázdné)",
+            ip_address=ip,
+            user_agent=ua,
+        )
+        conn.commit()
 
     return render(
         request,
         "admin_login.html",
-        {"next": next_url, "error": "Nesprávné administrátorské heslo."},
+        {
+            "next": next_url,
+            "error": "Nesprávné uživatelské jméno nebo heslo.",
+            "username": username,
+        },
         status_code=401,
     )
 
@@ -1330,6 +1466,25 @@ async def admin_login_submit(request: Request):
 @app.get("/admin/logout")
 @app.post("/admin/logout")
 def admin_logout(request: Request):
+    admin_user = request.session.get("admin_user")
+    if request.session.get("is_admin") or admin_user:
+        ip = get_client_ip(request)
+        ua = request.headers.get("user-agent", "")
+        effective_user = admin_user or "(neznámý)"
+        with get_db() as conn:
+            log_audit_entry(
+                conn,
+                admin_user=effective_user,
+                table_name="auth_admin",
+                record_id="logout",
+                old_value=None,
+                new_value=None,
+                reason="Odhlášení z /admin",
+                username=effective_user,
+                ip_address=ip,
+                user_agent=ua,
+            )
+            conn.commit()
     request.session.clear()
     return RedirectResponse(url="/admin/login", status_code=303)
 
@@ -1403,12 +1558,16 @@ async def admin_notes_add(request: Request):
 
     form = await request.form()
     player_tag = normalize_tag(form.get("player_tag", ""))
-    author = (form.get("author") or "Vedení").strip()
+    current_user = request.session.get("admin_user") or "Vedení"
+    raw_author = (form.get("author") or "").strip()
+    author = current_user if (not raw_author or raw_author == "Vedení") else raw_author
     content = (form.get("content") or "").strip()
 
     if not player_tag or not content:
         return RedirectResponse(url="/admin/notes?error=missing_data", status_code=303)
 
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
     ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     with get_db() as conn:
         cursor = conn.execute(
@@ -1418,12 +1577,15 @@ async def admin_notes_add(request: Request):
         note_id = cursor.lastrowid
         log_audit(
             conn,
-            request.session.get("admin_user", "Vedení"),
+            current_user,
             "player_notes",
             str(note_id),
             old_value=None,
             new_value=f"Hráč: {player_tag}, Autor: {author}, Obsah: {content}",
             reason="Přidána poznámka k hráči",
+            username=current_user,
+            ip_address=ip,
+            user_agent=ua,
         )
         conn.commit()
 
@@ -1436,18 +1598,24 @@ def admin_notes_delete(request: Request, note_id: int):
     if auth_check:
         return auth_check
 
+    current_user = request.session.get("admin_user") or "Vedení"
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
     with get_db() as conn:
         note = conn.execute("SELECT * FROM player_notes WHERE id = ?", (note_id,)).fetchone()
         if note:
             conn.execute("DELETE FROM player_notes WHERE id = ?", (note_id,))
             log_audit(
                 conn,
-                request.session.get("admin_user", "Vedení"),
+                current_user,
                 "player_notes",
                 str(note_id),
                 old_value=f"Hráč: {note['player_tag']}, Autor: {note['author']}, Obsah: {note['content']}",
                 new_value=None,
                 reason="Smazána poznámka k hráči",
+                username=current_user,
+                ip_address=ip,
+                user_agent=ua,
             )
             conn.commit()
 
@@ -1584,6 +1752,9 @@ async def admin_override_cw(request: Request, participant_id: int):
     reset_override = form.get("reset_override") == "1"
     manual_override = 0 if reset_override else 1
 
+    current_user = request.session.get("admin_user") or "Vedení"
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
     ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     with get_db() as conn:
         old_row = conn.execute("SELECT * FROM cw_participants WHERE id = ?", (participant_id,)).fetchone()
@@ -1603,12 +1774,15 @@ async def admin_override_cw(request: Request, participant_id: int):
         new_desc = f"povinnost={is_mandatory}, útoky={attacks_used}, pozn={note}, override={manual_override}"
         log_audit(
             conn,
-            request.session.get("admin_user", "Vedení"),
+            current_user,
             "cw_participants",
             str(participant_id),
             old_value=old_desc,
             new_value=new_desc,
             reason=f"Ruční úprava CW (hráč {old_row['player_tag']})",
+            username=current_user,
+            ip_address=ip,
+            user_agent=ua,
         )
         conn.commit()
 
@@ -1630,6 +1804,9 @@ async def admin_override_cwl(request: Request, participant_id: int):
     reset_override = form.get("reset_override") == "1"
     manual_override = 0 if reset_override else 1
 
+    current_user = request.session.get("admin_user") or "Vedení"
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
     ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     with get_db() as conn:
         old_row = conn.execute("SELECT * FROM cwl_participants WHERE id = ?", (participant_id,)).fetchone()
@@ -1649,12 +1826,15 @@ async def admin_override_cwl(request: Request, participant_id: int):
         new_desc = f"nasazen={deployed}, útok={attack_done}, pozn={note}, override={manual_override}"
         log_audit(
             conn,
-            request.session.get("admin_user", "Vedení"),
+            current_user,
             "cwl_participants",
             str(participant_id),
             old_value=old_desc,
             new_value=new_desc,
             reason=f"Ruční úprava CWL (hráč {old_row['player_tag']})",
+            username=current_user,
+            ip_address=ip,
+            user_agent=ua,
         )
         conn.commit()
 
@@ -1677,6 +1857,9 @@ async def admin_override_rw(request: Request, result_id: int):
     reset_override = form.get("reset_override") == "1"
     manual_override = 0 if reset_override else 1
 
+    current_user = request.session.get("admin_user") or "Vedení"
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
     ts = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     with get_db() as conn:
         old_row = conn.execute("SELECT * FROM rw_results WHERE id = ?", (result_id,)).fetchone()
@@ -1696,12 +1879,15 @@ async def admin_override_rw(request: Request, result_id: int):
         new_desc = f"útoky={attacks_used}/{attack_limit}, zlato={capital_gold}, pozn={note}, override={manual_override}"
         log_audit(
             conn,
-            request.session.get("admin_user", "Vedení"),
+            current_user,
             "rw_results",
             str(result_id),
             old_value=old_desc,
             new_value=new_desc,
             reason=f"Ruční úprava RW (hráč {old_row['player_tag']})",
+            username=current_user,
+            ip_address=ip,
+            user_agent=ua,
         )
         conn.commit()
 
@@ -1877,14 +2063,20 @@ async def admin_cg_import_submit(request: Request):
                 (cg_id, cg_id),
             )
 
+        current_user = request.session.get("admin_user") or "Vedení"
+        ip = get_client_ip(request)
+        ua = request.headers.get("user-agent", "")
         log_audit(
             conn,
-            request.session.get("admin_user", "Vedení"),
+            current_user,
             "cg_events",
             str(cg_id),
             old_value=None,
             new_value=f"Sezóna: {season}, Klan: {clan_tag}, Body: {clan_total_points}/{target_points}, Spárováno: {matched_count}, Nespárováno: {unmatched_count}",
             reason="Import Clan Games z Discordu (ClashPerk)",
+            username=current_user,
+            ip_address=ip,
+            user_agent=ua,
         )
         conn.commit()
 
@@ -1943,14 +2135,20 @@ async def admin_cg_unmatched_resolve(request: Request, unmatched_id: int):
             (cg_id, cg_id),
         )
 
+        current_user = request.session.get("admin_user") or "Vedení"
+        ip = get_client_ip(request)
+        ua = request.headers.get("user-agent", "")
         log_audit(
             conn,
-            request.session.get("admin_user", "Vedení"),
+            current_user,
             "cg_unmatched",
             str(unmatched_id),
             old_value=f"Text: {item['raw_name']}, Body: {points}",
             new_value=f"Přiřazeno k tagu {player_tag}",
             reason="Ruční spárování neznámého hráče z CG",
+            username=current_user,
+            ip_address=ip,
+            user_agent=ua,
         )
         conn.commit()
 
@@ -1959,6 +2157,148 @@ async def admin_cg_unmatched_resolve(request: Request, unmatched_id: int):
 
 
 # --- 404 a chybové stránky ---
+
+ERROR_500_HTML = """<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interní chyba serveru (500) | BLBOUNI</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 1rem;
+        }
+        .card {
+            max-width: 28rem;
+            width: 100%;
+            text-align: center;
+            background-color: rgba(24, 24, 27, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0.5rem;
+            padding: 2rem 1.5rem;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 0.5rem;
+            background-color: rgba(244, 63, 94, 0.12);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            color: #fb7185;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-weight: 700;
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.375rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        p {
+            margin: 0 0 1.5rem 0;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            color: #a1a1aa;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.55rem 1rem;
+            border-radius: 0.375rem;
+            background-color: #fbbf24;
+            color: #09090b;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-decoration: none;
+        }
+        .btn:hover {
+            background-color: #fcd34d;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="badge">500</div>
+        <h1>Interní chyba serveru</h1>
+        <p>Při zpracování požadavku došlo k neočekávané chybě. Událost byla zaznamenána do protokolu chyb.</p>
+        <a href="/" class="btn">Zpět na Přehled</a>
+    </div>
+</body>
+</html>"""
+
+
+def _handle_unhandled_exception(request: Request, exc: Exception) -> HTMLResponse:
+    """Zapíše neočekávanou chybu do tabulky error_logs a vrátí čistou českou 500 stránku."""
+    already_logged = False
+    try:
+        already_logged = bool(getattr(request.state, "_error_logged", False))
+    except Exception:
+        already_logged = False
+
+    if not already_logged:
+        try:
+            request.state._error_logged = True
+        except Exception:
+            pass
+        tb = traceback.format_exc()
+        if not tb or tb.strip() == "NoneType: None":
+            tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+        msg = str(exc) or exc.__class__.__name__
+        path = str(request.url.path)
+        ip = get_client_ip(request)
+        try:
+            with get_db() as conn:
+                log_error_entry(
+                    conn,
+                    source="web",
+                    level="ERROR",
+                    message=msg,
+                    tb=tb,
+                    path=path,
+                    ip_address=ip,
+                )
+        except Exception:
+            try:
+                log_error_entry(
+                    None,
+                    source="web",
+                    level="ERROR",
+                    message=msg,
+                    tb=tb,
+                    path=path,
+                    ip_address=ip,
+                )
+            except Exception:
+                pass
+
+    return HTMLResponse(content=ERROR_500_HTML, status_code=500)
+
+
+@app.middleware("http")
+async def error_logging_middleware(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        return _handle_unhandled_exception(request, exc)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    return _handle_unhandled_exception(request, exc)
+
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
