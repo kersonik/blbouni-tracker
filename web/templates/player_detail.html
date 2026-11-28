@@ -183,7 +183,11 @@
                     </span>
                 </div>
                 <div class="mt-1.5 text-[11px] text-[#8b929e] font-mono tabular-nums flex justify-between">
-                    <span>Dobr.: {{ b.cw_vol_attacks or 0 }}</span>
+                    {% if b.cw_vol_attacks and b.cw_vol_attacks > 0 %}
+                    <span class="text-sky-400 font-semibold" title="Dobrovolné odehrané útoky (hráč byl OUT)">Dobr.: {{ b.cw_vol_attacks }}</span>
+                    {% else %}
+                    <span>Dobr.: 0</span>
+                    {% endif %}
                     <span>Stars: {{ b.cw_stars if b.cw_stars is not none else '-' }}</span>
                 </div>
             </div>
@@ -408,29 +412,53 @@
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap font-mono font-semibold">
-                                    {% if cw.war_preference == 'in' %}<span class="text-emerald-400">IN</span>{% elif cw.war_preference == 'out' %}<span class="text-rose-400">OUT</span>{% else %}<span class="text-[#8b929e]">-</span>{% endif %}
+                                    {% if cw.pref_verified and cw.war_preference == 'in' %}
+                                        <span class="text-emerald-400">IN</span>
+                                    {% elif cw.pref_verified and cw.war_preference == 'out' %}
+                                        <span class="text-rose-400">OUT</span>
+                                    {% else %}
+                                        <span class="text-[#8b929e] cursor-help" title="Preference nebyla zachycena při startu války">?</span>
+                                    {% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap">
                                     {% if cw.deployed %}<span class="text-emerald-400">Ano</span>{% else %}<span class="text-[#8b929e]">Ne</span>{% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap">
-                                    {% if cw.is_mandatory %}<span class="text-amber-400 font-medium">Povinné</span>{% elif cw.deployed %}<span class="text-[#8b929e]">Dobrovolné</span>{% else %}<span class="text-[#8b929e]">-</span>{% endif %}
+                                    {% if cw.is_mandatory %}<span class="text-amber-400 font-medium">Povinné</span>{% elif cw.deployed %}<span class="text-sky-400 font-medium">Dobrovolné</span>{% else %}<span class="text-[#8b929e]">-</span>{% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap">
-                                    {% if cw.attack_1_done %}<span class="text-emerald-400">Odehrán</span>{% else %}<span class="text-[#8b929e]">Ne</span>{% endif %}
+                                    {% if cw.attack_1_done %}
+                                        <span class="text-emerald-400">Odehrán</span>
+                                    {% elif not cw.is_mandatory or cw.war_state != 'warEnded' %}
+                                        <span class="text-[#8b929e]">-</span>
+                                    {% else %}
+                                        <span class="text-rose-400">Ne</span>
+                                    {% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap">
-                                    {% if cw.attack_2_done %}<span class="text-emerald-400">Odehrán</span>{% else %}<span class="text-[#8b929e]">Ne</span>{% endif %}
+                                    {% if cw.attack_2_done %}
+                                        <span class="text-emerald-400">Odehrán</span>
+                                    {% elif not cw.is_mandatory or cw.war_state != 'warEnded' %}
+                                        <span class="text-[#8b929e]">-</span>
+                                    {% else %}
+                                        <span class="text-rose-400">Ne</span>
+                                    {% endif %}
                                 </td>
                                 <td class="py-2 px-3 text-right font-mono font-bold whitespace-nowrap tabular-nums">
                                     {% if cw.deployed %}
-                                        {% if cw.war_state == 'warEnded' %}
+                                        {% if not cw.is_mandatory %}
+                                            {% if cw.attacks_used > 0 %}
+                                                <span class="text-sky-400" title="Dobrovolné útoky">{{ cw.attacks_used }}/2 <span class="text-[10px] ml-1 font-normal px-1 py-0.5 rounded bg-sky-950/60 text-sky-300 border border-sky-800/50">dobrovolné</span></span>
+                                            {% else %}
+                                                <span class="text-[#8b929e] font-normal" title="Bez povinnosti útočit (hráč byl OUT nebo neověřen)">0/2</span>
+                                            {% endif %}
+                                        {% elif cw.war_state == 'warEnded' %}
                                             <span class="{% if cw.attacks_used == 2 %}text-emerald-400{% elif cw.attacks_used == 1 %}text-amber-400{% else %}text-rose-400{% endif %}">{{ cw.attacks_used }}/2</span>
                                         {% else %}
                                             <span class="{% if cw.attacks_used == 2 %}text-emerald-400{% else %}text-[#f3f4f6]{% endif %}">{{ cw.attacks_used }}/2</span>
                                         {% endif %}
                                     {% else %}
-                                        <span class="text-[#8b929e]">-</span>
+                                        <span class="text-[#8b929e] font-normal">-</span>
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3 text-[#8b929e]">{{ cw.note or '-' }}</td>

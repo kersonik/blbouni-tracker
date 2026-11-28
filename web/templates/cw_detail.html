@@ -71,7 +71,7 @@
                 </div>
             </div>
             <div class="p-3.5">
-                <div class="text-[11px] uppercase tracking-wider text-[#8b929e] font-medium">Povinné Attacks</div>
+                <div class="text-[11px] uppercase tracking-wider text-[#8b929e] font-medium">Povinné útoky</div>
                 <div class="text-lg font-bold font-mono tabular-nums mt-0.5 {% if not is_ongoing and mand_pct is not none and mand_pct >= 90 %}text-emerald-400{% elif not is_ongoing and mand_pct is not none and mand_pct >= 70 %}text-amber-400{% else %}text-[#f3f4f6]{% endif %}">
                     {{ mand_used }} <span class="text-xs text-[#8b929e] font-normal">/ {{ mand_possible }}{% if not is_ongoing and mand_pct is not none %} ({{ mand_pct|pct_cz }}){% endif %}</span>
                 </div>
@@ -137,9 +137,9 @@
                             <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">Preference</th>
                             <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">Nasazen</th>
                             <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">Účast</th>
-                            <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">1. Attack</th>
-                            <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">2. Attack</th>
-                            <th class="py-2 px-3 text-right font-mono whitespace-nowrap" data-sort="number">Attacks</th>
+                            <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">1. Útok</th>
+                            <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">2. Útok</th>
+                            <th class="py-2 px-3 text-right font-mono whitespace-nowrap" data-sort="number">Útoky</th>
                             <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">Poznámka</th>
                         </tr>
                     </thead>
@@ -155,20 +155,17 @@
                                 </a>
                                 <div class="text-[11px] font-mono text-[#8b929e]">{{ p.player_tag }}</div>
                             </td>
-                            <td class="py-2 px-3 text-left whitespace-nowrap" data-val="{{ p.war_preference or 'none' }}">
-                                {% if p.war_preference == 'in' %}
+                            <td class="py-2 px-3 text-left whitespace-nowrap" data-val="{{ p.war_preference if p.pref_verified else 'unverified' }}">
+                                {% if p.pref_verified and p.war_preference == 'in' %}
                                     <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>IN
                                     </span>
-                                {% elif p.war_preference == 'out' %}
+                                {% elif p.pref_verified and p.war_preference == 'out' %}
                                     <span class="inline-flex items-center gap-1.5 text-rose-400 font-semibold">
                                         <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>OUT
                                     </span>
                                 {% else %}
-                                    <span class="text-[#8b929e] font-mono">-</span>
-                                {% endif %}
-                                {% if p.pref_verified %}
-                                    <span class="ml-1 text-[10px] text-emerald-400/80 font-mono" title="Preference byla ověřena před startem">ověřeno</span>
+                                    <span class="text-[#8b929e] font-mono cursor-help" title="Preference nebyla zachycena při startu války">?</span>
                                 {% endif %}
                             </td>
                             <td class="py-2 px-3 text-left whitespace-nowrap">
@@ -192,8 +189,8 @@
                             <td class="py-2 px-3 text-left whitespace-nowrap">
                                 {% if p.deployed %}
                                     {% if p.attack_1_done %}
-                                        <span class="text-emerald-400 font-medium">Odehrán</span>
-                                    {% elif is_ongoing %}
+                                        <span class="text-emerald-400 font-medium">{% if not p.is_mandatory %}<span title="Dobrovolný útok">Odehrán</span>{% else %}Odehrán{% endif %}</span>
+                                    {% elif is_ongoing or not p.is_mandatory %}
                                         <span class="text-[#8b929e] font-medium">-</span>
                                     {% else %}
                                         <span class="text-rose-400 font-medium">Neodehrán</span>
@@ -205,8 +202,8 @@
                             <td class="py-2 px-3 text-left whitespace-nowrap">
                                 {% if p.deployed %}
                                     {% if p.attack_2_done %}
-                                        <span class="text-emerald-400 font-medium">Odehrán</span>
-                                    {% elif is_ongoing %}
+                                        <span class="text-emerald-400 font-medium">{% if not p.is_mandatory %}<span title="Dobrovolný útok">Odehrán</span>{% else %}Odehrán{% endif %}</span>
+                                    {% elif is_ongoing or not p.is_mandatory %}
                                         <span class="text-[#8b929e] font-medium">-</span>
                                     {% else %}
                                         <span class="text-rose-400 font-medium">Neodehrán</span>
@@ -217,14 +214,20 @@
                             </td>
                             <td class="py-2 px-3 text-right font-mono font-semibold whitespace-nowrap tabular-nums" data-val="{{ p.attacks_used if p.deployed else -1 }}">
                                 {% if p.deployed %}
-                                    {% if is_ongoing %}
-                                    <span class="{% if p.attacks_used == 2 %}text-emerald-400{% else %}text-[#f3f4f6]{% endif %}">
-                                        {{ p.attacks_used }} / 2
-                                    </span>
+                                    {% if not p.is_mandatory %}
+                                        {% if p.attacks_used > 0 %}
+                                            <span class="text-sky-400" title="Dobrovolné útoky (hráč byl OUT nebo bez povinnosti)">{{ p.attacks_used }} / 2 <span class="text-[10px] ml-1 px-1.5 py-0.5 rounded bg-sky-950/60 text-sky-300 border border-sky-800/50">dobrovolné</span></span>
+                                        {% else %}
+                                            <span class="text-[#8b929e] font-normal" title="Bez povinnosti útočit (hráč byl OUT)">0 / 2</span>
+                                        {% endif %}
+                                    {% elif is_ongoing %}
+                                        <span class="{% if p.attacks_used == 2 %}text-emerald-400{% else %}text-[#f3f4f6]{% endif %}">
+                                            {{ p.attacks_used }} / 2
+                                        </span>
                                     {% else %}
-                                    <span class="{% if p.attacks_used == 2 %}text-emerald-400{% elif p.attacks_used == 1 %}text-amber-400{% else %}text-rose-400{% endif %}">
-                                        {{ p.attacks_used }} / 2
-                                    </span>
+                                        <span class="{% if p.attacks_used == 2 %}text-emerald-400{% elif p.attacks_used == 1 %}text-amber-400{% else %}text-rose-400{% endif %}">
+                                            {{ p.attacks_used }} / 2
+                                        </span>
                                     {% endif %}
                                 {% else %}
                                     <span class="text-[#8b929e]">-</span>

@@ -350,6 +350,19 @@ def update_missed_attacks_for_cw(conn, cw_event_id: int):
     if not cw or cw["state"] != "warEnded":
         return
 
+    # Smazat případné starší neplatné záznamy pro hráče, kteří neměli povinnost útočit
+    conn.execute(
+        """
+        DELETE FROM missed_attacks
+        WHERE event_type = 'CW' AND event_id = ?
+          AND player_tag NOT IN (
+              SELECT player_tag FROM cw_participants
+              WHERE cw_event_id = ? AND deployed = 1 AND is_mandatory = 1 AND attacks_used < 2
+          )
+        """,
+        (cw_event_id, cw_event_id),
+    )
+
     war_end_time = cw["end_time"] or cw["created_at"] or now_iso()
     rows = conn.execute(
         """
@@ -357,7 +370,7 @@ def update_missed_attacks_for_cw(conn, cw_event_id: int):
                p.attacks_used, p.war_preference
         FROM cw_participants p
         LEFT JOIN players pl ON pl.tag = p.player_tag
-        WHERE p.cw_event_id = ? AND p.deployed = 1 AND p.attacks_used < 2
+        WHERE p.cw_event_id = ? AND p.deployed = 1 AND p.is_mandatory = 1 AND p.attacks_used < 2
         """,
         (cw_event_id,),
     ).fetchall()
@@ -554,7 +567,7 @@ def sync_current_war(conn, client: httpx.Client, clan_tag: str) -> bool:
                 war_pref = None
                 pref_verified = 0
 
-            is_mandatory = 1 if (deployed == 1 and war_pref == "in") else 0
+            is_mandatory = 1 if (deployed == 1 and war_pref == "in" and pref_verified == 1) else 0
 
             conn.execute(
                 """
