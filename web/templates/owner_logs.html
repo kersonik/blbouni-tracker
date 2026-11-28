@@ -138,7 +138,7 @@
                 </div>
                 <div class="mt-1.5">
                     <span class="text-xl font-bold font-mono tabular-nums {% if sync_ok %}text-emerald-400{% else %}text-rose-400{% endif %}">
-                        {% if h.last_sync_age_min is defined and h.last_sync_age_min is not none %}{{ h.last_sync_age_min }} min{% else %}—{% endif %}
+                        {% if h.last_sync_age_min is defined and h.last_sync_age_min is not none %}{{ h.last_sync_age_min }} min{% else %}-{% endif %}
                     </span>
                 </div>
                 <div class="text-[11px] text-[#8b929e] font-mono mt-1 tabular-nums">
@@ -184,7 +184,7 @@
                 </div>
                 <div class="mt-1.5">
                     <span class="text-xl font-bold font-mono tabular-nums text-[#f3f4f6]">
-                        {% if h.db_size_mb is defined and h.db_size_mb is not none %}{{ h.db_size_mb }} MB{% else %}—{% endif %}
+                        {% if h.db_size_mb is defined and h.db_size_mb is not none %}{{ h.db_size_mb }} MB{% else %}-{% endif %}
                     </span>
                 </div>
                 <div class="text-[11px] text-[#8b929e] mt-1 font-mono">
@@ -273,7 +273,7 @@
                                 <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Čas</th>
                                 <th class="py-2 px-3.5 whitespace-nowrap">Zdroj</th>
                                 <th class="py-2 px-3.5 whitespace-nowrap">Úroveň</th>
-                                <th class="py-2 px-3.5">Zpráva &amp; Traceback</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Zpráva &amp; Traceback</th>
                                 <th class="py-2 px-3.5 whitespace-nowrap">Cesta / IP</th>
                             </tr>
                         </thead>
@@ -289,7 +289,7 @@
                                     {% elif err.source == 'web' %}
                                     <span class="text-sky-400 font-semibold">web</span>
                                     {% else %}
-                                    <span class="text-[#8b929e]">{{ err.source or '—' }}</span>
+                                    <span class="text-[#8b929e]">{{ err.source or '-' }}</span>
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px]">
@@ -320,8 +320,8 @@
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px]">
-                                    <div class="text-[#f3f4f6] max-w-[220px] truncate" title="{{ err.path or '' }}">{{ err.path or '—' }}</div>
-                                    <div class="text-[#8b929e] mt-0.5">{{ err.ip_address or '—' }}</div>
+                                    <div class="text-[#f3f4f6] max-w-[220px] truncate" title="{{ err.path or '' }}">{{ err.path or '-' }}</div>
+                                    <div class="text-[#8b929e] mt-0.5">{{ err.ip_address or '-' }}</div>
                                 </td>
                             </tr>
                             {% else %}
@@ -352,8 +352,8 @@
                                 <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Čas</th>
                                 <th class="py-2 px-3.5 whitespace-nowrap">Uživatel</th>
                                 <th class="py-2 px-3.5 whitespace-nowrap">Sekce / ID</th>
-                                <th class="py-2 px-3.5">Důvod / Akce</th>
-                                <th class="py-2 px-3.5">Změna hodnot</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Důvod / Akce</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Změna hodnot</th>
                                 <th class="py-2 px-3.5 whitespace-nowrap">IP &amp; Klient</th>
                             </tr>
                         </thead>
@@ -364,7 +364,7 @@
                                     {{ log.created_at | date_cz }}
                                 </td>
                                 <td class="py-2 px-3.5 whitespace-nowrap">
-                                    <span class="font-medium text-[#f3f4f6]">{{ log.username or log.admin_user or '—' }}</span>
+                                    <span class="font-medium text-[#f3f4f6]">{{ log.username or log.admin_user or '-' }}</span>
                                     {% if log.username and log.admin_user and log.username != log.admin_user %}
                                     <div class="text-[10px] text-[#8b929e] font-mono">{{ log.admin_user }}</div>
                                     {% endif %}
@@ -376,7 +376,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3.5 text-[#f3f4f6] max-w-xs break-words">
-                                    {{ log.reason or '—' }}
+                                    {{ log.reason or '-' }}
                                 </td>
                                 <td class="py-2 px-3.5 text-[11px] font-mono break-all max-w-md">
                                     {% if log.new_value %}
@@ -386,11 +386,11 @@
                                     <div class="text-[#8b929e] line-through text-[10px] mt-0.5">{{ log.old_value }}</div>
                                     {% endif %}
                                     {% if not log.new_value and not log.old_value %}
-                                    <span class="text-[#8b929e]">—</span>
+                                    <span class="text-[#8b929e]">-</span>
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3.5 whitespace-nowrap font-mono text-[11px]">
-                                    <div class="text-[#f3f4f6]">{{ log.ip_address or '—' }}</div>
+                                    <div class="text-[#f3f4f6]">{{ log.ip_address or '-' }}</div>
                                     {% if log.user_agent %}
                                     <div class="text-[10px] text-[#8b929e] max-w-[200px] truncate mt-0.5" title="{{ log.user_agent }}">
                                         {{ log.user_agent }}
@@ -492,7 +492,7 @@
                                 <th class="py-2 px-3.5 whitespace-nowrap">Klan</th>
                                 <th class="py-2 px-3.5 whitespace-nowrap">Rozsah</th>
                                 <th class="py-2 px-3.5 whitespace-nowrap">Stav</th>
-                                <th class="py-2 px-3.5">Zpráva</th>
+                                <th class="py-2 px-3.5 whitespace-nowrap">Zpráva</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
@@ -539,7 +539,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3.5 text-[#f3f4f6] break-words max-w-xl">
-                                    {{ s.message or '—' }}
+                                    {{ s.message or '-' }}
                                 </td>
                             </tr>
                             {% else %}
@@ -667,7 +667,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums">
-                                    {% if u.created_at %}{{ u.created_at | date_cz }}{% else %}—{% endif %}
+                                    {% if u.created_at %}{{ u.created_at | date_cz }}{% else %}-{% endif %}
                                 </td>
                                 <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e] font-mono text-[11px] tabular-nums">
                                     {% if u.last_login_at %}{{ u.last_login_at | date_cz }}{% else %}Nikdy{% endif %}
@@ -730,7 +730,7 @@
     <!-- Patička -->
     <footer class="mt-auto border-t border-white/[0.08] bg-[#0b0c0e] py-4 text-center text-[11px] text-[#8b929e] font-mono">
         <div class="max-w-7xl mx-auto px-4">
-            BLBOUNI Diagnostika &amp; Správa — neveřejný systémový portál.
+            BLBOUNI Diagnostika &amp; Správa - neveřejný systémový portál.
         </div>
     </footer>
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import clan_pill %}
 
 {% block title %}Aktivita &amp; Absence{% endblock %}
 
@@ -77,10 +78,10 @@
                     <table class="w-full text-left text-xs">
                         <thead class="bg-[#0b0c0e] text-[10px] font-semibold uppercase tracking-wider text-[#8b929e] border-b border-white/[0.08]">
                             <tr>
-                                <th class="py-2 px-3">Hráč</th>
-                                <th class="py-2 px-3">Klan</th>
-                                <th class="py-2 px-3 text-right">Neoml. Attacks</th>
-                                <th class="py-2 px-3 text-right">Akcí</th>
+                                <th class="py-2 px-3 whitespace-nowrap">Hráč</th>
+                                <th class="py-2 px-3 whitespace-nowrap">Klan</th>
+                                <th class="py-2 px-3 text-right whitespace-nowrap">Neoml. Attacks</th>
+                                <th class="py-2 px-3 text-right whitespace-nowrap">Akcí</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
@@ -88,9 +89,9 @@
                             <tr class="hover:bg-[#181b21] transition-colors">
                                 <td class="py-2 px-3 whitespace-nowrap">
                                     <a href="/players/{{ row.player_tag|clean_tag }}" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">{{ row.player_name }}</a>
-                                    <span class="text-[10px] font-mono text-[#8b929e] ml-1">{{ row.player_tag }}</span>
+                                    <div class="text-[10px] font-mono text-[#8b929e]">{{ row.player_tag }}</div>
                                 </td>
-                                <td class="py-2 px-3 whitespace-nowrap text-[#8b929e]">{{ row.clan_name or '—' }}</td>
+                                <td class="py-2 px-3 whitespace-nowrap">{{ clan_pill(row.clan_name) }}</td>
                                 <td class="py-2 px-3 text-right font-mono font-bold text-rose-400 tabular-nums">{{ row.unexcused_attacks }}</td>
                                 <td class="py-2 px-3 text-right font-mono text-[#8b929e] tabular-nums">{{ row.events_count }}</td>
                             </tr>
@@ -112,10 +113,10 @@
                     <table class="w-full text-left text-xs">
                         <thead class="bg-[#0b0c0e] text-[10px] font-semibold uppercase tracking-wider text-[#8b929e] border-b border-white/[0.08]">
                             <tr>
-                                <th class="py-2 px-3">Hráč</th>
-                                <th class="py-2 px-3">Klan</th>
-                                <th class="py-2 px-3 text-right">Neoml. Attacks</th>
-                                <th class="py-2 px-3 text-right">Akcí</th>
+                                <th class="py-2 px-3 whitespace-nowrap">Hráč</th>
+                                <th class="py-2 px-3 whitespace-nowrap">Klan</th>
+                                <th class="py-2 px-3 text-right whitespace-nowrap">Neoml. Attacks</th>
+                                <th class="py-2 px-3 text-right whitespace-nowrap">Akcí</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
@@ -123,9 +124,9 @@
                             <tr class="hover:bg-[#181b21] transition-colors">
                                 <td class="py-2 px-3 whitespace-nowrap">
                                     <a href="/players/{{ row.player_tag|clean_tag }}" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">{{ row.player_name }}</a>
-                                    <span class="text-[10px] font-mono text-[#8b929e] ml-1">{{ row.player_tag }}</span>
+                                    <div class="text-[10px] font-mono text-[#8b929e]">{{ row.player_tag }}</div>
                                 </td>
-                                <td class="py-2 px-3 whitespace-nowrap text-[#8b929e]">{{ row.clan_name or '—' }}</td>
+                                <td class="py-2 px-3 whitespace-nowrap">{{ clan_pill(row.clan_name) }}</td>
                                 <td class="py-2 px-3 text-right font-mono font-bold text-rose-400 tabular-nums">{{ row.unexcused_attacks }}</td>
                                 <td class="py-2 px-3 text-right font-mono text-[#8b929e] tabular-nums">{{ row.events_count }}</td>
                             </tr>
@@ -209,13 +210,13 @@
                 <table id="absences-table" class="w-full text-left text-xs text-[#f3f4f6]" data-sortable>
                     <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[10px] font-semibold tracking-wider border-b border-white/[0.08]">
                         <tr>
-                            <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0" data-sort="text">Hráč</th>
+                            <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 whitespace-nowrap" data-sort="text">Hráč</th>
                             <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Čas konce</th>
-                            <th class="py-2.5 px-3 text-left" data-sort="clan">Klan</th>
-                            <th class="py-2.5 px-3 text-left" data-sort="text">Akce &amp; Soupeř</th>
-                            <th class="py-2.5 px-3 text-left" data-sort="text">Štít</th>
+                            <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="clan">Klan</th>
+                            <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Akce &amp; Soupeř</th>
+                            <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Štít</th>
                             <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number">Chybějící</th>
-                            <th class="py-2.5 px-3 text-left" data-sort="text">Stav</th>
+                            <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Stav</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-white/[0.05]">
@@ -230,8 +231,8 @@
                             <td class="py-2 px-3 whitespace-nowrap text-[#8b929e] font-mono tabular-nums" data-val="{{ r.war_end_time or '' }}">
                                 {{ r.war_end_time|date_cz }}
                             </td>
-                            <td class="py-2 px-3 whitespace-nowrap text-[#8b929e]" data-val="{{ r.clan_name or '' }}">
-                                {{ r.clan_name or '—' }}
+                            <td class="py-2 px-3 whitespace-nowrap" data-val="{{ r.clan_name or '' }}">
+                                {{ clan_pill(r.clan_name) }}
                             </td>
                             <td class="py-2 px-3 whitespace-nowrap">
                                 <span class="font-mono text-[#8b929e] mr-1.5">
@@ -245,7 +246,7 @@
                                 {% elif r.war_opt_in in ['out', 'OUT', 0, False] %}
                                 <span class="text-rose-400">OUT</span>
                                 {% else %}
-                                <span class="text-[#8b929e]">—</span>
+                                <span class="text-[#8b929e]">-</span>
                                 {% endif %}
                             </td>
                             <td class="py-2 px-3 text-right whitespace-nowrap font-mono font-bold tabular-nums" data-val="{{ r.attacks_missed }}">
@@ -383,11 +384,11 @@
                 <table id="membership-table" class="w-full text-left text-xs text-[#f3f4f6]" data-sortable>
                     <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[10px] font-semibold tracking-wider border-b border-white/[0.08]">
                         <tr>
-                            <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0" data-sort="text">Hráč</th>
+                            <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 whitespace-nowrap" data-sort="text">Hráč</th>
                             <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Čas</th>
-                            <th class="py-2.5 px-3 text-left" data-sort="clan">Klan</th>
-                            <th class="py-2.5 px-3 text-left" data-sort="text">Událost</th>
-                            <th class="py-2.5 px-3 text-left" data-sort="text">Detail</th>
+                            <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="clan">Klan</th>
+                            <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Událost</th>
+                            <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Detail</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-white/[0.05]">
@@ -403,8 +404,8 @@
                             <td class="py-2 px-3 whitespace-nowrap text-[#8b929e] font-mono tabular-nums" data-val="{{ m.created_at or '' }}">
                                 {{ m.created_at|date_cz }}
                             </td>
-                            <td class="py-2 px-3 whitespace-nowrap text-[#8b929e]" data-val="{{ m.clan_name or '' }}">
-                                {{ m.clan_name or '—' }}
+                            <td class="py-2 px-3 whitespace-nowrap" data-val="{{ m.clan_name or '' }}">
+                                {{ clan_pill(m.clan_name) }}
                             </td>
                             <td class="py-2 px-3 text-left whitespace-nowrap">
                                 {% set ev_t = m.event_type or m.type %}
@@ -424,9 +425,9 @@
                             </td>
                             <td class="py-2 px-3 text-xs text-[#f3f4f6] font-mono">
                                 {% if ev_t == 'role_change' %}
-                                    <span class="text-[#8b929e]">{{ role_labels.get((m.old_value or '')|lower, m.old_value or '—') }}</span>
+                                    <span class="text-[#8b929e]">{{ role_labels.get((m.old_value or '')|lower, m.old_value or '-') }}</span>
                                     <span class="text-amber-400 mx-1">→</span>
-                                    <span>{{ role_labels.get((m.new_value or '')|lower, m.new_value or '—') }}</span>
+                                    <span>{{ role_labels.get((m.new_value or '')|lower, m.new_value or '-') }}</span>
                                 {% elif m.old_value and m.new_value %}
                                     <span class="text-[#8b929e]">{{ m.old_value }}</span>
                                     <span class="text-amber-400 mx-1">→</span>
@@ -436,7 +437,7 @@
                                 {% elif m.old_value %}
                                     <span class="text-rose-400">{{ m.old_value }}</span>
                                 {% else %}
-                                    <span class="text-[#8b929e]">—</span>
+                                    <span class="text-[#8b929e]">-</span>
                                 {% endif %}
                             </td>
                         </tr>

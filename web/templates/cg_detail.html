@@ -25,8 +25,13 @@
             </div>
         </div>
 
-        <div class="text-xs font-mono tabular-nums text-[#8b929e]">
-            {{ event.created_at|date_cz }}
+        <div class="flex items-center gap-3 text-xs font-mono">
+            {% if is_ongoing %}
+                <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Probíhá</span>
+            {% else %}
+                <span class="inline-flex items-center gap-1.5 text-[#8b929e] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-[#8b929e]"></span>Ukončeno</span>
+            {% endif %}
+            <span class="tabular-nums text-[#8b929e]">{{ event.created_at|date_cz }}</span>
         </div>
     </div>
 
@@ -107,12 +112,12 @@
                 <table id="cg-results-table" class="w-full text-left text-xs text-[#f3f4f6]" data-sortable>
                     <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[11px] font-semibold tracking-wider border-b border-white/[0.08]">
                         <tr>
-                            <th class="py-2 px-3 w-10 text-right hidden sm:table-cell" data-sort="number">#</th>
-                            <th class="py-2 px-3 text-left sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0" data-sort="text">Hráč</th>
-                            <th class="py-2 px-3 text-right" data-sort="number">Body</th>
-                            <th class="py-2 px-3 text-right" data-sort="percent">Splnění (z 4 000)</th>
-                            <th class="py-2 px-3 text-left" data-sort="text">Zdroj</th>
-                            <th class="py-2 px-3 text-left" data-sort="text">Poznámka</th>
+                            <th class="py-2 px-3 w-10 text-right hidden sm:table-cell whitespace-nowrap" data-sort="number">#</th>
+                            <th class="py-2 px-3 text-left sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0 whitespace-nowrap" data-sort="text">Hráč</th>
+                            <th class="py-2 px-3 text-right whitespace-nowrap" data-sort="number">Body</th>
+                            <th class="py-2 px-3 text-right whitespace-nowrap" data-sort="percent">Splnění (z 4 000)</th>
+                            <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">Zdroj</th>
+                            <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">Poznámka</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-white/[0.06]">
@@ -124,7 +129,7 @@
                                 <a href="/players/{{ r.player_tag|clean_tag }}" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">
                                     {{ r.player_name }}
                                 </a>
-                                <span class="ml-1.5 text-[11px] font-mono text-[#8b929e]">{{ r.player_tag }}</span>
+                                <div class="text-[11px] font-mono text-[#8b929e]">{{ r.player_tag }}</div>
                             </td>
                             <td class="py-2 px-3 text-right font-mono font-semibold text-[#f3f4f6] whitespace-nowrap tabular-nums" data-val="{{ r.points }}">
                                 {{ r.points|num_cz }}
@@ -143,7 +148,7 @@
                                 </div>
                             </td>
                             <td class="py-2 px-3 text-left text-[#8b929e] whitespace-nowrap font-mono">{{ r.source }}</td>
-                            <td class="py-2 px-3 text-left text-[#8b929e]">{{ r.note or '—' }}</td>
+                            <td class="py-2 px-3 text-left text-[#8b929e]">{{ r.note or '-' }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>

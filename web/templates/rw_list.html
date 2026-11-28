@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import clan_pill %}
 
 {% block title %}Raid Weekend (RW){% endblock %}
 
@@ -35,42 +36,44 @@
     </div>
 
     {% if weekends %}
-    <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-[#16161a] border border-[#26262e] rounded-lg overflow-hidden">
+        <div class="overflow-x-auto relative">
             <table class="w-full text-left text-xs text-[#f3f4f6]" data-sortable>
-                <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[11px] font-semibold tracking-wider border-b border-white/[0.08]">
+                <thead class="bg-[#0d0d0f] text-[#8b929e] uppercase text-[11px] font-semibold tracking-wider border-b border-[#26262e]">
                     <tr>
-                        <th class="py-2 px-3 text-left sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0" data-sort="clan">Klan</th>
-                        <th class="py-2 px-3 text-left" data-sort="text">Termín</th>
-                        <th class="py-2 px-3 text-left" data-sort="text">Stav</th>
-                        <th class="py-2 px-3 text-right" data-sort="number">Capital Gold</th>
-                        <th class="py-2 px-3 text-right" data-sort="number">Hráčů</th>
-                        <th class="py-2 px-3 text-right" data-sort="number">Průměr / hráč</th>
-                        <th class="py-2 px-3 text-right"></th>
+                        <th class="py-2.5 px-3 text-left sticky-player-col whitespace-nowrap" data-sort="clan">Klan</th>
+                        <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Termín</th>
+                        <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Stav</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number">Capital Gold</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number">Hráčů</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number">Průměr / hráč</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap"></th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-white/[0.06]">
+                <tbody class="divide-y divide-[#26262e]">
                     {% for rw in weekends %}
-                    <tr class="hover:bg-[#181b21] transition-colors group">
-                        <td class="py-2 px-3 text-left whitespace-nowrap sticky left-0 bg-[#121418] group-hover:bg-[#181b21] z-10 border-r border-white/[0.06] sm:border-r-0" data-val="{{ rw.clan_name }}">
-                            <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold border {{ rw.clan_name|clan_badge }}">
-                                {{ rw.clan_name }}
-                            </span>
+                    <tr class="hover:bg-[#1d1d22] transition-colors group">
+                        <td class="py-2 px-3 text-left whitespace-nowrap sticky-player-col transition-colors" data-val="{{ rw.clan_name }}">
+                            {{ clan_pill(rw.clan_name) }}
                         </td>
                         <td class="py-2 px-3 text-left font-mono tabular-nums whitespace-nowrap">
                             <a href="/rw/{{ rw.id }}" class="font-medium text-[#f3f4f6] hover:text-amber-400 transition-colors">
-                                {{ rw.start_time|date_short }} – {{ rw.end_time|date_short }}
+                                {{ rw.start_time|date_short }} - {{ rw.end_time|date_short }}
                             </a>
                         </td>
-                        <td class="py-2 px-3 text-left whitespace-nowrap text-[#8b929e] uppercase text-[11px] font-mono">
-                            {{ 'Ukončeno' if rw.state == 'ended' else rw.state }}
+                        <td class="py-2 px-3 text-left whitespace-nowrap text-[11px] font-mono">
+                            {% if rw.state == 'ended' %}
+                                <span class="inline-flex items-center gap-1.5 text-zinc-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>Ukončeno</span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Probíhá</span>
+                            {% endif %}
                         </td>
                         <td class="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#f3f4f6] whitespace-nowrap" data-val="{{ rw.capital_total_loot }}">
                             {{ rw.capital_total_loot|num_cz }}
                         </td>
                         <td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap" data-val="{{ rw.participants_count or 0 }}">
                             {% if (rw.participants_count or 0) == 0 and rw.capital_total_loot > 0 %}
-                                <span class="text-[#8b929e] font-sans">— (bez rozpisu z API)</span>
+                                <span class="text-[#8b929e] font-sans">Žádná data</span>
                             {% else %}
                                 <span class="text-[#f3f4f6]">{{ rw.participants_count or 0 }}</span>
                             {% endif %}
@@ -79,11 +82,11 @@
                             {% if rw.participants_count and rw.participants_count > 0 %}
                                 {{ (rw.capital_total_loot / rw.participants_count)|round|int|num_cz }}
                             {% else %}
-                                —
+                                -
                             {% endif %}
                         </td>
                         <td class="py-2 px-3 text-right whitespace-nowrap">
-                            <a href="/rw/{{ rw.id }}" class="inline-block px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-300 text-[#0b0c0e] font-semibold text-[11px] transition-colors">
+                            <a href="/rw/{{ rw.id }}" class="inline-block px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-300 text-[#0d0d0f] font-semibold text-[11px] transition-colors">
                                 Detail
                             </a>
                         </td>

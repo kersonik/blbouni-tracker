@@ -77,11 +77,11 @@
                 <thead>
                     <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
                         <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Datum a čas</th>
-                        <th class="py-2 px-3.5">Správce</th>
-                        <th class="py-2 px-3.5">Sekce</th>
-                        <th class="py-2 px-3.5 text-right">ID</th>
-                        <th class="py-2 px-3.5">Důvod / Akce</th>
-                        <th class="py-2 px-3.5">Podrobnosti změny</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Správce</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Sekce</th>
+                        <th class="py-2 px-3.5 text-right whitespace-nowrap">ID</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Důvod / Akce</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Podrobnosti změny</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-white/[0.05]">
@@ -100,7 +100,7 @@
                             #{{ log.record_id }}
                         </td>
                         <td class="py-2 px-3.5 text-[#f3f4f6]">
-                            {{ log.reason or "—" }}
+                            {{ log.reason or "-" }}
                         </td>
                         <td class="py-2 px-3.5 text-[#8b929e] text-[11px] font-mono break-all max-w-md">
                             {% if log.new_value %}

@@ -118,6 +118,34 @@ def format_date_cz(s: Optional[str], with_time: bool = True) -> str:
         return str(s)
 
 
+def is_cg_season_ended(season_str: Optional[str]) -> bool:
+    """Ověří, zda daná sezóna Clan Games (formát YYYY-MM) již skončila (konec je vždy 28. den v měsíci v 08:00 UTC)."""
+    if not season_str:
+        return True
+    try:
+        now_utc = datetime.now(timezone.utc)
+        parts = season_str.split("-")
+        year, month = int(parts[0]), int(parts[1])
+        end_dt = datetime(year, month, 28, 8, 0, 0, tzinfo=timezone.utc)
+        return now_utc >= end_dt
+    except Exception:
+        return True
+
+
+def get_active_cg_season() -> Optional[str]:
+    """Vrátí identifikátor sezóny Clan Games (YYYY-MM), pokud právě probíhá a ještě neskončila."""
+    now_utc = datetime.now(timezone.utc)
+    season = now_utc.strftime("%Y-%m")
+    if not is_cg_season_ended(season):
+        try:
+            start_dt = now_utc.replace(day=22, hour=8, minute=0, second=0, microsecond=0)
+            if now_utc >= start_dt:
+                return season
+        except ValueError:
+            pass
+    return None
+
+
 def format_number(val: Optional[int | float]) -> str:
     """Formátuje číslo s mezerou jako oddělovačem tisíců (český standard)."""
     if val is None:
@@ -180,9 +208,10 @@ _COC_ROLE_LABELS = {
 def format_coc_role(role: Optional[str]) -> str:
     """Převede CoC roli na čistý anglický název (Leader, Co-Leader, Elder, Member)."""
     if not role:
-        return "—"
+        return "-"
     raw = str(role).strip()
-    if not raw or raw == "—":
+    if not raw or raw in {"—", "-"}:
+        return "-"
         return "—"
     key = raw.lower().replace(" ", "")
     return _COC_ROLE_LABELS.get(key, raw)
@@ -221,9 +250,11 @@ templates.env.filters["clan_badge"] = clan_badge_classes
 templates.env.filters["clan_badge_url"] = get_clan_badge_url
 templates.env.filters["coc_role"] = format_coc_role
 templates.env.filters["membership_detail"] = format_membership_detail
+templates.env.filters["is_cg_season_ended"] = is_cg_season_ended
 
 templates.env.globals["CLAN_BADGES"] = CLAN_BADGES
 templates.env.globals["get_clan_badge"] = get_clan_badge_url
+templates.env.globals["is_cg_season_ended"] = is_cg_season_ended
 
 
 # --- Databázový kontext ---
@@ -724,6 +755,7 @@ def compute_player_balance(
     clan_tag: Optional[str] = None,
 ) -> dict:
     """Spočítá agregovanou bilanci hráče napříč CW, CWL, absencemi, CG a RW pro dané období."""
+    active_cg = get_active_cg_season()
     cw_date_expr = "COALESCE(substr(replace(ce.start_time, '-', ''), 1, 8), substr(replace(ce.preparation_start, '-', ''), 1, 8), substr(replace(ce.created_at, '-', ''), 1, 8))"
     cw_sql = """
         SELECT
@@ -734,7 +766,7 @@ def compute_player_balance(
             COALESCE(SUM(CASE WHEN cp.deployed = 1 AND cp.is_mandatory = 0 THEN cp.attacks_used ELSE 0 END), 0) AS cw_vol_attacks
         FROM cw_participants cp
         JOIN cw_events ce ON cp.cw_event_id = ce.id
-        WHERE cp.player_tag = ?
+        WHERE cp.player_tag = ? AND ce.state = 'warEnded'
     """
     cw_params: list = [player_tag]
     if clan_tag:
@@ -756,7 +788,7 @@ def compute_player_balance(
         FROM cwl_participants cp
         JOIN cwl_battles cb ON cp.battle_id = cb.id
         JOIN cwl_events ce ON cb.cwl_event_id = ce.id
-        WHERE cp.player_tag = ?
+        WHERE cp.player_tag = ? AND cb.state = 'warEnded'
     """
     cwl_params: list = [player_tag]
     if clan_tag:
@@ -801,6 +833,9 @@ def compute_player_balance(
         WHERE cr.player_tag = ?
     """
     cg_params: list = [player_tag]
+    if active_cg:
+        cg_sql += " AND ce.season != ?"
+        cg_params.append(active_cg)
     if clan_tag:
         cg_sql += " AND ce.clan_tag = ?"
         cg_params.append(clan_tag)
@@ -821,7 +856,7 @@ def compute_player_balance(
             COALESCE(SUM(rr.capital_gold), 0) AS rw_capital_gold
         FROM rw_results rr
         JOIN rw_events re ON rr.rw_event_id = re.id
-        WHERE rr.player_tag = ?
+        WHERE rr.player_tag = ? AND re.state = 'ended'
     """
     rw_params: list = [player_tag]
     if clan_tag:
@@ -885,6 +920,7 @@ def compute_clan_balance(
     include_archived: bool = False,
 ) -> tuple[list[dict], dict]:
     """Spočítá bilanci členů klanu i souhrnný součet klanu pro zvolené období."""
+    active_cg = get_active_cg_season()
     if include_archived:
         players = conn.execute(
             """
@@ -928,7 +964,7 @@ def compute_clan_balance(
             COALESCE(SUM(CASE WHEN cp.deployed = 1 AND cp.is_mandatory = 0 THEN cp.attacks_used ELSE 0 END), 0) AS cw_vol_attacks
         FROM cw_participants cp
         JOIN cw_events ce ON cp.cw_event_id = ce.id
-        WHERE ce.clan_tag = ?
+        WHERE ce.clan_tag = ? AND ce.state = 'warEnded'
     """
     cw_params: list = [clan_tag]
     if start_compact:
@@ -949,7 +985,7 @@ def compute_clan_balance(
         FROM cwl_participants cp
         JOIN cwl_battles cb ON cp.battle_id = cb.id
         JOIN cwl_events ce ON cb.cwl_event_id = ce.id
-        WHERE ce.clan_tag = ?
+        WHERE ce.clan_tag = ? AND cb.state = 'warEnded'
     """
     cwl_params: list = [clan_tag]
     if start_compact:
@@ -992,6 +1028,9 @@ def compute_clan_balance(
         WHERE ce.clan_tag = ?
     """
     cg_params: list = [clan_tag]
+    if active_cg:
+        cg_sql += " AND ce.season != ?"
+        cg_params.append(active_cg)
     if start_compact:
         cg_sql += " AND substr(replace(ce.season, '-', ''), 1, 6) >= substr(?, 1, 6)"
         cg_params.append(start_compact)
@@ -1011,7 +1050,7 @@ def compute_clan_balance(
             COALESCE(SUM(rr.capital_gold), 0) AS rw_capital_gold
         FROM rw_results rr
         JOIN rw_events re ON rr.rw_event_id = re.id
-        WHERE re.clan_tag = ?
+        WHERE re.clan_tag = ? AND re.state = 'ended'
     """
     rw_params: list = [clan_tag]
     if start_compact:
@@ -1521,12 +1560,13 @@ def page_player_detail(
         cw_query += " ORDER BY COALESCE(ce.start_time, ce.created_at) DESC"
         cw_history = conn.execute(cw_query, cw_params).fetchall()
 
-        cw_mand_attacks_used = sum(r["attacks_used"] for r in cw_history if r["is_mandatory"] == 1)
-        cw_mand_attacks_possible = sum(2 for r in cw_history if r["is_mandatory"] == 1)
-        cw_mand_wars_count = sum(1 for r in cw_history if r["is_mandatory"] == 1)
+        ended_cw = [r for r in cw_history if r["war_state"] == "warEnded"]
+        cw_mand_attacks_used = sum(r["attacks_used"] for r in ended_cw if r["is_mandatory"] == 1)
+        cw_mand_attacks_possible = sum(2 for r in ended_cw if r["is_mandatory"] == 1)
+        cw_mand_wars_count = sum(1 for r in ended_cw if r["is_mandatory"] == 1)
         cw_pct = (cw_mand_attacks_used / cw_mand_attacks_possible * 100) if cw_mand_attacks_possible > 0 else None
 
-        cw_vol_wars = [r for r in cw_history if r["deployed"] == 1 and r["is_mandatory"] == 0]
+        cw_vol_wars = [r for r in ended_cw if r["deployed"] == 1 and r["is_mandatory"] == 0]
         cw_vol_attacks_used = sum(r["attacks_used"] for r in cw_vol_wars)
         cw_vol_wars_count = len(cw_vol_wars)
 
@@ -1563,8 +1603,9 @@ def page_player_detail(
         cwl_query += " ORDER BY ce.season DESC, cb.round_number DESC"
         cwl_history = conn.execute(cwl_query, cwl_params).fetchall()
 
-        cwl_deployed_count = sum(1 for r in cwl_history if r["deployed"] == 1)
-        cwl_attacks_done = sum(1 for r in cwl_history if r["deployed"] == 1 and r["attack_done"] == 1)
+        ended_cwl = [r for r in cwl_history if r["battle_state"] == "warEnded"]
+        cwl_deployed_count = sum(1 for r in ended_cwl if r["deployed"] == 1)
+        cwl_attacks_done = sum(1 for r in ended_cwl if r["deployed"] == 1 and r["attack_done"] == 1)
         cwl_pct = (cwl_attacks_done / cwl_deployed_count * 100) if cwl_deployed_count > 0 else None
 
         # --- Clan Games hráče ---
@@ -1593,8 +1634,9 @@ def page_player_detail(
         cg_query += " ORDER BY ce.season DESC"
         cg_history = conn.execute(cg_query, cg_params).fetchall()
 
-        cg_points_total = sum(r["points"] for r in cg_history)
-        cg_seasons_count = len(cg_history)
+        ended_cg = [r for r in cg_history if is_cg_season_ended(r["season"])]
+        cg_points_total = sum(r["points"] for r in ended_cg)
+        cg_seasons_count = len(ended_cg)
 
         # --- Raid Weekendy hráče ---
         rw_query = """
@@ -1624,10 +1666,11 @@ def page_player_detail(
         rw_query += " ORDER BY re.start_time DESC"
         rw_history = conn.execute(rw_query, rw_params).fetchall()
 
-        rw_capital_gold_total = sum(r["capital_gold"] for r in rw_history)
-        rw_attacks_used_total = sum(r["attacks_used"] for r in rw_history)
-        rw_attack_limit_total = sum(r["attack_limit"] for r in rw_history)
-        rw_weekends_count = len(rw_history)
+        ended_rw = [r for r in rw_history if r["event_state"] == "ended"]
+        rw_capital_gold_total = sum(r["capital_gold"] for r in ended_rw)
+        rw_attacks_used_total = sum(r["attacks_used"] for r in ended_rw)
+        rw_attack_limit_total = sum(r["attack_limit"] for r in ended_rw)
+        rw_weekends_count = len(ended_rw)
         rw_pct = (rw_attacks_used_total / rw_attack_limit_total * 100) if rw_attack_limit_total > 0 else None
         rw_avg_gold = round(rw_capital_gold_total / rw_weekends_count) if rw_weekends_count > 0 else 0
         rw_avg_per_attack = round(rw_capital_gold_total / rw_attacks_used_total) if rw_attacks_used_total > 0 else 0
@@ -1818,15 +1861,17 @@ def page_cw_detail(request: Request, war_id: int):
         """, (war_id,)).fetchall()
 
         # Statistiky sestavy
+        is_ongoing = (war["state"] != "warEnded")
         deployed_count = sum(1 for p in participants if p["deployed"] == 1)
         mand_possible = sum(2 for p in participants if p["is_mandatory"] == 1)
         mand_used = sum(p["attacks_used"] for p in participants if p["is_mandatory"] == 1)
-        mand_pct = (mand_used / mand_possible * 100) if mand_possible > 0 else None
+        mand_pct = (mand_used / mand_possible * 100) if (mand_possible > 0 and not is_ongoing) else None
         vol_attacks = sum(p["attacks_used"] for p in participants if p["deployed"] == 1 and p["is_mandatory"] == 0)
         missing_mand_attacks = sum((2 - p["attacks_used"]) for p in participants if p["is_mandatory"] == 1)
 
     return render(request, "cw_detail.html", {
         "war": war,
+        "is_ongoing": is_ongoing,
         "participants": participants,
         "deployed_count": deployed_count,
         "mand_possible": mand_possible,
@@ -1898,6 +1943,8 @@ def page_cwl_detail(request: Request, cwl_id: int):
                 cp.*,
                 cb.round_number,
                 cb.opponent_name,
+                cb.state AS battle_state,
+                cb.end_time AS battle_end_time,
                 p.name AS player_name
             FROM cwl_participants cp
             JOIN cwl_battles cb ON cp.battle_id = cb.id
@@ -1974,9 +2021,11 @@ def page_cg_detail(request: Request, cg_id: int):
         """, (cg_id,)).fetchall()
 
         pct = (event["clan_total_points"] / event["target_points"] * 100) if event["target_points"] else 0
+        is_ongoing = not is_cg_season_ended(event["season"])
 
     return render(request, "cg_detail.html", {
         "event": event,
+        "is_ongoing": is_ongoing,
         "results": results,
         "completion_pct": pct,
     })
@@ -2032,7 +2081,7 @@ def page_rw_detail(request: Request, rw_id: int):
         if not weekend:
             raise HTTPException(status_code=404, detail=f"Raid Weekend s ID {rw_id} nebyl nalezen.")
 
-        results = conn.execute("""
+        raw_results = conn.execute("""
             SELECT 
                 rr.*,
                 p.name AS player_name,
@@ -2043,14 +2092,45 @@ def page_rw_detail(request: Request, rw_id: int):
             ORDER BY rr.capital_gold DESC, rr.attacks_used DESC, p.name COLLATE NOCASE ASC
         """, (rw_id,)).fetchall()
 
+        clan_members = conn.execute("""
+            SELECT tag, name
+            FROM players
+            WHERE current_clan_tag = ? AND is_active = 1
+            ORDER BY name COLLATE NOCASE ASC
+        """, (weekend["clan_tag"],)).fetchall()
+
+        results = [dict(r) for r in raw_results]
+        if results:
+            seen_tags = {r["player_tag"] for r in results}
+            for m in clan_members:
+                if m["tag"] not in seen_tags:
+                    results.append({
+                        "id": None,
+                        "rw_event_id": rw_id,
+                        "player_tag": m["tag"],
+                        "player_name": m["name"],
+                        "current_clan_tag": weekend["clan_tag"],
+                        "attacks_used": 0,
+                        "attack_limit": 6,
+                        "capital_gold": 0,
+                        "manual_override": 0,
+                        "note": None,
+                    })
+
+        participants_count = sum(1 for r in results if (r["attacks_used"] or 0) > 0 or (r["capital_gold"] or 0) > 0)
         total_gold = sum(r["capital_gold"] for r in results)
         total_attacks = sum(r["attacks_used"] for r in results)
-        total_attack_limit = sum(r["attack_limit"] for r in results)
+        total_attack_limit = (len(clan_members) * 6) if clan_members else sum(r["attack_limit"] for r in results)
         avg_gold_per_attack = round(total_gold / total_attacks) if total_attacks > 0 else 0
+
+        is_ongoing = (weekend["state"] != "ended")
 
     return render(request, "rw_detail.html", {
         "weekend": weekend,
+        "is_ongoing": is_ongoing,
         "results": results,
+        "participants_count": participants_count,
+        "clan_members_count": len(clan_members),
         "total_gold": total_gold,
         "total_attacks": total_attacks,
         "total_attack_limit": total_attack_limit,
@@ -2080,8 +2160,10 @@ def page_stats(
     with get_db() as conn:
         clans = get_all_clans(conn)
 
-        # CTE dotaz pro výkonné a přesné spojení metrik bez kartézského součinu
-        cw_date_clauses = []
+        # CTE dotaz pro výkonné a přesné spojení metrik bez kartézského součinu - výhradně z již ukončených eventů
+        active_cg = get_active_cg_season()
+
+        cw_date_clauses = ["ce.state = 'warEnded'"]
         cw_params = []
         if compact_from:
             cw_date_clauses.append("COALESCE(substr(ce.start_time, 1, 8), substr(ce.preparation_start, 1, 8), replace(substr(ce.created_at, 1, 10), '-', '')) >= ?")
@@ -2091,7 +2173,7 @@ def page_stats(
             cw_params.append(compact_to)
         cw_where = ("WHERE " + " AND ".join(cw_date_clauses)) if cw_date_clauses else ""
 
-        cwl_date_clauses = []
+        cwl_date_clauses = ["cb.state = 'warEnded'"]
         cwl_params = []
         if compact_from:
             cwl_date_clauses.append("COALESCE(substr(cb.start_time, 1, 8), replace(ce.season, '-', '') || '01') >= ?")
@@ -2103,6 +2185,9 @@ def page_stats(
 
         cg_date_clauses = []
         cg_params = []
+        if active_cg:
+            cg_date_clauses.append("ce.season != ?")
+            cg_params.append(active_cg)
         if compact_from:
             cg_date_clauses.append("(replace(ce.season, '-', '') || '01') >= ?")
             cg_params.append(compact_from)
@@ -2111,7 +2196,7 @@ def page_stats(
             cg_params.append(compact_to)
         cg_where = ("WHERE " + " AND ".join(cg_date_clauses)) if cg_date_clauses else ""
 
-        rw_date_clauses = []
+        rw_date_clauses = ["re.state = 'ended'"]
         rw_params = []
         if compact_from:
             rw_date_clauses.append("substr(re.start_time, 1, 8) >= ?")

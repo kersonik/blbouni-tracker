@@ -1,0 +1,7 @@
+{% macro clan_pill(clan_name) -%}
+{%- if clan_name -%}
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap {{ clan_name|clan_badge }}">{{ clan_name }}</span>
+{%- else -%}
+<span class="text-[#8b929e]">-</span>
+{%- endif -%}
+{%- endmacro %}

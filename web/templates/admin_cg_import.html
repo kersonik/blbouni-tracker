@@ -41,10 +41,10 @@
                         required
                         class="bg-[#121418] border border-white/[0.08] rounded-md px-2.5 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 max-w-xs font-sans"
                     >
-                        <option value="">— Vyberte hráče pro spárování —</option>
+                        <option value="">- Vyberte hráče pro spárování -</option>
                         {% for p in players %}
                         <option value="{{ p.tag }}">
-                            {{ p.name }} ({{ p.tag }}) — {{ p.clan_name or 'Bez klanu' }}
+                            {{ p.name }} ({{ p.tag }}) - {{ p.clan_name or 'Bez klanu' }}
                         </option>
                         {% endfor %}
                     </select>
@@ -160,13 +160,13 @@
                 <thead>
                     <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
                         <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Sezóna</th>
-                        <th class="py-2 px-3.5">Klan</th>
-                        <th class="py-2 px-3.5 text-right">Celkem bodů</th>
-                        <th class="py-2 px-3.5 text-right">Cíl klanu</th>
-                        <th class="py-2 px-3.5">Plnění</th>
-                        <th class="py-2 px-3.5 text-right">Spárovaných</th>
-                        <th class="py-2 px-3.5 text-right">K dořešení</th>
-                        <th class="py-2 px-3.5 text-right">Detail</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Klan</th>
+                        <th class="py-2 px-3.5 text-right whitespace-nowrap">Celkem bodů</th>
+                        <th class="py-2 px-3.5 text-right whitespace-nowrap">Cíl klanu</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Plnění</th>
+                        <th class="py-2 px-3.5 text-right whitespace-nowrap">Spárovaných</th>
+                        <th class="py-2 px-3.5 text-right whitespace-nowrap">K dořešení</th>
+                        <th class="py-2 px-3.5 text-right whitespace-nowrap">Detail</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-white/[0.05]">

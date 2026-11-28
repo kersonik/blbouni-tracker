@@ -31,18 +31,18 @@
                         required
                         class="w-full bg-[#0b0c0e] border border-white/[0.08] rounded-md px-3 py-1.5 text-xs text-[#f3f4f6] focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 font-sans"
                     >
-                        <option value="">— Vyberte hráče ze seznamu —</option>
+                        <option value="">- Vyberte hráče ze seznamu -</option>
                         <optgroup label="Momentální členi">
                             {% for p in players if p.is_active %}
                             <option value="{{ p.tag }}">
-                                {{ p.name }} ({{ p.tag }}) — {{ p.clan_name or 'Bez klanu' }}
+                                {{ p.name }} ({{ p.tag }}) - {{ p.clan_name or 'Bez klanu' }}
                             </option>
                             {% endfor %}
                         </optgroup>
                         <optgroup label="Bývalí členi">
                             {% for p in players if not p.is_active %}
                             <option value="{{ p.tag }}">
-                                {{ p.name }} ({{ p.tag }}) — Bývalý člen
+                                {{ p.name }} ({{ p.tag }}) - Bývalý člen
                             </option>
                             {% endfor %}
                         </optgroup>
@@ -104,11 +104,11 @@
                 <thead>
                     <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
                         <th class="py-2 px-3.5 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Hráč</th>
-                        <th class="py-2 px-3.5">Klan</th>
-                        <th class="py-2 px-3.5">Autor</th>
-                        <th class="py-2 px-3.5">Text poznámky</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Klan</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Autor</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Text poznámky</th>
                         <th class="py-2 px-3.5 whitespace-nowrap">Datum zápisu</th>
-                        <th class="py-2 px-3.5 text-right">Akce</th>
+                        <th class="py-2 px-3.5 text-right whitespace-nowrap">Akce</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-white/[0.05]">
@@ -121,7 +121,7 @@
                             <div class="text-[11px] font-mono text-[#8b929e]">{{ n.player_tag }}</div>
                         </td>
                         <td class="py-2 px-3.5 whitespace-nowrap text-[#8b929e]">
-                            {{ n.clan_name or '—' }}
+                            {{ n.clan_name or '-' }}
                         </td>
                         <td class="py-2 px-3.5 whitespace-nowrap font-medium text-[#f3f4f6] font-mono text-[11px]">
                             {{ n.author }}

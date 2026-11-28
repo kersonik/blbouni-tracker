@@ -1,38 +1,41 @@
 {% extends "base.html" %}
+{% from "_macros.html" import clan_pill %}
 
-{% block title %}Raid Weekend {{ weekend.start_time|date_short }} – {{ weekend.end_time|date_short }} ({{ weekend.clan_name }}){% endblock %}
+{% block title %}Raid Weekend {{ weekend.start_time|date_short }} - {{ weekend.end_time|date_short }} ({{ weekend.clan_name }}){% endblock %}
 
 {% block content %}
 <div class="space-y-4">
 
     <!-- Kompaktní drobečková navigace + hlavička -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#26262e]">
         <div class="space-y-1">
             <div class="flex items-center gap-1.5 text-[11px] text-[#8b929e] font-mono">
                 <a href="/" class="hover:text-[#f3f4f6] transition-colors">Přehled</a>
                 <span>/</span>
                 <a href="/rw" class="hover:text-[#f3f4f6] transition-colors">Raid Weekend</a>
                 <span>/</span>
-                <span class="text-[#f3f4f6]">{{ weekend.clan_name }} – {{ weekend.start_time|date_short }}</span>
+                <span class="text-[#f3f4f6]">{{ weekend.clan_name }} - {{ weekend.start_time|date_short }}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ weekend.clan_name|clan_badge }}">
-                    {{ weekend.clan_name }}
-                </span>
+                {{ clan_pill(weekend.clan_name) }}
                 <h1 class="text-xl font-bold text-[#f3f4f6] tracking-tight">
-                    Raid Weekend <span class="font-mono">{{ weekend.start_time|date_short }} – {{ weekend.end_time|date_short }}</span>
+                    Raid Weekend <span class="font-mono">{{ weekend.start_time|date_short }} - {{ weekend.end_time|date_short }}</span>
                 </h1>
             </div>
         </div>
 
-        <div class="flex items-center gap-4 text-xs font-mono text-[#8b929e]">
-            <span class="uppercase">{{ 'Ukončeno' if weekend.state == 'ended' else weekend.state }}</span>
-            <span class="tabular-nums">{{ weekend.created_at|date_cz }}</span>
+        <div class="flex items-center gap-4 text-xs font-mono">
+            {% if weekend.state == 'ended' %}
+                <span class="inline-flex items-center gap-1.5 text-[#8b929e] font-semibold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-[#8b929e]"></span>Ukončeno</span>
+            {% else %}
+                <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Probíhá</span>
+            {% endif %}
+            <span class="tabular-nums text-[#8b929e]">{{ weekend.created_at|date_cz }}</span>
         </div>
     </div>
 
     <!-- Souhrnné statistiky víkendu v jednom plochém panelu -->
-    <div class="bg-[#121418] border border-white/[0.08] rounded-lg grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+    <div class="bg-[#16161a] border border-[#26262e] rounded-lg grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-[#26262e]">
         <div class="p-3.5">
             <div class="text-[11px] uppercase tracking-wider text-[#8b929e] font-medium">Celkový Raid Loot</div>
             <div class="text-lg font-bold text-[#f3f4f6] mt-0.5 font-mono tabular-nums">{{ weekend.capital_total_loot|num_cz }}</div>
@@ -40,9 +43,9 @@
         <div class="p-3.5">
             <div class="text-[11px] uppercase tracking-wider text-[#8b929e] font-medium">Zúčastněných hráčů</div>
             {% if results|length == 0 and weekend.capital_total_loot > 0 %}
-                <div class="text-xs font-medium text-[#8b929e] mt-1.5">— (bez rozpisu z API)</div>
+                <div class="text-xs font-medium text-[#8b929e] mt-1.5">Žádná data</div>
             {% else %}
-                <div class="text-lg font-bold text-[#f3f4f6] mt-0.5 font-mono tabular-nums">{{ results|length }}</div>
+                <div class="text-lg font-bold text-[#f3f4f6] mt-0.5 font-mono tabular-nums">{{ participants_count }} <span class="text-xs text-[#8b929e] font-normal">/ {{ results|length }}</span></div>
             {% endif %}
         </div>
         <div class="p-3.5">
@@ -60,12 +63,12 @@
     </div>
 
     <!-- Žebříček hráčů -->
-    <div class="space-y-2.5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    {% if results %}
+    <div class="bg-[#16161a] border border-[#26262e] rounded-lg overflow-hidden">
+        <div class="px-4 py-2.5 bg-[#111115] border-b border-[#26262e] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h2 class="text-xs font-semibold text-[#f3f4f6] uppercase tracking-wider">
                 Žebříček Capital Gold Loot ({{ results|length }})
             </h2>
-            {% if results %}
             <div class="relative w-full sm:w-60">
                 <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-[#8b929e]">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,77 +79,75 @@
                     type="text"
                     data-filter-table="#rw-results-table"
                     placeholder="Hledat hráče..."
-                    class="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#121418] border border-white/[0.08] text-xs text-[#f3f4f6] placeholder-[#8b929e] focus:border-amber-400 focus:outline-none"
+                    class="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-md bg-[#0d0d0f] border border-[#26262e] text-xs text-[#f3f4f6] placeholder-[#8b929e] focus:border-amber-400 focus:outline-none"
                 >
             </div>
-            {% endif %}
         </div>
 
-        {% if results %}
-        <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
-            <div class="overflow-x-auto">
-                <table id="rw-results-table" class="w-full text-left text-xs text-[#f3f4f6]" data-sortable>
-                    <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[11px] font-semibold tracking-wider border-b border-white/[0.08]">
-                        <tr>
-                            <th class="py-2 px-3 w-10 text-right hidden sm:table-cell" data-sort="number">#</th>
-                            <th class="py-2 px-3 text-left sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0" data-sort="text">Hráč</th>
-                            <th class="py-2 px-3 text-right font-mono" data-sort="number">Attacks</th>
-                            <th class="py-2 px-3 text-right font-mono" data-sort="number">Capital Gold</th>
-                            <th class="py-2 px-3 text-right font-mono" data-sort="number">Průměr / Attack</th>
-                            <th class="py-2 px-3 text-left" data-sort="text">Poznámka</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-white/[0.06]">
-                        {% for r in results %}
-                        {% set avg = (r.capital_gold / r.attacks_used)|round|int if r.attacks_used > 0 else 0 %}
-                        <tr class="hover:bg-[#181b21] transition-colors group">
-                            <td class="py-2 px-3 text-right text-[#8b929e] font-mono row-index tabular-nums hidden sm:table-cell">
-                                {{ loop.index }}
-                            </td>
-                            <td class="py-2 px-3 text-left whitespace-nowrap sticky left-0 bg-[#121418] group-hover:bg-[#181b21] z-10 border-r border-white/[0.06] sm:border-r-0">
-                                <a href="/players/{{ r.player_tag|clean_tag }}" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">
-                                    {{ r.player_name }}
-                                </a>
-                                <span class="ml-1.5 text-[11px] font-mono text-[#8b929e]">{{ r.player_tag }}</span>
-                            </td>
-                            <td class="py-2 px-3 text-right whitespace-nowrap font-mono font-semibold tabular-nums" data-val="{{ r.attacks_used }}">
-                                <span class="{% if r.attacks_used >= r.attack_limit %}text-emerald-400{% elif r.attacks_used > 0 %}text-amber-400{% else %}text-rose-400{% endif %}">
-                                    {{ r.attacks_used }} / {{ r.attack_limit }}
-                                </span>
-                            </td>
-                            <td class="py-2 px-3 text-right font-mono font-semibold text-[#f3f4f6] whitespace-nowrap tabular-nums" data-val="{{ r.capital_gold }}">
-                                {{ r.capital_gold|num_cz }}
-                            </td>
-                            <td class="py-2 px-3 text-right font-mono text-[#8b929e] whitespace-nowrap tabular-nums" data-val="{{ avg }}">
-                                {% if r.attacks_used > 0 %}
-                                    {{ avg|num_cz }}
-                                {% else %}
-                                    —
-                                {% endif %}
-                            </td>
-                            <td class="py-2 px-3 text-left text-[#8b929e]">
-                                {% if r.manual_override %}
-                                    <span class="text-purple-300 font-mono text-[11px] mr-1">[Ruční úprava]</span>
-                                {% endif %}
-                                {{ r.note or '—' }}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+        <div class="overflow-x-auto relative">
+            <table id="rw-results-table" class="w-full text-left text-xs text-[#f3f4f6]" data-sortable>
+                <thead class="bg-[#0d0d0f] text-[#8b929e] uppercase text-[11px] font-semibold tracking-wider border-b border-[#26262e]">
+                    <tr>
+                        <th class="py-2.5 px-3 text-left sticky-player-col whitespace-nowrap" data-sort="text">Hráč</th>
+                        <th class="py-2.5 px-3 text-right font-mono whitespace-nowrap" data-sort="number">Attacks</th>
+                        <th class="py-2.5 px-3 text-right font-mono whitespace-nowrap" data-sort="number">Capital Gold</th>
+                        <th class="py-2.5 px-3 text-right font-mono whitespace-nowrap" data-sort="number">Průměr / Attack</th>
+                        <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Poznámka</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#26262e]">
+                    {% for r in results %}
+                    {% set avg = (r.capital_gold / r.attacks_used)|round|int if r.attacks_used > 0 else 0 %}
+                    <tr class="hover:bg-[#1d1d22] transition-colors group">
+                        <td class="py-2 px-3 text-left whitespace-nowrap sticky-player-col transition-colors" data-val="{{ r.player_name }}">
+                            <a href="/players/{{ r.player_tag|clean_tag }}" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">
+                                {{ r.player_name }}
+                            </a>
+                            <div class="text-[11px] font-mono text-[#8b929e]">{{ r.player_tag }}</div>
+                        </td>
+                        <td class="py-2 px-3 text-right whitespace-nowrap font-mono font-semibold tabular-nums" data-val="{{ r.attacks_used }}">
+                            {% if weekend.state == 'ended' %}
+                            <span class="{% if r.attacks_used >= r.attack_limit %}text-emerald-400{% elif r.attacks_used > 0 %}text-amber-400{% else %}text-rose-400{% endif %}">
+                                {{ r.attacks_used }} / {{ r.attack_limit }}
+                            </span>
+                            {% else %}
+                            <span class="{% if r.attacks_used >= r.attack_limit %}text-emerald-400{% else %}text-[#f3f4f6]{% endif %}">
+                                {{ r.attacks_used }} / {{ r.attack_limit }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 text-right font-mono font-semibold whitespace-nowrap tabular-nums {% if r.capital_gold == 0 %}text-[#8b929e]{% else %}text-[#f3f4f6]{% endif %}" data-val="{{ r.capital_gold }}">
+                            {{ r.capital_gold|num_cz }}
+                        </td>
+                        <td class="py-2 px-3 text-right font-mono text-[#8b929e] whitespace-nowrap tabular-nums" data-val="{{ avg }}">
+                            {% if r.attacks_used > 0 %}
+                                {{ avg|num_cz }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 text-left text-[#8b929e]">
+                            {% if r.manual_override %}
+                                <span class="text-purple-300 font-mono text-[11px] mr-1">[Ruční úprava]</span>
+                            {% endif %}
+                            {{ r.note or '-' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-        {% else %}
-        <div class="py-8 px-4 text-center bg-[#121418] border border-white/[0.08] rounded-lg space-y-1.5">
-            <div class="text-xs font-semibold text-[#f3f4f6]">
-                Pro tento starší víkend není v CoC API k dispozici historický rozpis po jednotlivých hráčích.
-            </div>
-            <p class="text-xs text-[#8b929e] max-w-xl mx-auto">
-                Supercell API poskytuje jmennou soupisku účastníků pouze pro aktuální/poslední odehraný víkend. Podrobný rozpis po hráčích se ukládá automaticky od spuštění klanové synchronizace.
-            </p>
-        </div>
-        {% endif %}
     </div>
+    {% else %}
+    <div class="py-8 px-4 text-center bg-[#16161a] border border-[#26262e] rounded-lg space-y-1.5">
+        <div class="text-xs font-semibold text-[#f3f4f6]">
+            Žádná data
+        </div>
+        <p class="text-xs text-[#8b929e] max-w-xl mx-auto">
+            Pro tento starší víkend není k dispozici rozpis po jednotlivých hráčích.
+        </p>
+    </div>
+    {% endif %}
 
 </div>
 {% endblock %}

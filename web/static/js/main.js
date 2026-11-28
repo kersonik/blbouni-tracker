@@ -1,5 +1,5 @@
 /**
- * BLBOUNI Clash of Clans — Moderní frontend JS
+ * BLBOUNI Clash of Clans - Moderní frontend JS
  * Bez emoji, čisté SVG ikony, rychlé klientské řazení, kopírování do schránky a filtry.
  */
 
@@ -141,11 +141,11 @@ function fallbackCopy(text, callback) {
 }
 
 /**
- * 3. Klientské řazení tabulek (Table Sort) s čistými SVG indikátory
+ * 3. Klientské řazení tabulek (Table Sort) + mobilní quick-sort pilulky
  */
-const SVG_SORT_NEUTRAL = '<svg class="w-3.5 h-3.5 text-zinc-600 inline-block ml-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>';
-const SVG_SORT_ASC = '<svg class="w-3.5 h-3.5 text-amber-400 inline-block ml-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M5 15l7-7 7 7"/></svg>';
-const SVG_SORT_DESC = '<svg class="w-3.5 h-3.5 text-amber-400 inline-block ml-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M19 9l-7 7-7-7"/></svg>';
+const SORT_ICON_NEUTRAL = "↕";
+const SORT_ICON_ASC = "↑";
+const SORT_ICON_DESC = "↓";
 
 function clanRank(val) {
     const clean = (val || "").trim().toUpperCase();
@@ -168,8 +168,8 @@ function compareClans(valA, valB) {
 }
 
 function parseNumeric(str) {
-    if (!str || str === "—" || str === "-" || str === "N/A") return -999999999;
-    
+    if (!str || str === "-" || str === "-" || str === "N/A") return -999999999;
+
     // Formát zlomku: "18 / 20" nebo "18/20"
     if (str.includes("/") && !str.includes(".")) {
         const parts = str.split("/");
@@ -190,76 +190,96 @@ function initTableSorting() {
     const tables = document.querySelectorAll("table[data-sortable]");
 
     tables.forEach((table) => {
-        const headers = table.querySelectorAll("thead th[data-sort]");
+        const headers = Array.from(table.querySelectorAll("thead th"));
+
         let currentSortCol = -1;
         let isAscending = true;
 
+        function sortByColumn(colIndex) {
+            const header = headers[colIndex];
+            if (!header || !header.hasAttribute("data-sort")) return;
+
+            const tbody = table.querySelector("tbody");
+            if (!tbody) return;
+
+            const rows = Array.from(tbody.querySelectorAll("tr:not(.no-filter)"));
+            if (rows.length <= 1) return;
+
+            const sortType = header.getAttribute("data-sort") || "text";
+
+            if (currentSortCol === colIndex) {
+                isAscending = !isAscending;
+            } else {
+                currentSortCol = colIndex;
+                isAscending = sortType === "text" || sortType === "clan";
+            }
+
+            // Aktualizace hlaviček tabulky
+            headers.forEach((h, idx) => {
+                if (!h.hasAttribute("data-sort")) return;
+                const ind = h.querySelector(".sort-indicator");
+                if (idx === colIndex) {
+                    h.classList.add("text-amber-400");
+                    if (ind) {
+                        ind.textContent = isAscending ? SORT_ICON_ASC : SORT_ICON_DESC;
+                        ind.className = "sort-indicator ml-1 font-mono text-amber-400";
+                    }
+                } else {
+                    h.classList.remove("text-amber-400");
+                    if (ind) {
+                        ind.textContent = SORT_ICON_NEUTRAL;
+                        ind.className = "sort-indicator ml-1 font-mono text-[#8b929e] opacity-70";
+                    }
+                }
+            });
+
+            rows.sort((rowA, rowB) => {
+                const cellA = rowA.children[colIndex];
+                const cellB = rowB.children[colIndex];
+                if (!cellA || !cellB) return 0;
+
+                const valA = (cellA.getAttribute("data-val") ?? cellA.textContent).trim();
+                const valB = (cellB.getAttribute("data-val") ?? cellB.textContent).trim();
+
+                if (sortType === "clan") {
+                    const res = compareClans(valA, valB);
+                    return isAscending ? res : -res;
+                } else if (sortType === "number" || sortType === "percent") {
+                    const numA = parseNumeric(valA);
+                    const numB = parseNumeric(valB);
+                    if (isNaN(numA) && isNaN(numB)) return 0;
+                    if (isNaN(numA)) return isAscending ? -1 : 1;
+                    if (isNaN(numB)) return isAscending ? 1 : -1;
+                    return isAscending ? numA - numB : numB - numA;
+                } else {
+                    return isAscending
+                        ? valA.localeCompare(valB, "cs", { sensitivity: "base" })
+                        : valB.localeCompare(valA, "cs", { sensitivity: "base" });
+                }
+            });
+
+            rows.forEach((row, i) => {
+                tbody.appendChild(row);
+                const indexCell = row.querySelector(".row-index");
+                if (indexCell) {
+                    indexCell.textContent = (i + 1).toString();
+                }
+            });
+        }
+
         headers.forEach((header, colIndex) => {
+            if (!header.hasAttribute("data-sort")) return;
+
             header.classList.add("cursor-pointer", "select-none", "hover:text-amber-400", "transition-colors");
-            
+
             if (!header.querySelector(".sort-indicator")) {
                 const indicator = document.createElement("span");
-                indicator.className = "sort-indicator inline-flex items-center";
-                indicator.innerHTML = SVG_SORT_NEUTRAL;
+                indicator.className = "sort-indicator ml-1 font-mono text-[#8b929e] opacity-70";
+                indicator.textContent = SORT_ICON_NEUTRAL;
                 header.appendChild(indicator);
             }
 
-            header.addEventListener("click", () => {
-                const tbody = table.querySelector("tbody");
-                if (!tbody) return;
-
-                const rows = Array.from(tbody.querySelectorAll("tr:not(.no-filter)"));
-                if (rows.length <= 1) return;
-
-                if (currentSortCol === colIndex) {
-                    isAscending = !isAscending;
-                } else {
-                    currentSortCol = colIndex;
-                    isAscending = true;
-                }
-
-                headers.forEach((h, idx) => {
-                    const ind = h.querySelector(".sort-indicator");
-                    if (ind) {
-                        ind.innerHTML = idx === colIndex ? (isAscending ? SVG_SORT_ASC : SVG_SORT_DESC) : SVG_SORT_NEUTRAL;
-                    }
-                });
-
-                const sortType = header.getAttribute("data-sort") || "text";
-
-                rows.sort((rowA, rowB) => {
-                    const cellA = rowA.children[colIndex];
-                    const cellB = rowB.children[colIndex];
-                    if (!cellA || !cellB) return 0;
-
-                    const valA = cellA.getAttribute("data-val") || cellA.textContent.trim();
-                    const valB = cellB.getAttribute("data-val") || cellB.textContent.trim();
-
-                    if (sortType === "clan") {
-                        const res = compareClans(valA, valB);
-                        return isAscending ? res : -res;
-                    } else if (sortType === "number" || sortType === "percent") {
-                        const numA = parseNumeric(valA);
-                        const numB = parseNumeric(valB);
-                        if (isNaN(numA) && isNaN(numB)) return 0;
-                        if (isNaN(numA)) return isAscending ? -1 : 1;
-                        if (isNaN(numB)) return isAscending ? 1 : -1;
-                        return isAscending ? numA - numB : numB - numA;
-                    } else {
-                        return isAscending
-                            ? valA.localeCompare(valB, "cs", { sensitivity: "base", numeric: true })
-                            : valB.localeCompare(valA, "cs", { sensitivity: "base", numeric: true });
-                    }
-                });
-
-                rows.forEach((row, i) => {
-                    tbody.appendChild(row);
-                    const indexCell = row.querySelector(".row-index");
-                    if (indexCell) {
-                        indexCell.textContent = (i + 1).toString();
-                    }
-                });
-            });
+            header.addEventListener("click", () => sortByColumn(colIndex));
         });
     });
 }

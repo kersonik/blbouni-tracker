@@ -27,10 +27,10 @@
     </script>
     <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body class="bg-[#0b0c0e] text-[#f3f4f6] min-h-screen flex flex-col font-sans antialiased selection:bg-amber-400/20 selection:text-amber-200">
+<body class="bg-[#0d0d0f] text-[#f3f4f6] min-h-screen flex flex-col font-sans antialiased selection:bg-amber-400/20 selection:text-amber-200 overflow-x-hidden">
 
     <!-- Horní navigační lišta -->
-    <header class="sticky top-0 z-50 bg-[#0b0c0e] border-b border-white/[0.08]">
+    <header class="sticky top-0 z-50 bg-[#0d0d0f] border-b border-[#26262e]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-[54px] gap-3">
                 <!-- Logo -->
@@ -91,7 +91,7 @@
                             placeholder="Hledat hráče... /"
                             aria-label="Hledat hráče"
                             aria-controls="cmd-search-results"
-                            class="w-full pl-8 pr-9 py-1.5 rounded-md bg-[#121418] border border-white/[0.08] focus:border-amber-400 focus:outline-none text-xs text-[#f3f4f6] placeholder-[#8b929e] transition-colors"
+                            class="w-full min-h-[38px] pl-8 pr-9 py-1.5 rounded-md bg-[#16161a] border border-[#26262e] focus:border-amber-400 focus:outline-none text-xs text-[#f3f4f6] placeholder-[#8b929e] transition-colors"
                         >
                         <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
                             <button
@@ -104,12 +104,12 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                             </button>
-                            <kbd id="cmd-search-hint" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-[#0b0c0e] border border-white/[0.08] text-[10px] font-mono text-[#8b929e] select-none">
+                            <kbd id="cmd-search-hint" class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-[#0d0d0f] border border-[#26262e] text-[10px] font-mono text-[#8b929e] select-none">
                                 /
                             </kbd>
                         </div>
-                        <div id="cmd-search-results" role="listbox" class="hidden absolute right-0 mt-1.5 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-[#121418] border border-white/[0.12] rounded-lg z-50 overflow-hidden">
-                            <div class="px-3 py-2 bg-[#0b0c0e] border-b border-white/[0.06] text-[11px] text-[#8b929e] font-mono">
+                        <div id="cmd-search-results" role="listbox" class="hidden absolute right-0 mt-1.5 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-[#16161a] border border-[#3a3a46] rounded-lg z-50 overflow-hidden">
+                            <div class="px-3 py-2 bg-[#0d0d0f] border-b border-[#26262e] text-[11px] text-[#8b929e] font-mono">
                                 Zkratky: <span class="text-[#f3f4f6]">bilance &lt;jméno&gt;</span> · <span class="text-[#f3f4f6]">absence &lt;jméno&gt;</span>
                             </div>
                         </div>
@@ -124,7 +124,7 @@
 
                     <!-- Mobilní menu tlačítko -->
                     <div class="flex lg:hidden flex-shrink-0">
-                        <button id="mobile-menu-btn" type="button" class="p-1.5 rounded-md text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21] border border-white/[0.08] transition-colors focus:outline-none" aria-label="Otevřít navigaci">
+                        <button id="mobile-menu-btn" type="button" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-md text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22] border border-[#26262e] transition-colors focus:outline-none" aria-label="Otevřít navigaci">
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
@@ -134,29 +134,29 @@
             </div>
 
             <!-- Mobilní rozbalovací navigace -->
-            <div id="mobile-menu" class="hidden lg:hidden py-2.5 border-t border-white/[0.08] space-y-1 text-xs font-medium">
-                <a href="/" class="block px-3 py-1.5 rounded-md {% if request.url.path == '/' %}bg-[#121418] text-amber-400 font-semibold border border-white/[0.08]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21]{% endif %}">
+            <div id="mobile-menu" class="hidden lg:hidden py-2.5 border-t border-[#26262e] space-y-1 text-xs font-medium">
+                <a href="/" class="flex items-center min-h-[42px] px-3 py-2 rounded-md {% if request.url.path == '/' %}bg-[#16161a] text-amber-400 font-semibold border border-[#26262e]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22]{% endif %}">
                     Přehled
                 </a>
-                <a href="/players" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/players') %}bg-[#121418] text-amber-400 font-semibold border border-white/[0.08]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21]{% endif %}">
+                <a href="/players" class="flex items-center min-h-[42px] px-3 py-2 rounded-md {% if request.url.path.startswith('/players') %}bg-[#16161a] text-amber-400 font-semibold border border-[#26262e]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22]{% endif %}">
                     Hráči
                 </a>
-                <a href="/absences" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/absences') %}bg-[#121418] text-amber-400 font-semibold border border-white/[0.08]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21]{% endif %}">
+                <a href="/absences" class="flex items-center min-h-[42px] px-3 py-2 rounded-md {% if request.url.path.startswith('/absences') %}bg-[#16161a] text-amber-400 font-semibold border border-[#26262e]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22]{% endif %}">
                     Aktivita &amp; Absence
                 </a>
-                <a href="/cw" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/cw') and not request.url.path.startswith('/cwl') %}bg-[#121418] text-amber-400 font-semibold border border-white/[0.08]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21]{% endif %}">
+                <a href="/cw" class="flex items-center min-h-[42px] px-3 py-2 rounded-md {% if request.url.path.startswith('/cw') and not request.url.path.startswith('/cwl') %}bg-[#16161a] text-amber-400 font-semibold border border-[#26262e]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22]{% endif %}">
                     Clan Wars
                 </a>
-                <a href="/cwl" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/cwl') %}bg-[#121418] text-amber-400 font-semibold border border-white/[0.08]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21]{% endif %}">
+                <a href="/cwl" class="flex items-center min-h-[42px] px-3 py-2 rounded-md {% if request.url.path.startswith('/cwl') %}bg-[#16161a] text-amber-400 font-semibold border border-[#26262e]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22]{% endif %}">
                     War League
                 </a>
-                <a href="/cg" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/cg') %}bg-[#121418] text-amber-400 font-semibold border border-white/[0.08]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21]{% endif %}">
+                <a href="/cg" class="flex items-center min-h-[42px] px-3 py-2 rounded-md {% if request.url.path.startswith('/cg') %}bg-[#16161a] text-amber-400 font-semibold border border-[#26262e]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22]{% endif %}">
                     Clan Games
                 </a>
-                <a href="/rw" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/rw') %}bg-[#121418] text-amber-400 font-semibold border border-white/[0.08]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21]{% endif %}">
+                <a href="/rw" class="flex items-center min-h-[42px] px-3 py-2 rounded-md {% if request.url.path.startswith('/rw') %}bg-[#16161a] text-amber-400 font-semibold border border-[#26262e]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22]{% endif %}">
                     Raid Weekend
                 </a>
-                <a href="/stats" class="block px-3 py-1.5 rounded-md {% if request.url.path.startswith('/stats') %}bg-[#121418] text-amber-400 font-semibold border border-white/[0.08]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#181b21]{% endif %}">
+                <a href="/stats" class="flex items-center min-h-[42px] px-3 py-2 rounded-md {% if request.url.path.startswith('/stats') %}bg-[#16161a] text-amber-400 font-semibold border border-[#26262e]{% else %}text-[#8b929e] hover:text-[#f3f4f6] hover:bg-[#1d1d22]{% endif %}">
                     Statistiky
                 </a>
             </div>
@@ -169,7 +169,7 @@
     </main>
 
     <!-- Zápatí webu -->
-    <footer class="bg-[#0b0c0e] border-t border-white/[0.08] text-[#8b929e] text-xs py-5 mt-12">
+    <footer class="bg-[#0d0d0f] border-t border-[#26262e] text-[#8b929e] text-xs py-5 mt-12">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <span class="font-semibold text-[#f3f4f6]">BLBOUNI</span>
@@ -181,9 +181,6 @@
                 <button type="button" data-copy="#2YVQ9J2Y2" class="font-mono hover:text-amber-400 transition-colors" title="Kopírovat tag klanu">#2YVQ9J2Y2</button>
                 <span class="text-zinc-700">/</span>
                 <button type="button" data-copy="#2GUC8CRC8" class="font-mono hover:text-amber-400 transition-colors" title="Kopírovat tag klanu">#2GUC8CRC8</button>
-            </div>
-            <div class="text-[#8b929e] text-[11px] font-mono">
-                Supercell API
             </div>
         </div>
     </footer>

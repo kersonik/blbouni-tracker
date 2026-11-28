@@ -81,7 +81,7 @@
                         <th class="py-2 px-3.5 whitespace-nowrap">Klan</th>
                         <th class="py-2 px-3.5 whitespace-nowrap">Rozsah</th>
                         <th class="py-2 px-3.5 whitespace-nowrap">Stav</th>
-                        <th class="py-2 px-3.5">Zpráva</th>
+                        <th class="py-2 px-3.5 whitespace-nowrap">Zpráva</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-white/[0.05]">
@@ -128,12 +128,12 @@
                             {% else %}
                             <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-[#8b929e] uppercase">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#8b929e]"></span>
-                                {{ s.status or '—' }}
+                                {{ s.status or '-' }}
                             </span>
                             {% endif %}
                         </td>
                         <td class="py-2 px-3.5 text-[#f3f4f6] break-words max-w-xl">
-                            {{ s.message or '—' }}
+                            {{ s.message or '-' }}
                         </td>
                     </tr>
                     {% else %}

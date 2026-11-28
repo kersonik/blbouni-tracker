@@ -46,19 +46,19 @@
                 {% if event_type == 'cw' %}
                     {% for ev in cw_events %}
                     <option value="{{ ev.id }}" {% if selected_event and selected_event.id == ev.id %}selected{% endif %}>
-                        #{{ ev.id }} — {{ ev.clan_name }} vs {{ ev.opponent_name or 'Neznámý soupeř' }} ({{ ev.start_time | date_cz }}) [{{ ev.state }}]
+                        #{{ ev.id }} - {{ ev.clan_name }} vs {{ ev.opponent_name or 'Neznámý soupeř' }} ({{ ev.start_time | date_cz }}) [{{ ev.state }}]
                     </option>
                     {% endfor %}
                 {% elif event_type == 'cwl' %}
                     {% for b in cwl_battles %}
                     <option value="{{ b.id }}" {% if selected_event and selected_event.id == b.id %}selected{% endif %}>
-                        Kolo {{ b.round_number }} ({{ b.season }}) — {{ b.clan_name }} vs {{ b.opponent_name or 'Neznámý' }} [{{ b.state }}]
+                        Kolo {{ b.round_number }} ({{ b.season }}) - {{ b.clan_name }} vs {{ b.opponent_name or 'Neznámý' }} [{{ b.state }}]
                     </option>
                     {% endfor %}
                 {% elif event_type == 'rw' %}
                     {% for rw in rw_events %}
                     <option value="{{ rw.id }}" {% if selected_event and selected_event.id == rw.id %}selected{% endif %}>
-                        #{{ rw.id }} — {{ rw.clan_name }} ({{ rw.start_time | date_short }}) [{{ rw.state }}]
+                        #{{ rw.id }} - {{ rw.clan_name }} ({{ rw.start_time | date_short }}) [{{ rw.state }}]
                     </option>
                     {% endfor %}
                 {% endif %}
@@ -99,21 +99,21 @@
                     <tr class="bg-[#0b0c0e] border-b border-white/[0.08] text-[10px] font-semibold text-[#8b929e] uppercase tracking-wider">
                         <th class="py-2 px-3 whitespace-nowrap sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0">Hráč</th>
                         {% if event_type == 'cw' %}
-                            <th class="py-2 px-3">Nasazen</th>
-                            <th class="py-2 px-3">Pref</th>
-                            <th class="py-2 px-3">Povinná účast</th>
-                            <th class="py-2 px-3">Odehrané Attacks</th>
+                            <th class="py-2 px-3 whitespace-nowrap">Nasazen</th>
+                            <th class="py-2 px-3 whitespace-nowrap">Pref</th>
+                            <th class="py-2 px-3 whitespace-nowrap">Povinná účast</th>
+                            <th class="py-2 px-3 whitespace-nowrap">Odehrané Attacks</th>
                         {% elif event_type == 'cwl' %}
-                            <th class="py-2 px-3">Nasazen v kole</th>
-                            <th class="py-2 px-3">Odehrál Attack</th>
+                            <th class="py-2 px-3 whitespace-nowrap">Nasazen v kole</th>
+                            <th class="py-2 px-3 whitespace-nowrap">Odehrál Attack</th>
                         {% elif event_type == 'rw' %}
-                            <th class="py-2 px-3 text-right">Attacks</th>
-                            <th class="py-2 px-3">Limit Attacks</th>
-                            <th class="py-2 px-3 text-right">Capital Gold</th>
+                            <th class="py-2 px-3 text-right whitespace-nowrap">Attacks</th>
+                            <th class="py-2 px-3 whitespace-nowrap">Limit Attacks</th>
+                            <th class="py-2 px-3 text-right whitespace-nowrap">Capital Gold</th>
                         {% endif %}
-                        <th class="py-2 px-3">Poznámka / Omluvenka</th>
-                        <th class="py-2 px-3">Stav záznamu</th>
-                        <th class="py-2 px-3 text-right">Uložit</th>
+                        <th class="py-2 px-3 whitespace-nowrap">Poznámka / Omluvenka</th>
+                        <th class="py-2 px-3 whitespace-nowrap">Stav záznamu</th>
+                        <th class="py-2 px-3 text-right whitespace-nowrap">Uložit</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-white/[0.05]">
@@ -142,7 +142,7 @@
                                 {% elif p.war_preference == 'out' %}
                                     <span class="text-rose-400 font-semibold">OUT</span>
                                 {% else %}
-                                    <span class="text-[#8b929e]">—</span>
+                                    <span class="text-[#8b929e]">-</span>
                                 {% endif %}
                             </td>
                             <form method="POST" action="/admin/overrides/cw/{{ p.id }}">

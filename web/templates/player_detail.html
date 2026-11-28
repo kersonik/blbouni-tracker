@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import clan_pill %}
 
 {% block title %}{{ player.name }} ({{ player.tag }}){% endblock %}
 
@@ -33,8 +34,8 @@
             <span class="text-zinc-700">·</span>
 
             {% if player.clan_name %}
-            <a href="/clans/{{ player.current_clan_tag|clean_tag }}" class="text-xs font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">
-                {{ player.clan_name }}
+            <a href="/clans/{{ player.current_clan_tag|clean_tag }}" class="inline-block hover:opacity-85 transition-opacity">
+                {{ clan_pill(player.clan_name) }}
             </a>
             {% else %}
             <span class="text-xs text-[#8b929e]">Bez klanu</span>
@@ -73,7 +74,7 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>OUT
             </span>
             {% else %}
-            <span class="text-xs font-mono text-[#8b929e]">War Pref: —</span>
+            <span class="text-xs font-mono text-[#8b929e]">War Pref: -</span>
             {% endif %}
 
             <span class="text-zinc-700">·</span>
@@ -183,7 +184,7 @@
                 </div>
                 <div class="mt-1.5 text-[11px] text-[#8b929e] font-mono tabular-nums flex justify-between">
                     <span>Dobr.: {{ b.cw_vol_attacks or 0 }}</span>
-                    <span>Stars: {{ b.cw_stars if b.cw_stars is not none else '—' }}</span>
+                    <span>Stars: {{ b.cw_stars if b.cw_stars is not none else '-' }}</span>
                 </div>
             </div>
 
@@ -202,7 +203,7 @@
                 </div>
                 <div class="mt-1.5 text-[11px] text-[#8b929e] font-mono tabular-nums flex justify-between">
                     <span>Attacks</span>
-                    <span>Stars: {{ b.cwl_stars if b.cwl_stars is not none else '—' }}</span>
+                    <span>Stars: {{ b.cwl_stars if b.cwl_stars is not none else '-' }}</span>
                 </div>
             </div>
 
@@ -296,7 +297,7 @@
                         {% endif %}
 
                         {% if ev.clan_name %}
-                        <span class="text-[#8b929e] font-medium whitespace-nowrap">{{ ev.clan_name }}</span>
+                        {{ clan_pill(ev.clan_name) }}
                         {% endif %}
 
                         <span class="text-zinc-700">·</span>
@@ -306,9 +307,9 @@
                         {% elif et == 'leave' %}
                         <span class="text-[#8b929e] font-mono">{{ ev.old_value or 'Opustil klan' }}</span>
                         {% elif ev.category == 'role_change' or et == 'role_change' %}
-                        <span class="font-mono text-[#8b929e]">{{ role_labels.get((ev.old_value or '')|lower, ev.old_value or '—') }}</span>
+                        <span class="font-mono text-[#8b929e]">{{ role_labels.get((ev.old_value or '')|lower, ev.old_value or '-') }}</span>
                         <span class="text-amber-400">→</span>
-                        <span class="font-mono text-[#f3f4f6] font-semibold">{{ role_labels.get((ev.new_value or '')|lower, ev.new_value or '—') }}</span>
+                        <span class="font-mono text-[#f3f4f6] font-semibold">{{ role_labels.get((ev.new_value or '')|lower, ev.new_value or '-') }}</span>
                         {% elif ev.category == 'missed_attack' %}
                         <span class="text-[#f3f4f6]">vs {{ ev.opponent_name or 'Neznámý soupeř' }}</span>
                         <span class="font-mono font-bold tabular-nums {% if ev.is_excused %}text-amber-400{% else %}text-rose-400{% endif %}">
@@ -376,17 +377,17 @@
                     <table class="w-full text-left text-xs text-[#f3f4f6]">
                         <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[10px] font-semibold border-b border-white/[0.08]">
                             <tr>
-                                <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">Soupeř</th>
-                                <th class="py-2.5 px-3 text-left">Datum</th>
-                                <th class="py-2.5 px-3 text-left">Stav</th>
-                                <th class="py-2.5 px-3 text-left">Pref.</th>
-                                <th class="py-2.5 px-3 text-left">Nasazen</th>
-                                <th class="py-2.5 px-3 text-left">Účast</th>
-                                <th class="py-2.5 px-3 text-left">1. Attack</th>
-                                <th class="py-2.5 px-3 text-left">2. Attack</th>
-                                <th class="py-2.5 px-3 text-right font-mono">Attacks</th>
-                                <th class="py-2.5 px-3 text-left">Poznámka</th>
-                                <th class="py-2.5 px-3 text-right">Detail</th>
+                                <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 whitespace-nowrap">Soupeř</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Datum</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Stav</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Pref.</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Nasazen</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Účast</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">1. Attack</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">2. Attack</th>
+                                <th class="py-2.5 px-3 text-right font-mono whitespace-nowrap">Attacks</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Poznámka</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Detail</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
@@ -394,26 +395,26 @@
                             <tr class="hover:bg-[#181b21] transition-colors group">
                                 <td class="py-2 px-3 whitespace-nowrap sticky left-0 bg-[#121418] group-hover:bg-[#181b21] z-10 border-r border-white/[0.06] sm:border-r-0 transition-colors">
                                     <div class="font-semibold text-[#f3f4f6]">{{ cw.opponent_name or 'Neznámý soupeř' }}</div>
-                                    <div class="text-[10px] text-[#8b929e]">{{ cw.clan_name }}</div>
+                                    <div class="mt-0.5">{{ clan_pill(cw.clan_name) }}</div>
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap text-[#8b929e] font-mono tabular-nums">{{ cw.start_time|date_cz }}</td>
                                 <td class="py-2 px-3 whitespace-nowrap">
                                     {% if cw.war_state == 'preparation' %}
                                     <span class="text-sky-400">Příprava</span>
                                     {% elif cw.war_state == 'inWar' %}
-                                    <span class="text-rose-400">Bojový den</span>
+                                    <span class="text-amber-400 font-medium">Bojový den (Probíhá)</span>
                                     {% else %}
                                     <span class="text-[#8b929e]">Ukončeno</span>
                                     {% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap font-mono font-semibold">
-                                    {% if cw.war_preference == 'in' %}<span class="text-emerald-400">IN</span>{% elif cw.war_preference == 'out' %}<span class="text-rose-400">OUT</span>{% else %}<span class="text-[#8b929e]">—</span>{% endif %}
+                                    {% if cw.war_preference == 'in' %}<span class="text-emerald-400">IN</span>{% elif cw.war_preference == 'out' %}<span class="text-rose-400">OUT</span>{% else %}<span class="text-[#8b929e]">-</span>{% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap">
                                     {% if cw.deployed %}<span class="text-emerald-400">Ano</span>{% else %}<span class="text-[#8b929e]">Ne</span>{% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap">
-                                    {% if cw.is_mandatory %}<span class="text-amber-400 font-medium">Povinné</span>{% elif cw.deployed %}<span class="text-[#8b929e]">Dobrovolné</span>{% else %}<span class="text-[#8b929e]">—</span>{% endif %}
+                                    {% if cw.is_mandatory %}<span class="text-amber-400 font-medium">Povinné</span>{% elif cw.deployed %}<span class="text-[#8b929e]">Dobrovolné</span>{% else %}<span class="text-[#8b929e]">-</span>{% endif %}
                                 </td>
                                 <td class="py-2 px-3 whitespace-nowrap">
                                     {% if cw.attack_1_done %}<span class="text-emerald-400">Odehrán</span>{% else %}<span class="text-[#8b929e]">Ne</span>{% endif %}
@@ -423,12 +424,16 @@
                                 </td>
                                 <td class="py-2 px-3 text-right font-mono font-bold whitespace-nowrap tabular-nums">
                                     {% if cw.deployed %}
-                                    <span class="{% if cw.attacks_used == 2 %}text-emerald-400{% elif cw.attacks_used == 1 %}text-amber-400{% else %}text-rose-400{% endif %}">{{ cw.attacks_used }}/2</span>
+                                        {% if cw.war_state == 'warEnded' %}
+                                            <span class="{% if cw.attacks_used == 2 %}text-emerald-400{% elif cw.attacks_used == 1 %}text-amber-400{% else %}text-rose-400{% endif %}">{{ cw.attacks_used }}/2</span>
+                                        {% else %}
+                                            <span class="{% if cw.attacks_used == 2 %}text-emerald-400{% else %}text-[#f3f4f6]{% endif %}">{{ cw.attacks_used }}/2</span>
+                                        {% endif %}
                                     {% else %}
-                                    <span class="text-[#8b929e]">—</span>
+                                        <span class="text-[#8b929e]">-</span>
                                     {% endif %}
                                 </td>
-                                <td class="py-2 px-3 text-[#8b929e]">{{ cw.note or '—' }}</td>
+                                <td class="py-2 px-3 text-[#8b929e]">{{ cw.note or '-' }}</td>
                                 <td class="py-2 px-3 text-right whitespace-nowrap">
                                     <a href="/cw/{{ cw.event_id }}" class="text-amber-400 hover:text-amber-300 font-medium">Detail →</a>
                                 </td>
@@ -451,13 +456,13 @@
                     <table class="w-full text-left text-xs text-[#f3f4f6]">
                         <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[10px] font-semibold border-b border-white/[0.08]">
                             <tr>
-                                <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">Sezóna</th>
-                                <th class="py-2.5 px-3 text-right">Kolo</th>
-                                <th class="py-2.5 px-3 text-left">Soupeř</th>
-                                <th class="py-2.5 px-3 text-left">Nasazen</th>
-                                <th class="py-2.5 px-3 text-left">Attack odehrán</th>
-                                <th class="py-2.5 px-3 text-left">Poznámka</th>
-                                <th class="py-2.5 px-3 text-right">Detail</th>
+                                <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 whitespace-nowrap">Sezóna</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Kolo</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Soupeř</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Nasazen</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Attack odehrán</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Poznámka</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Detail</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
@@ -467,8 +472,16 @@
                                 <td class="py-2 px-3 text-right font-mono tabular-nums">{{ cwl.round_number }}</td>
                                 <td class="py-2 px-3">{{ cwl.opponent_name or 'Neznámý' }}</td>
                                 <td class="py-2 px-3">{% if cwl.deployed %}<span class="text-emerald-400">Ano</span>{% else %}<span class="text-[#8b929e]">Ne</span>{% endif %}</td>
-                                <td class="py-2 px-3">{% if cwl.attack_done %}<span class="text-emerald-400">Odehrán</span>{% else %}<span class="text-rose-400">Ne</span>{% endif %}</td>
-                                <td class="py-2 px-3 text-[#8b929e]">{{ cwl.note or '—' }}</td>
+                                <td class="py-2 px-3">
+                                    {% if cwl.attack_done %}
+                                        <span class="text-emerald-400">Odehrán</span>
+                                    {% elif cwl.battle_state == 'warEnded' %}
+                                        <span class="text-rose-400">Ne</span>
+                                    {% else %}
+                                        <span class="text-[#8b929e]">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 px-3 text-[#8b929e]">{{ cwl.note or '-' }}</td>
                                 <td class="py-2 px-3 text-right">
                                     <a href="/cwl/{{ cwl.event_id }}" class="text-amber-400 hover:text-amber-300 font-medium">Detail →</a>
                                 </td>
@@ -491,22 +504,22 @@
                     <table class="w-full text-left text-xs text-[#f3f4f6]">
                         <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[10px] font-semibold border-b border-white/[0.08]">
                             <tr>
-                                <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">Sezóna</th>
-                                <th class="py-2.5 px-3 text-left">Klan</th>
-                                <th class="py-2.5 px-3 text-right">Body</th>
-                                <th class="py-2.5 px-3 text-left">Zdroj</th>
-                                <th class="py-2.5 px-3 text-left">Poznámka</th>
-                                <th class="py-2.5 px-3 text-right">Detail</th>
+                                <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 whitespace-nowrap">Sezóna</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Klan</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Body</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Zdroj</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Poznámka</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Detail</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
                             {% for cg in cg_history %}
                             <tr class="hover:bg-[#181b21] transition-colors group">
                                 <td class="py-2 px-3 font-mono font-bold text-amber-400 sticky left-0 bg-[#121418] group-hover:bg-[#181b21] z-10 border-r border-white/[0.06] sm:border-r-0 transition-colors">{{ cg.season }}</td>
-                                <td class="py-2 px-3 text-[#8b929e]">{{ cg.clan_name }}</td>
+                                <td class="py-2 px-3 whitespace-nowrap">{{ clan_pill(cg.clan_name) }}</td>
                                 <td class="py-2 px-3 text-right font-mono font-bold tabular-nums">{{ cg.points|num_cz }}</td>
                                 <td class="py-2 px-3 text-[#8b929e] font-mono">{{ cg.source }}</td>
-                                <td class="py-2 px-3 text-[#8b929e]">{{ cg.note or '—' }}</td>
+                                <td class="py-2 px-3 text-[#8b929e]">{{ cg.note or '-' }}</td>
                                 <td class="py-2 px-3 text-right">
                                     <a href="/cg/{{ cg.event_id }}" class="text-amber-400 hover:text-amber-300 font-medium">Detail →</a>
                                 </td>
@@ -529,13 +542,13 @@
                     <table class="w-full text-left text-xs text-[#f3f4f6]">
                         <thead class="bg-[#0b0c0e] text-[#8b929e] uppercase text-[10px] font-semibold border-b border-white/[0.08]">
                             <tr>
-                                <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0">Termín</th>
-                                <th class="py-2.5 px-3 text-left">Klan</th>
-                                <th class="py-2.5 px-3 text-right">Attacks</th>
-                                <th class="py-2.5 px-3 text-right">Capital Gold</th>
-                                <th class="py-2.5 px-3 text-right">Průměr / Attack</th>
-                                <th class="py-2.5 px-3 text-left">Poznámka</th>
-                                <th class="py-2.5 px-3 text-right">Detail</th>
+                                <th class="py-2.5 px-3 text-left sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 whitespace-nowrap">Termín</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Klan</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Attacks</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Capital Gold</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Průměr / Attack</th>
+                                <th class="py-2.5 px-3 text-left whitespace-nowrap">Poznámka</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">Detail</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/[0.05]">
@@ -544,19 +557,25 @@
                                 <td class="py-2 px-3 font-mono text-[#8b929e] whitespace-nowrap tabular-nums sticky left-0 bg-[#121418] group-hover:bg-[#181b21] z-10 border-r border-white/[0.06] sm:border-r-0 transition-colors">
                                     {{ rw.start_time|date_short }} – {{ rw.end_time|date_short }}
                                 </td>
-                                <td class="py-2 px-3 whitespace-nowrap text-[#8b929e]">{{ rw.clan_name }}</td>
+                                <td class="py-2 px-3 whitespace-nowrap">{{ clan_pill(rw.clan_name) }}</td>
                                 <td class="py-2 px-3 text-right whitespace-nowrap font-mono font-bold tabular-nums">
+                                    {% if rw.event_state == 'ended' %}
                                     <span class="{% if rw.attacks_used >= rw.attack_limit %}text-emerald-400{% elif rw.attacks_used > 0 %}text-amber-400{% else %}text-rose-400{% endif %}">
                                         {{ rw.attacks_used }}/{{ rw.attack_limit }}
                                     </span>
+                                    {% else %}
+                                    <span class="{% if rw.attacks_used >= rw.attack_limit %}text-emerald-400{% else %}text-[#f3f4f6]{% endif %}">
+                                        {{ rw.attacks_used }}/{{ rw.attack_limit }}
+                                    </span>
+                                    {% endif %}
                                 </td>
                                 <td class="py-2 px-3 text-right font-mono font-bold text-amber-400 whitespace-nowrap tabular-nums">
                                     {{ rw.capital_gold|num_cz }}
                                 </td>
                                 <td class="py-2 px-3 text-right font-mono text-[#f3f4f6] whitespace-nowrap tabular-nums">
-                                    {% if rw.attacks_used > 0 %}{{ (rw.capital_gold / rw.attacks_used)|round|int|num_cz }}{% else %}—{% endif %}
+                                    {% if rw.attacks_used > 0 %}{{ (rw.capital_gold / rw.attacks_used)|round|int|num_cz }}{% else %}-{% endif %}
                                 </td>
-                                <td class="py-2 px-3 text-[#8b929e]">{{ rw.note or '—' }}</td>
+                                <td class="py-2 px-3 text-[#8b929e]">{{ rw.note or '-' }}</td>
                                 <td class="py-2 px-3 text-right whitespace-nowrap">
                                     <a href="/rw/{{ rw.event_id }}" class="text-amber-400 hover:text-amber-300 font-medium">Detail →</a>
                                 </td>
