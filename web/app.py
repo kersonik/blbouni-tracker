@@ -1449,6 +1449,99 @@ def page_index(request: Request):
     })
 
 
+def compute_players_reliability_map(conn: sqlite3.Connection) -> dict[str, dict]:
+    """Hromadně spočítá spolehlivost pro všechny hráče (ukončené CW, CWL a RW včetně 0/6)."""
+    cw_map = {
+        r["player_tag"]: (int(r["u"] or 0), int(r["p"] or 0))
+        for r in conn.execute(
+            """
+            SELECT cp.player_tag,
+                   COALESCE(SUM(CASE WHEN cp.is_mandatory = 1 THEN cp.attacks_used ELSE 0 END), 0) AS u,
+                   COALESCE(SUM(CASE WHEN cp.is_mandatory = 1 THEN 2 ELSE 0 END), 0) AS p
+            FROM cw_participants cp
+            JOIN cw_events ce ON cp.cw_event_id = ce.id
+            WHERE ce.state = 'warEnded'
+            GROUP BY cp.player_tag
+            """
+        ).fetchall()
+    }
+    cwl_map = {
+        r["player_tag"]: (int(r["d"] or 0), int(r["c"] or 0))
+        for r in conn.execute(
+            """
+            SELECT cp.player_tag,
+                   COALESCE(SUM(CASE WHEN cp.deployed = 1 AND cp.attack_done = 1 THEN 1 ELSE 0 END), 0) AS d,
+                   COALESCE(SUM(CASE WHEN cp.deployed = 1 THEN 1 ELSE 0 END), 0) AS c
+            FROM cwl_participants cp
+            JOIN cwl_battles cb ON cp.battle_id = cb.id
+            WHERE cb.state = 'warEnded'
+            GROUP BY cp.player_tag
+            """
+        ).fetchall()
+    }
+    rw_map = {
+        r["player_tag"]: (int(r["u"] or 0), int(r["l"] or 0))
+        for r in conn.execute(
+            """
+            SELECT rr.player_tag,
+                   COALESCE(SUM(rr.attacks_used), 0) AS u,
+                   COALESCE(SUM(rr.attack_limit), 0) AS l
+            FROM rw_results rr
+            JOIN rw_events re ON rr.rw_event_id = re.id
+            WHERE re.state = 'ended'
+            GROUP BY rr.player_tag
+            """
+        ).fetchall()
+    }
+    rw_missed_map = {
+        r["player_tag"]: int(r["missed_lim"] or 0)
+        for r in conn.execute(
+            """
+            SELECT p.tag AS player_tag,
+                   COUNT(re.id) * 6 AS missed_lim
+            FROM players p
+            JOIN rw_events re ON re.clan_tag = p.current_clan_tag
+            WHERE p.is_active = 1
+              AND re.state = 'ended'
+              AND EXISTS (SELECT 1 FROM rw_results rr2 WHERE rr2.rw_event_id = re.id)
+              AND NOT EXISTS (SELECT 1 FROM rw_results rr3 WHERE rr3.rw_event_id = re.id AND rr3.player_tag = p.tag)
+              AND substr(replace(p.first_seen_at, '-', ''), 1, 8) <= substr(re.end_time, 1, 8)
+            GROUP BY p.tag
+            """
+        ).fetchall()
+    }
+
+    all_tags = set(cw_map) | set(cwl_map) | set(rw_map) | set(rw_missed_map)
+    result: dict[str, dict] = {}
+    for tag in all_tags:
+        cw_u, cw_p = cw_map.get(tag, (0, 0))
+        cwl_d, cwl_c = cwl_map.get(tag, (0, 0))
+        rw_u, rw_l = rw_map.get(tag, (0, 0))
+        rw_l += rw_missed_map.get(tag, 0)
+
+        total_used = cw_u + cwl_d + rw_u
+        total_possible = cw_p + cwl_c + rw_l
+        score = round((total_used / total_possible) * 100, 1) if total_possible > 0 else None
+
+        if score is None:
+            label, tier = "Bez dat", "none"
+        elif score >= 90:
+            label, tier = "Výborná", "high"
+        elif score >= 75:
+            label, tier = "Dobrá", "medium"
+        elif score >= 55:
+            label, tier = "Kolísavá", "warn"
+        else:
+            label, tier = "Nízká", "low"
+
+        result[tag] = {
+            "reliability_score": score,
+            "reliability_label": label,
+            "reliability_tier": tier,
+        }
+    return result
+
+
 @app.get("/players")
 @app.head("/players")
 def page_players(request: Request, status: str = "active", clan: Optional[str] = None):
@@ -1480,7 +1573,13 @@ def page_players(request: Request, status: str = "active", clan: Optional[str] =
 
         query += " ORDER BY p.is_active DESC, p.name COLLATE NOCASE ASC"
 
-        players = conn.execute(query, params).fetchall()
+        raw_players = conn.execute(query, params).fetchall()
+        rel_map = compute_players_reliability_map(conn)
+        default_rel = {"reliability_score": None, "reliability_label": "Bez dat", "reliability_tier": "none"}
+        players = [
+            {**dict(p), **rel_map.get(p["tag"], default_rel)}
+            for p in raw_players
+        ]
 
     return render(request, "players.html", {
         "players": players,
@@ -3428,6 +3527,169 @@ async def admin_override_rw(request: Request, result_id: int):
 
     redirect_url = f"/admin/overrides?event_type=rw&event_id={event_id}&success=updated"
     return RedirectResponse(url=redirect_url, status_code=303)
+
+
+@app.post("/admin/overrides/bulk/{event_type}")
+async def admin_override_bulk(request: Request, event_type: str):
+    """Hromadné asynchronní uložení ručních úprav účastníků CW, CWL nebo RW bez reloadu stránky."""
+    if not is_admin_authenticated(request):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"ok": False, "error": "Vyžadováno přihlášení do administrace."}, status_code=401)
+
+    etype = (event_type or "").strip().lower()
+    if etype not in ("cw", "cwl", "rw"):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"ok": False, "error": "Neplatný typ události."}, status_code=400)
+
+    try:
+        payload = await request.json()
+    except Exception:
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"ok": False, "error": "Neplatný JSON požadavek."}, status_code=400)
+
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list) or not items:
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"ok": False, "error": "Nebyly předány žádné změny k uložení."}, status_code=400)
+
+    current_user = request.session.get("admin_user") or "Vedení"
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
+    ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    saved_ids: list[int] = []
+    errors: list[dict] = []
+    cw_events_to_sync: set[int] = set()
+    cwl_battles_to_sync: set[int] = set()
+
+    with get_db() as conn:
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            try:
+                rec_id = int(item.get("id"))
+            except (TypeError, ValueError):
+                errors.append({"id": item.get("id"), "error": "Neplatné ID záznamu."})
+                continue
+
+            try:
+                if etype == "cw":
+                    old_row = conn.execute("SELECT * FROM cw_participants WHERE id = ?", (rec_id,)).fetchone()
+                    if not old_row:
+                        errors.append({"id": rec_id, "error": "Účastník CW nebyl nalezen."})
+                        continue
+                    is_mandatory = 1 if str(item.get("is_mandatory")) == "1" else 0
+                    attacks_used = min(2, max(0, int(item.get("attacks_used", 0))))
+                    a1 = 1 if attacks_used >= 1 else 0
+                    a2 = 1 if attacks_used >= 2 else 0
+                    note = str(item.get("note") or "").strip()
+
+                    conn.execute(
+                        """
+                        UPDATE cw_participants
+                        SET is_mandatory = ?, attack_1_done = ?, attack_2_done = ?, attacks_used = ?, note = ?, manual_override = 1, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (is_mandatory, a1, a2, attacks_used, note if note else None, ts, rec_id),
+                    )
+                    log_audit(
+                        conn,
+                        current_user,
+                        "cw_participants",
+                        str(rec_id),
+                        old_value=f"povinnost={old_row['is_mandatory']}, attacks={old_row['attacks_used']}, pozn={old_row['note']}, override={old_row['manual_override']}",
+                        new_value=f"povinnost={is_mandatory}, attacks={attacks_used}, pozn={note}, override=1",
+                        reason=f"Hromadná ruční úprava CW (hráč {old_row['player_tag']})",
+                        username=current_user,
+                        ip_address=ip,
+                        user_agent=ua,
+                    )
+                    cw_events_to_sync.add(int(old_row["cw_event_id"]))
+                    saved_ids.append(rec_id)
+
+                elif etype == "cwl":
+                    old_row = conn.execute("SELECT * FROM cwl_participants WHERE id = ?", (rec_id,)).fetchone()
+                    if not old_row:
+                        errors.append({"id": rec_id, "error": "Účastník CWL nebyl nalezen."})
+                        continue
+                    deployed = 1 if str(item.get("deployed")) == "1" else 0
+                    attack_done = 1 if str(item.get("attack_done")) == "1" else 0
+                    note = str(item.get("note") or "").strip()
+
+                    conn.execute(
+                        """
+                        UPDATE cwl_participants
+                        SET deployed = ?, attack_done = ?, note = ?, manual_override = 1, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (deployed, attack_done, note if note else None, ts, rec_id),
+                    )
+                    log_audit(
+                        conn,
+                        current_user,
+                        "cwl_participants",
+                        str(rec_id),
+                        old_value=f"nasazen={old_row['deployed']}, attack={old_row['attack_done']}, pozn={old_row['note']}, override={old_row['manual_override']}",
+                        new_value=f"nasazen={deployed}, attack={attack_done}, pozn={note}, override=1",
+                        reason=f"Hromadná ruční úprava CWL (hráč {old_row['player_tag']})",
+                        username=current_user,
+                        ip_address=ip,
+                        user_agent=ua,
+                    )
+                    cwl_battles_to_sync.add(int(old_row["battle_id"]))
+                    saved_ids.append(rec_id)
+
+                elif etype == "rw":
+                    old_row = conn.execute("SELECT * FROM rw_results WHERE id = ?", (rec_id,)).fetchone()
+                    if not old_row:
+                        errors.append({"id": rec_id, "error": "Záznam RW nebyl nalezen."})
+                        continue
+                    attacks_used = max(0, min(6, int(item.get("attacks_used", 0))))
+                    attack_limit = max(1, min(6, int(item.get("attack_limit", 6))))
+                    capital_gold = max(0, int(item.get("capital_gold", 0)))
+                    note = str(item.get("note") or "").strip()
+
+                    conn.execute(
+                        """
+                        UPDATE rw_results
+                        SET attacks_used = ?, attack_limit = ?, capital_gold = ?, note = ?, manual_override = 1, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (attacks_used, attack_limit, capital_gold, note if note else None, ts, rec_id),
+                    )
+                    log_audit(
+                        conn,
+                        current_user,
+                        "rw_results",
+                        str(rec_id),
+                        old_value=f"attacks={old_row['attacks_used']}/{old_row['attack_limit']}, capital_gold={old_row['capital_gold']}, pozn={old_row['note']}, override={old_row['manual_override']}",
+                        new_value=f"attacks={attacks_used}/{attack_limit}, capital_gold={capital_gold}, pozn={note}, override=1",
+                        reason=f"Hromadná ruční úprava RW (hráč {old_row['player_tag']})",
+                        username=current_user,
+                        ip_address=ip,
+                        user_agent=ua,
+                    )
+                    saved_ids.append(rec_id)
+            except (TypeError, ValueError) as exc:
+                errors.append({"id": rec_id, "error": f"Neplatná hodnota: {exc}"})
+
+        for cw_ev_id in cw_events_to_sync:
+            _sync_missed_attacks_cw(conn, cw_ev_id)
+        for cwl_b_id in cwl_battles_to_sync:
+            _sync_missed_attacks_cwl(conn, cwl_b_id)
+
+        conn.commit()
+
+    from fastapi.responses import JSONResponse
+    return JSONResponse(
+        {
+            "ok": len(errors) == 0,
+            "saved_count": len(saved_ids),
+            "saved_ids": saved_ids,
+            "errors": errors,
+        },
+        status_code=200 if saved_ids or not errors else 400,
+    )
 
 
 @app.get("/admin/cg-import")

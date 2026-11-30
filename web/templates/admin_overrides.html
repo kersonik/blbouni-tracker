@@ -91,6 +91,24 @@
     </div>
 
     {% if selected_event %}
+    <!-- Akční lišta hromadného ukládání nad tabulkou -->
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3 text-xs">
+            <span class="text-[#8b929e]">Změněných řádků: <strong id="bulk-dirty-count" class="font-mono text-[#f3f4f6]">0</strong></span>
+            <span id="bulk-save-status" class="hidden text-xs font-medium"></span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button
+                type="button"
+                data-bulk-save-btn
+                data-event-type="{{ event_type }}"
+                class="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 disabled:cursor-not-allowed text-[#0b0c0e] font-semibold text-xs rounded-md transition-colors cursor-pointer"
+            >
+                Uložit vše
+            </button>
+        </div>
+    </div>
+
     <!-- Tabulka účastníků a jejich formulářů pro úpravu -->
     <div class="bg-[#121418] border border-white/[0.08] rounded-lg overflow-hidden">
         <div class="overflow-x-auto">
@@ -118,9 +136,9 @@
                 </thead>
                 <tbody class="divide-y divide-white/[0.05]">
                     {% for p in participants %}
-                    <tr class="hover:bg-[#181b21] transition-colors">
+                    <tr class="hover:bg-[#181b21] transition-colors" data-override-row="{{ p.id }}" data-event-type="{{ event_type }}">
                         <!-- Hráč -->
-                        <td class="py-2 px-3 whitespace-nowrap sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 {% if p.manual_override %}border-l-2 border-l-amber-400{% endif %}">
+                        <td data-player-cell class="py-2 px-3 whitespace-nowrap sticky left-0 bg-[#121418] z-10 border-r border-white/[0.06] sm:border-r-0 {% if p.manual_override %}border-l-2 border-l-amber-400{% endif %}">
                             <a href="/players/{{ p.player_tag | clean_tag }}" target="_blank" class="font-semibold text-[#f3f4f6] hover:text-amber-400 transition-colors">
                                 {{ p.player_name }}
                             </a>
@@ -169,7 +187,7 @@
                                         class="w-44 bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2 py-1 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400"
                                     >
                                 </td>
-                                <td class="py-2 px-3 whitespace-nowrap">
+                                <td class="py-2 px-3 whitespace-nowrap" data-status-cell>
                                     {% if p.manual_override %}
                                         <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-amber-400" title="Záznam je chráněn před automatickým syncem">
                                             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
@@ -219,7 +237,7 @@
                                         class="w-44 bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2 py-1 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400"
                                     >
                                 </td>
-                                <td class="py-2 px-3 whitespace-nowrap">
+                                <td class="py-2 px-3 whitespace-nowrap" data-status-cell>
                                     {% if p.manual_override %}
                                         <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-amber-400">
                                             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
@@ -282,7 +300,7 @@
                                         class="w-44 bg-[#0b0c0e] border border-white/[0.08] rounded-md px-2 py-1 text-xs text-[#f3f4f6] placeholder-[#8b929e]/60 focus:outline-none focus:border-amber-400"
                                     >
                                 </td>
-                                <td class="py-2 px-3 whitespace-nowrap">
+                                <td class="py-2 px-3 whitespace-nowrap" data-status-cell>
                                     {% if p.manual_override %}
                                         <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-amber-400">
                                             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
@@ -319,10 +337,159 @@
             </table>
         </div>
     </div>
+
+    {% if participants %}
+    <!-- Spodní akční lišta hromadného ukládání -->
+    <div class="bg-[#121418] border border-white/[0.08] rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+        <span class="text-xs text-[#8b929e]">Hromadné uložení změní pouze upravené řádky bez obnovení stránky.</span>
+        <button
+            type="button"
+            data-bulk-save-btn
+            data-event-type="{{ event_type }}"
+            class="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 disabled:cursor-not-allowed text-[#0b0c0e] font-semibold text-xs rounded-md transition-colors cursor-pointer"
+        >
+            Uložit vše
+        </button>
+    </div>
+    {% endif %}
     {% else %}
     <div class="bg-[#121418] border border-white/[0.08] rounded-lg p-8 text-center text-[#8b929e] text-xs">
         Zatím nebyla nalezena žádná událost daného typu v databázi.
     </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const rows = Array.from(document.querySelectorAll("tr[data-override-row]"));
+    const bulkButtons = Array.from(document.querySelectorAll("[data-bulk-save-btn]"));
+    const dirtyCountEl = document.getElementById("bulk-dirty-count");
+    const statusEl = document.getElementById("bulk-save-status");
+    if (!rows.length || !bulkButtons.length) return;
+
+    function getRowFields(row) {
+        return Array.from(row.querySelectorAll("select[name], input[name]")).filter((el) => el.type !== "hidden");
+    }
+
+    function snapshotInitial(row) {
+        getRowFields(row).forEach((el) => {
+            el.setAttribute("data-initial", el.value);
+        });
+    }
+
+    function isRowDirty(row) {
+        return getRowFields(row).some((el) => el.value !== (el.getAttribute("data-initial") ?? ""));
+    }
+
+    function updateDirtyUI() {
+        let dirtyCount = 0;
+        rows.forEach((row) => {
+            const dirty = isRowDirty(row);
+            row.toggleAttribute("data-dirty", dirty);
+            row.classList.toggle("bg-amber-950/15", dirty);
+            if (dirty) dirtyCount++;
+        });
+        if (dirtyCountEl) dirtyCountEl.textContent = String(dirtyCount);
+    }
+
+    function showStatus(msg, isError) {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        statusEl.classList.remove("hidden", "text-emerald-400", "text-rose-400", "text-amber-400");
+        statusEl.classList.add(isError ? "text-rose-400" : "text-emerald-400");
+    }
+
+    rows.forEach((row) => {
+        snapshotInitial(row);
+        getRowFields(row).forEach((el) => {
+            el.addEventListener("input", () => {
+                row.classList.remove("ring-1", "ring-rose-500/60");
+                updateDirtyUI();
+            });
+            el.addEventListener("change", () => {
+                row.classList.remove("ring-1", "ring-rose-500/60");
+                updateDirtyUI();
+            });
+        });
+    });
+
+    async function handleBulkSave() {
+        const dirtyRows = rows.filter(isRowDirty);
+        if (!dirtyRows.length) {
+            showStatus("Žádné neuložené změny.", false);
+            return;
+        }
+
+        const eventType = bulkButtons[0].getAttribute("data-event-type") || "cw";
+        const items = dirtyRows.map((row) => {
+            const item = { id: parseInt(row.getAttribute("data-override-row"), 10) };
+            getRowFields(row).forEach((el) => {
+                item[el.name] = el.value;
+            });
+            return item;
+        });
+
+        bulkButtons.forEach((b) => {
+            b.disabled = true;
+            b.textContent = "Ukládám...";
+        });
+        rows.forEach((r) => r.classList.remove("ring-1", "ring-rose-500/60"));
+
+        try {
+            const resp = await fetch(`/admin/overrides/bulk/${encodeURIComponent(eventType)}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ items }),
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok && !data.saved_ids) {
+                throw new Error(data.error || `Chyba HTTP ${resp.status}`);
+            }
+
+            const savedSet = new Set(data.saved_ids || []);
+            dirtyRows.forEach((row) => {
+                const rowId = parseInt(row.getAttribute("data-override-row"), 10);
+                if (savedSet.has(rowId)) {
+                    snapshotInitial(row);
+                    const pCell = row.querySelector("[data-player-cell]");
+                    if (pCell) {
+                        pCell.classList.add("border-l-2", "border-l-amber-400");
+                    }
+                    const sCell = row.querySelector("[data-status-cell]");
+                    if (sCell) {
+                        sCell.innerHTML = '<span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-amber-400" title="Záznam je chráněn před automatickým syncem"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Ručně upraveno</span>';
+                    }
+                }
+            });
+
+            const errList = data.errors || [];
+            if (errList.length > 0) {
+                const errIds = new Set(errList.map((e) => Number(e.id)));
+                dirtyRows.forEach((row) => {
+                    const rowId = parseInt(row.getAttribute("data-override-row"), 10);
+                    if (errIds.has(rowId)) {
+                        row.classList.add("ring-1", "ring-rose-500/60");
+                    }
+                });
+                showStatus(`Uloženo ${savedSet.size} řádků, ${errList.length} selhalo (${errList[0].error}).`, true);
+            } else {
+                showStatus(`Uloženo ${savedSet.size} ${savedSet.size === 1 ? "řádek" : savedSet.size < 5 ? "řádky" : "řádků"}.`, false);
+            }
+            updateDirtyUI();
+        } catch (err) {
+            dirtyRows.forEach((r) => r.classList.add("ring-1", "ring-rose-500/60"));
+            showStatus(err && err.message ? err.message : "Nepodařilo se uložit změny.", true);
+        } finally {
+            bulkButtons.forEach((b) => {
+                b.disabled = false;
+                b.textContent = "Uložit vše";
+            });
+        }
+    }
+
+    bulkButtons.forEach((btn) => btn.addEventListener("click", handleBulkSave));
+});
+</script>
 {% endblock %}

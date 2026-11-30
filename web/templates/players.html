@@ -82,6 +82,7 @@
                         <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Stav</th>
                         <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">War Preference</th>
                         <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number">Games Champion</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number">Spolehlivost</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#26262e]">
@@ -140,10 +141,24 @@
                         <td class="py-2 px-3 text-right font-mono font-semibold text-[#f3f4f6] whitespace-nowrap tabular-nums" data-val="{{ p.cg_achievement_points or 0 }}">
                             {{ p.cg_achievement_points|num_cz }}
                         </td>
+
+                        <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono" data-val="{{ p.reliability_score if p.reliability_score is not none else -1 }}">
+                            {% if p.reliability_tier == 'high' %}
+                            <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>{{ p.reliability_label }} {{ p.reliability_score }}%</span>
+                            {% elif p.reliability_tier == 'medium' %}
+                            <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>{{ p.reliability_label }} {{ p.reliability_score }}%</span>
+                            {% elif p.reliability_tier == 'warn' %}
+                            <span class="inline-flex items-center gap-1.5 text-orange-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>{{ p.reliability_label }} {{ p.reliability_score }}%</span>
+                            {% elif p.reliability_tier == 'low' %}
+                            <span class="inline-flex items-center gap-1.5 text-rose-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ p.reliability_label }} {{ p.reliability_score }}%</span>
+                            {% else %}
+                            <span class="text-[#8b929e]">-</span>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% else %}
                     <tr class="no-filter">
-                        <td colspan="5" class="py-10 text-center text-[#8b929e] text-xs">
+                        <td colspan="6" class="py-10 text-center text-[#8b929e] text-xs">
                             Nenalezen žádný hráč odpovídající zadaným kritériím.
                         </td>
                     </tr>
