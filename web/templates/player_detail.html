@@ -168,20 +168,21 @@
         </div>
 
         <!-- 4 ploché bloky metrik -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-start">
             <div class="bg-[#0b0c0e] border border-white/[0.08] rounded-md p-3">
                 <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8b929e]">
                     <span>Clan Wars (CW)</span>
                     <span class="font-mono">{{ cw_mand_wars_count }} CW</span>
                 </div>
-                <div class="mt-1.5 flex items-baseline justify-between">
-                    <span class="text-lg font-bold text-[#f3f4f6] font-mono tabular-nums">
+                <button type="button" data-toggle-history="cw-history-drawer" aria-expanded="false" aria-controls="cw-history-drawer" class="mt-1.5 w-full flex items-baseline justify-between text-left rounded px-1 -mx-1 py-0.5 hover:bg-[#16161a] focus:outline-none focus:ring-1 focus:ring-amber-400/60 transition-colors cursor-pointer group">
+                    <span class="inline-flex items-center gap-1.5 text-lg font-bold text-[#f3f4f6] group-hover:text-amber-400 font-mono tabular-nums transition-colors">
                         {{ b.cw_attacks_used or 0 }}/{{ b.cw_attacks_possible or 0 }}
+                        <svg class="w-3.5 h-3.5 text-[#8b929e] group-hover:text-amber-400 history-chevron transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </span>
                     <span class="text-sm font-bold font-mono tabular-nums {% if b.cw_pct is not none and b.cw_pct >= 90 %}text-emerald-400{% elif b.cw_pct is not none and b.cw_pct >= 70 %}text-amber-400{% elif b.cw_pct is not none %}text-rose-400{% else %}text-[#8b929e]{% endif %}">
                         {{ b.cw_pct|pct_cz }}
                     </span>
-                </div>
+                </button>
                 <div class="mt-1.5 text-[11px] text-[#8b929e] font-mono tabular-nums flex justify-between">
                     {% if b.cw_vol_attacks and b.cw_vol_attacks > 0 %}
                     <span class="text-sky-400 font-semibold" title="Dobrovolné odehrané útoky (hráč byl OUT)">Dobr.: {{ b.cw_vol_attacks }}</span>
@@ -190,6 +191,33 @@
                     {% endif %}
                     <span>Stars: {{ b.cw_stars if b.cw_stars is not none else '-' }}</span>
                 </div>
+                <div id="cw-history-drawer" class="hidden mt-2.5 pt-2.5 border-t border-white/[0.08] space-y-1.5 max-h-64 overflow-y-auto">
+                    {% if cw_attack_history %}
+                        {% for item in cw_attack_history %}
+                        <div class="flex items-center justify-between gap-2 py-1 border-b border-white/[0.05] last:border-b-0 text-[11px]">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-mono text-[#8b929e] tabular-nums">{{ item.date_display }}</span>
+                                    <a href="{{ item.detail_url }}" class="font-medium text-[#f3f4f6] hover:text-amber-400 transition-colors truncate">vs {{ item.opponent_name }}</a>
+                                </div>
+                                <div class="text-[10px] text-[#8b929e]">{{ item.clan_name }}</div>
+                            </div>
+                            <div class="flex-shrink-0 font-mono text-right">
+                                {% if item.is_voluntary %}
+                                    <span class="px-1.5 py-0.5 rounded bg-sky-950/60 text-sky-300 border border-sky-500/30">OUT {{ item.attacks_used }}</span>
+                                {% elif item.attacks_missed > 0 %}
+                                    <span class="text-rose-400 font-semibold">{{ item.attacks_used }}/{{ item.attacks_required }}</span>
+                                    <span class="ml-1 px-1 py-0.5 rounded text-[10px] {% if item.is_excused %}bg-amber-950/60 text-amber-300 border border-amber-500/30{% else %}bg-rose-950/60 text-rose-300 border border-rose-500/30{% endif %}">{% if item.is_excused %}Oml.{% else %}-{{ item.attacks_missed }}{% endif %}</span>
+                                {% else %}
+                                    <span class="text-emerald-400 font-semibold">{{ item.attacks_used }}/{{ item.attacks_required }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-[11px] text-[#8b929e]">Žádné ukončené CW v tomto období.</div>
+                    {% endif %}
+                </div>
             </div>
 
             <div class="bg-[#0b0c0e] border border-white/[0.08] rounded-md p-3">
@@ -197,17 +225,43 @@
                     <span>War League (CWL)</span>
                     <span class="font-mono">{{ b.cwl_rounds_deployed or 0 }} kol</span>
                 </div>
-                <div class="mt-1.5 flex items-baseline justify-between">
-                    <span class="text-lg font-bold text-[#f3f4f6] font-mono tabular-nums">
+                <button type="button" data-toggle-history="cwl-history-drawer" aria-expanded="false" aria-controls="cwl-history-drawer" class="mt-1.5 w-full flex items-baseline justify-between text-left rounded px-1 -mx-1 py-0.5 hover:bg-[#16161a] focus:outline-none focus:ring-1 focus:ring-amber-400/60 transition-colors cursor-pointer group">
+                    <span class="inline-flex items-center gap-1.5 text-lg font-bold text-[#f3f4f6] group-hover:text-amber-400 font-mono tabular-nums transition-colors">
                         {{ b.cwl_attacks_done or 0 }}/{{ b.cwl_rounds_deployed or 0 }}
+                        <svg class="w-3.5 h-3.5 text-[#8b929e] group-hover:text-amber-400 history-chevron transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </span>
                     <span class="text-sm font-bold font-mono tabular-nums {% if b.cwl_pct is not none and b.cwl_pct >= 90 %}text-emerald-400{% elif b.cwl_pct is not none %}text-amber-400{% else %}text-[#8b929e]{% endif %}">
                         {{ b.cwl_pct|pct_cz }}
                     </span>
-                </div>
+                </button>
                 <div class="mt-1.5 text-[11px] text-[#8b929e] font-mono tabular-nums flex justify-between">
                     <span>Attacks</span>
                     <span>Stars: {{ b.cwl_stars if b.cwl_stars is not none else '-' }}</span>
+                </div>
+                <div id="cwl-history-drawer" class="hidden mt-2.5 pt-2.5 border-t border-white/[0.08] space-y-1.5 max-h-64 overflow-y-auto">
+                    {% if cwl_attack_history %}
+                        {% for item in cwl_attack_history %}
+                        <div class="flex items-center justify-between gap-2 py-1 border-b border-white/[0.05] last:border-b-0 text-[11px]">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-mono text-[#8b929e] tabular-nums">{{ item.date_display }}</span>
+                                    <a href="{{ item.detail_url }}" class="font-medium text-[#f3f4f6] hover:text-amber-400 transition-colors truncate">{% if item.cwl_round %}K{{ item.cwl_round }} · {% endif %}vs {{ item.opponent_name }}</a>
+                                </div>
+                                <div class="text-[10px] text-[#8b929e]">{{ item.clan_name }}</div>
+                            </div>
+                            <div class="flex-shrink-0 font-mono text-right">
+                                {% if item.attacks_missed > 0 %}
+                                    <span class="text-rose-400 font-semibold">{{ item.attacks_used }}/1</span>
+                                    <span class="ml-1 px-1 py-0.5 rounded text-[10px] {% if item.is_excused %}bg-amber-950/60 text-amber-300 border border-amber-500/30{% else %}bg-rose-950/60 text-rose-300 border border-rose-500/30{% endif %}">{% if item.is_excused %}Oml.{% else %}-1{% endif %}</span>
+                                {% else %}
+                                    <span class="text-emerald-400 font-semibold">{{ item.attacks_used }}/1</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-[11px] text-[#8b929e]">Žádná ukončená CWL kola v tomto období.</div>
+                    {% endif %}
                 </div>
             </div>
 

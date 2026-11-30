@@ -112,7 +112,14 @@
                             {{ war.deployed_count or 0 }}
                         </td>
                         <td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap text-[#f3f4f6]" data-val="{{ war.mand_attacks_used or 0 }}">
+                            {% if war.state == 'warEnded' %}
+                            <button type="button" data-cw-summary-id="{{ war.id }}" aria-expanded="false" class="inline-flex items-center gap-1 px-1.5 py-1 -my-1 rounded hover:bg-[#0d0d0f] hover:text-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400/60 transition-colors cursor-pointer" title="Rozbalit rozpis odehraných a zapomenutých útoků">
+                                <span>{{ war.mand_attacks_used or 0 }} / {{ war.mand_attacks_possible or 0 }}</span>
+                                <span class="text-[10px] text-[#8b929e]">▾</span>
+                            </button>
+                            {% else %}
                             {{ war.mand_attacks_used or 0 }} / {{ war.mand_attacks_possible or 0 }}
+                            {% endif %}
                         </td>
                         <td class="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap text-[#8b929e]" data-val="{{ war.start_time or '' }}">
                             {{ war.start_time|date_cz }}

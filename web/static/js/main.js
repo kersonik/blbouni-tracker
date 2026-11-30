@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
     initPlayerFilters();
     initCommandSearch();
     initPlayerTimeline();
+    initAttackHistoryDrawers();
 });
 
 /**
@@ -201,6 +202,9 @@ function initTableSorting() {
 
             const tbody = table.querySelector("tbody");
             if (!tbody) return;
+
+            tbody.querySelectorAll("tr.attack-history-row").forEach((el) => el.remove());
+            tbody.querySelectorAll("[aria-expanded='true']").forEach((btn) => btn.setAttribute("aria-expanded", "false"));
 
             const rows = Array.from(tbody.querySelectorAll("tr:not(.no-filter)"));
             if (rows.length <= 1) return;
@@ -954,4 +958,224 @@ function initPlayerTimeline() {
 
     updatePills();
     render();
+}
+
+/**
+ * 9. Rozbalovací historie útoků (CW / CWL) v profilu hráče, přehledu válek a tabulkách
+ */
+function initAttackHistoryDrawers() {
+    function esc(val) {
+        return String(val ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    // 1) Statické rozbalovací panely na detailu hráče (player_detail.html)
+    document.querySelectorAll("[data-toggle-history]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const targetId = btn.getAttribute("data-toggle-history");
+            if (!targetId) return;
+            const panel = document.getElementById(targetId);
+            if (!panel) return;
+
+            const isHidden = panel.classList.toggle("hidden");
+            btn.setAttribute("aria-expanded", isHidden ? "false" : "true");
+            const chevron = btn.querySelector(".history-chevron");
+            if (chevron) {
+                chevron.style.transform = isHidden ? "" : "rotate(180deg)";
+            }
+        });
+    });
+
+    const playerCache = new Map();
+    const cwCache = new Map();
+
+    function renderPlayerHistoryHtml(items, scope) {
+        if (!items || items.length === 0) {
+            return '<div class="text-xs text-[#8b929e] py-1">Žádné ukončené zápasy v tomto období.</div>';
+        }
+
+        const rowsHtml = items.map((item) => {
+            const title = item.event_type === "CWL" && item.cwl_round
+                ? `CWL Kolo ${esc(item.cwl_round)}`
+                : esc(item.event_type);
+
+            let badgeHtml = "";
+            if (item.is_voluntary) {
+                badgeHtml = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono bg-sky-950/60 text-sky-300 border border-sky-500/30">OUT · ${esc(item.attacks_used)} odehr. (dobrovolné)</span>`;
+            } else if (item.attacks_missed > 0) {
+                const excuseBadge = item.is_excused
+                    ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-950/60 text-amber-300 border border-amber-500/30">Omluveno</span>`
+                    : `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-950/60 text-rose-300 border border-rose-500/30">Chybí ${esc(item.attacks_missed)}</span>`;
+                badgeHtml = `<span class="inline-flex items-center gap-1.5 font-mono text-rose-400 font-semibold">${esc(item.attacks_used)}/${esc(item.attacks_required)}</span> ${excuseBadge}`;
+            } else {
+                badgeHtml = `<span class="inline-flex items-center gap-1 font-mono text-emerald-400 font-semibold">${esc(item.attacks_used)}/${esc(item.attacks_required)}</span> <span class="text-[10px] text-emerald-400/80">Odehráno</span>`;
+            }
+
+            return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 py-1.5 border-b border-[#26262e]/70 last:border-b-0 text-xs">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                        <span class="font-mono text-[11px] text-[#8b929e] tabular-nums">${esc(item.date_display)}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#0d0d0f] border border-[#26262e] text-[#f3f4f6]">${title}</span>
+                        <a href="${esc(item.detail_url)}" class="font-medium text-[#f3f4f6] hover:text-amber-400 transition-colors truncate">vs ${esc(item.opponent_name)}</a>
+                        <span class="text-[11px] text-[#8b929e]">(${esc(item.clan_name)})</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        ${badgeHtml}
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        const label = scope === "cwl" ? "Historie CWL útoků (ukončená kola)" : "Historie CW útoků (ukončené války)";
+        return `
+            <div class="space-y-1">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#8b929e] pb-1">${label}</div>
+                <div>${rowsHtml}</div>
+            </div>
+        `;
+    }
+
+    function renderCwSummaryHtml(data) {
+        if (!data || !data.ended) {
+            return '<div class="text-xs text-[#8b929e] py-1">Podrobný rozpis je dostupný pouze pro ukončené války.</div>';
+        }
+        if (!data.items || data.items.length === 0) {
+            return '<div class="text-xs text-[#8b929e] py-1">Žádní nasazení hráči.</div>';
+        }
+
+        const chips = data.items.map((item) => {
+            let statusCls = "border-emerald-500/30 bg-emerald-950/30 text-emerald-300";
+            let statusTxt = `${item.attacks_used}/${item.attacks_required}`;
+            if (item.is_voluntary) {
+                statusCls = "border-sky-500/30 bg-sky-950/30 text-sky-300";
+                statusTxt = `OUT ${item.attacks_used}`;
+            } else if (item.attacks_missed > 0) {
+                statusCls = item.is_excused
+                    ? "border-amber-500/30 bg-amber-950/30 text-amber-300"
+                    : "border-rose-500/40 bg-rose-950/40 text-rose-300";
+                statusTxt = `${item.attacks_used}/${item.attacks_required} (-${item.attacks_missed}${item.is_excused ? ", oml." : ""})`;
+            }
+            return `
+                <a href="/players/${esc(item.clean_tag)}" class="inline-flex items-center gap-1.5 px-2 py-1 rounded border text-[11px] hover:border-amber-400 transition-colors ${statusCls}">
+                    <span class="font-medium text-[#f3f4f6]">${esc(item.player_name)}</span>
+                    <span class="font-mono font-semibold">${esc(statusTxt)}</span>
+                </a>
+            `;
+        }).join("");
+
+        return `
+            <div class="space-y-1.5">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#8b929e]">
+                    Rozpis útoků (${esc(data.date_display)} · vs ${esc(data.opponent_name)})
+                </div>
+                <div class="flex flex-wrap gap-1.5">${chips}</div>
+            </div>
+        `;
+    }
+
+    // 2) Tabulkové buňky hráčů (clan_detail.html, stats.html)
+    document.querySelectorAll("[data-player-tag][data-history-scope]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const tr = btn.closest("tr");
+            const tbody = tr ? tr.parentElement : null;
+            if (!tr || !tbody) return;
+
+            const tag = btn.getAttribute("data-player-tag");
+            const scope = btn.getAttribute("data-history-scope") || "all";
+            const drawerKey = `${tag}:${scope}`;
+
+            const nextRow = tr.nextElementSibling;
+            const isAlreadyOpen = nextRow && nextRow.classList.contains("attack-history-row") && nextRow.getAttribute("data-drawer-key") === drawerKey;
+
+            tbody.querySelectorAll("tr.attack-history-row").forEach((el) => el.remove());
+            tbody.querySelectorAll("[data-player-tag][aria-expanded='true']").forEach((b) => b.setAttribute("aria-expanded", "false"));
+
+            if (isAlreadyOpen) return;
+
+            btn.setAttribute("aria-expanded", "true");
+            const colCount = tr.children.length || 9;
+            const drawerTr = document.createElement("tr");
+            drawerTr.className = "attack-history-row no-filter bg-[#0d0d0f]";
+            drawerTr.setAttribute("data-drawer-key", drawerKey);
+            drawerTr.innerHTML = `<td colspan="${colCount}" class="px-4 py-3 border-t border-b border-[#26262e]"><div class="text-xs text-[#8b929e] font-mono">Načítám historii útoků...</div></td>`;
+            tr.after(drawerTr);
+
+            const params = new URLSearchParams({ scope });
+            const period = btn.getAttribute("data-period");
+            const dateFrom = btn.getAttribute("data-from");
+            const dateTo = btn.getAttribute("data-to");
+            const clan = btn.getAttribute("data-clan");
+            if (period) params.set("period", period);
+            if (dateFrom) params.set("from", dateFrom);
+            if (dateTo) params.set("to", dateTo);
+            if (clan) params.set("clan", clan);
+
+            const url = `/api/players/${encodeURIComponent(tag)}/attack-history?${params.toString()}`;
+            try {
+                let data = playerCache.get(url);
+                if (!data) {
+                    const resp = await fetch(url, { headers: { Accept: "application/json" } });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    data = await resp.json();
+                    playerCache.set(url, data);
+                }
+                if (drawerTr.isConnected) {
+                    drawerTr.firstElementChild.innerHTML = renderPlayerHistoryHtml(data.items || [], scope);
+                }
+            } catch (_) {
+                if (drawerTr.isConnected) {
+                    drawerTr.firstElementChild.innerHTML = '<div class="text-xs text-rose-400">Nepodařilo se načíst historii útoků.</div>';
+                }
+            }
+        });
+    });
+
+    // 3) Tabulkové buňky v přehledu válek (cw_list.html)
+    document.querySelectorAll("[data-cw-summary-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const tr = btn.closest("tr");
+            const tbody = tr ? tr.parentElement : null;
+            if (!tr || !tbody) return;
+
+            const warId = btn.getAttribute("data-cw-summary-id");
+            const drawerKey = `cw:${warId}`;
+            const nextRow = tr.nextElementSibling;
+            const isAlreadyOpen = nextRow && nextRow.classList.contains("attack-history-row") && nextRow.getAttribute("data-drawer-key") === drawerKey;
+
+            tbody.querySelectorAll("tr.attack-history-row").forEach((el) => el.remove());
+            tbody.querySelectorAll("[data-cw-summary-id][aria-expanded='true']").forEach((b) => b.setAttribute("aria-expanded", "false"));
+
+            if (isAlreadyOpen) return;
+
+            btn.setAttribute("aria-expanded", "true");
+            const colCount = tr.children.length || 9;
+            const drawerTr = document.createElement("tr");
+            drawerTr.className = "attack-history-row no-filter bg-[#0d0d0f]";
+            drawerTr.setAttribute("data-drawer-key", drawerKey);
+            drawerTr.innerHTML = `<td colspan="${colCount}" class="px-4 py-3 border-t border-b border-[#26262e]"><div class="text-xs text-[#8b929e] font-mono">Načítám rozpis útoků...</div></td>`;
+            tr.after(drawerTr);
+
+            const url = `/api/cw/${encodeURIComponent(warId)}/attack-summary`;
+            try {
+                let data = cwCache.get(url);
+                if (!data) {
+                    const resp = await fetch(url, { headers: { Accept: "application/json" } });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    data = await resp.json();
+                    cwCache.set(url, data);
+                }
+                if (drawerTr.isConnected) {
+                    drawerTr.firstElementChild.innerHTML = renderCwSummaryHtml(data);
+                }
+            } catch (_) {
+                if (drawerTr.isConnected) {
+                    drawerTr.firstElementChild.innerHTML = '<div class="text-xs text-rose-400">Nepodařilo se načíst rozpis útoků.</div>';
+                }
+            }
+        });
+    });
 }

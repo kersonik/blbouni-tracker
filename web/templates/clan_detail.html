@@ -247,11 +247,14 @@
                         </td>
 
                         <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono" data-val="{{ m.cw_pct if m.cw_pct is not none else -1 }}">
-                            {% if (m.cw_attacks_possible or 0) > 0 %}
-                            <span class="font-semibold {% if m.cw_pct is not none and m.cw_pct >= 90 %}text-emerald-400{% elif m.cw_pct is not none and m.cw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %}">
-                                {{ m.cw_attacks_used }}/{{ m.cw_attacks_possible }}
-                            </span>
-                            <span class="text-[10px] text-[#8b929e] ml-1">{{ m.cw_pct|pct_cz }}</span>
+                            {% if (m.cw_attacks_possible or 0) > 0 or (m.cw_vol_attacks or 0) > 0 %}
+                            <button type="button" data-player-tag="{{ m.clean_tag }}" data-history-scope="cw" data-period="{{ current_period }}" data-from="{{ date_from }}" data-to="{{ date_to }}" data-clan="{{ clan.tag|clean_tag }}" aria-expanded="false" class="inline-flex items-center gap-1 px-1.5 py-1 -my-1 rounded hover:bg-[#0d0d0f] focus:outline-none focus:ring-1 focus:ring-amber-400/60 transition-colors cursor-pointer" title="Zobrazit historii CW útoků">
+                                <span class="font-semibold {% if m.cw_pct is not none and m.cw_pct >= 90 %}text-emerald-400{% elif m.cw_pct is not none and m.cw_pct >= 70 %}text-amber-400{% elif m.cw_pct is not none %}text-rose-400{% else %}text-sky-300{% endif %}">
+                                    {{ m.cw_attacks_used }}/{{ m.cw_attacks_possible }}
+                                </span>
+                                <span class="text-[10px] text-[#8b929e]">{{ m.cw_pct|pct_cz }}</span>
+                                <span class="text-[10px] text-[#8b929e]">▾</span>
+                            </button>
                             {% else %}
                             <span class="text-[#8b929e]">-</span>
                             {% endif %}
@@ -259,8 +262,11 @@
 
                         <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono" data-val="{{ m.cwl_pct if m.cwl_pct is not none else -1 }}">
                             {% if (m.cwl_rounds_deployed or 0) > 0 %}
-                            <span class="font-semibold text-amber-400">{{ m.cwl_attacks_done }}/{{ m.cwl_rounds_deployed }}</span>
-                            <span class="text-[10px] text-[#8b929e] ml-1">{{ m.cwl_pct|pct_cz }}</span>
+                            <button type="button" data-player-tag="{{ m.clean_tag }}" data-history-scope="cwl" data-period="{{ current_period }}" data-from="{{ date_from }}" data-to="{{ date_to }}" data-clan="{{ clan.tag|clean_tag }}" aria-expanded="false" class="inline-flex items-center gap-1 px-1.5 py-1 -my-1 rounded hover:bg-[#0d0d0f] focus:outline-none focus:ring-1 focus:ring-amber-400/60 transition-colors cursor-pointer" title="Zobrazit historii CWL útoků">
+                                <span class="font-semibold text-amber-400">{{ m.cwl_attacks_done }}/{{ m.cwl_rounds_deployed }}</span>
+                                <span class="text-[10px] text-[#8b929e]">{{ m.cwl_pct|pct_cz }}</span>
+                                <span class="text-[10px] text-[#8b929e]">▾</span>
+                            </button>
                             {% else %}
                             <span class="text-[#8b929e]">-</span>
                             {% endif %}

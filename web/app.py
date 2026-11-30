@@ -913,6 +913,151 @@ def compute_player_balance(
     )
 
 
+def get_player_attack_history(
+    conn: sqlite3.Connection,
+    player_tag: str,
+    event_scope: str = "all",
+    start_compact: Optional[str] = None,
+    end_compact: Optional[str] = None,
+    clan_tag: Optional[str] = None,
+) -> list[dict]:
+    """Vrátí chronologickou historii útoků hráče z ukončených CW a CWL kol (nejnovější nahoře)."""
+    scope = (event_scope or "all").strip().lower()
+    if scope not in ("all", "cw", "cwl"):
+        scope = "all"
+
+    items: list[dict] = []
+
+    if scope in ("all", "cw"):
+        cw_date_expr = "COALESCE(substr(replace(ce.start_time, '-', ''), 1, 8), substr(replace(ce.preparation_start, '-', ''), 1, 8), substr(replace(ce.created_at, '-', ''), 1, 8))"
+        cw_sql = """
+            SELECT
+                ce.id AS event_id,
+                ce.clan_tag,
+                c.name AS clan_name,
+                ce.opponent_name,
+                ce.start_time,
+                ce.end_time,
+                ce.created_at,
+                cp.war_preference,
+                cp.pref_verified,
+                cp.is_mandatory,
+                cp.attacks_used,
+                cp.note,
+                ma.is_excused,
+                ma.excuse_reason
+            FROM cw_participants cp
+            JOIN cw_events ce ON cp.cw_event_id = ce.id
+            LEFT JOIN clans c ON ce.clan_tag = c.tag
+            LEFT JOIN missed_attacks ma ON ma.event_type = 'CW' AND ma.event_id = ce.id AND ma.player_tag = cp.player_tag
+            WHERE cp.player_tag = ? AND cp.deployed = 1 AND ce.state = 'warEnded'
+        """
+        cw_params: list = [player_tag]
+        if clan_tag:
+            cw_sql += " AND ce.clan_tag = ?"
+            cw_params.append(clan_tag)
+        if start_compact:
+            cw_sql += f" AND {cw_date_expr} >= ?"
+            cw_params.append(start_compact)
+        if end_compact:
+            cw_sql += f" AND {cw_date_expr} <= ?"
+            cw_params.append(end_compact)
+
+        for r in conn.execute(cw_sql, cw_params).fetchall():
+            used = int(r["attacks_used"] or 0)
+            is_mand = bool(r["is_mandatory"])
+            req = 2 if is_mand else 0
+            missed = max(0, 2 - used) if is_mand else 0
+            date_raw = r["end_time"] or r["start_time"] or r["created_at"]
+            items.append({
+                "event_type": "CW",
+                "event_id": r["event_id"],
+                "detail_url": f"/cw/{r['event_id']}",
+                "date_display": format_date_cz(date_raw, with_time=False),
+                "sort_key": _compact_ts_key(date_raw),
+                "clan_tag": r["clan_tag"],
+                "clan_name": r["clan_name"] or r["clan_tag"] or "-",
+                "opponent_name": r["opponent_name"] or "Neznámý soupeř",
+                "cwl_round": None,
+                "cwl_season": None,
+                "attacks_used": used,
+                "attacks_required": req,
+                "attacks_missed": missed,
+                "is_mandatory": is_mand,
+                "is_voluntary": not is_mand,
+                "war_preference": r["war_preference"],
+                "pref_verified": bool(r["pref_verified"]),
+                "is_excused": bool(r["is_excused"]) if r["is_excused"] is not None else False,
+                "excuse_reason": r["excuse_reason"],
+                "note": r["note"],
+            })
+
+    if scope in ("all", "cwl"):
+        cwl_date_expr = "COALESCE(substr(replace(cb.start_time, '-', ''), 1, 8), replace(ce.season, '-', '') || '01')"
+        cwl_sql = """
+            SELECT
+                ce.id AS event_id,
+                ce.season,
+                ce.clan_tag,
+                c.name AS clan_name,
+                cb.id AS battle_id,
+                cb.round_number,
+                cb.opponent_name,
+                cb.start_time,
+                cb.end_time,
+                cp.attack_done,
+                cp.note,
+                ma.is_excused,
+                ma.excuse_reason
+            FROM cwl_participants cp
+            JOIN cwl_battles cb ON cp.battle_id = cb.id
+            JOIN cwl_events ce ON cb.cwl_event_id = ce.id
+            LEFT JOIN clans c ON ce.clan_tag = c.tag
+            LEFT JOIN missed_attacks ma ON ma.event_type = 'CWL' AND ma.event_id = cb.id AND ma.player_tag = cp.player_tag
+            WHERE cp.player_tag = ? AND cp.deployed = 1 AND cb.state = 'warEnded'
+        """
+        cwl_params: list = [player_tag]
+        if clan_tag:
+            cwl_sql += " AND ce.clan_tag = ?"
+            cwl_params.append(clan_tag)
+        if start_compact:
+            cwl_sql += f" AND {cwl_date_expr} >= ?"
+            cwl_params.append(start_compact)
+        if end_compact:
+            cwl_sql += f" AND {cwl_date_expr} <= ?"
+            cwl_params.append(end_compact)
+
+        for r in conn.execute(cwl_sql, cwl_params).fetchall():
+            used = 1 if r["attack_done"] else 0
+            missed = 0 if used else 1
+            date_raw = r["end_time"] or r["start_time"] or r["season"]
+            items.append({
+                "event_type": "CWL",
+                "event_id": r["event_id"],
+                "detail_url": f"/cwl/{r['event_id']}",
+                "date_display": format_date_cz(date_raw, with_time=False),
+                "sort_key": _compact_ts_key(r["end_time"] or r["start_time"]) if (r["end_time"] or r["start_time"]) else _compact_ts_key(r["season"]),
+                "clan_tag": r["clan_tag"],
+                "clan_name": r["clan_name"] or r["clan_tag"] or "-",
+                "opponent_name": r["opponent_name"] or "Neznámý soupeř",
+                "cwl_round": int(r["round_number"]) if r["round_number"] is not None else None,
+                "cwl_season": r["season"],
+                "attacks_used": used,
+                "attacks_required": 1,
+                "attacks_missed": missed,
+                "is_mandatory": True,
+                "is_voluntary": False,
+                "war_preference": None,
+                "pref_verified": True,
+                "is_excused": bool(r["is_excused"]) if r["is_excused"] is not None else False,
+                "excuse_reason": r["excuse_reason"],
+                "note": r["note"],
+            })
+
+    items.sort(key=lambda x: (x["sort_key"], x["cwl_round"] or 0), reverse=True)
+    return items
+
+
 def build_player_discord_summary(player, balance: dict, period_label: str) -> str:
     """Sestaví čistý Discord Markdown souhrn bilance hráče bez emoji."""
     cw_pct_str = format_percent(balance["cw_pct"]) if balance["cw_pct"] is not None else "-"
@@ -1414,6 +1559,106 @@ def api_players_search(q: str = ""):
     }
 
 
+@app.get("/api/players/{tag}/attack-history")
+def api_player_attack_history(
+    tag: str,
+    scope: str = "all",
+    period: Optional[str] = None,
+    from_date: Optional[str] = Query(None, alias="from"),
+    to_date: Optional[str] = Query(None, alias="to"),
+    clan: Optional[str] = None,
+):
+    """JSON endpoint pro rozbalovací historii útoků hráče z ukončených CW a CWL kol."""
+    normalized_tag = normalize_tag(tag)
+    normalized_clan = normalize_tag(clan) if clan else None
+    _, _, _, start_compact, end_compact = resolve_period_range(
+        period, from_date, to_date, default_period="all"
+    )
+    with get_db() as conn:
+        items = get_player_attack_history(
+            conn,
+            normalized_tag,
+            event_scope=scope,
+            start_compact=start_compact,
+            end_compact=end_compact,
+            clan_tag=normalized_clan,
+        )
+    return {
+        "player_tag": normalized_tag,
+        "scope": scope,
+        "items": items,
+    }
+
+
+@app.get("/api/cw/{war_id}/attack-summary")
+def api_cw_attack_summary(war_id: int):
+    """JSON souhrn odehraných a zapomenutých útoků pro ukončenou Clan War."""
+    with get_db() as conn:
+        war = conn.execute(
+            """
+            SELECT ce.id, ce.state, ce.opponent_name, ce.start_time, ce.end_time, ce.created_at,
+                   c.name AS clan_name
+            FROM cw_events ce
+            LEFT JOIN clans c ON ce.clan_tag = c.tag
+            WHERE ce.id = ?
+            """,
+            (war_id,),
+        ).fetchone()
+        if not war:
+            raise HTTPException(status_code=404, detail="Válka nenalezena.")
+        if war["state"] != "warEnded":
+            return {"war_id": war_id, "ended": False, "items": []}
+
+        rows = conn.execute(
+            """
+            SELECT
+                cp.player_tag,
+                p.name AS player_name,
+                cp.is_mandatory,
+                cp.attacks_used,
+                cp.war_preference,
+                cp.pref_verified,
+                ma.is_excused,
+                ma.excuse_reason
+            FROM cw_participants cp
+            JOIN players p ON cp.player_tag = p.tag
+            LEFT JOIN missed_attacks ma ON ma.event_type = 'CW' AND ma.event_id = cp.cw_event_id AND ma.player_tag = cp.player_tag
+            WHERE cp.cw_event_id = ? AND cp.deployed = 1
+            ORDER BY (CASE WHEN cp.is_mandatory = 1 AND cp.attacks_used < 2 THEN 0 ELSE 1 END) ASC,
+                     cp.is_mandatory DESC, cp.attacks_used DESC, p.name COLLATE NOCASE ASC
+            """,
+            (war_id,),
+        ).fetchall()
+
+        items = []
+        for r in rows:
+            used = int(r["attacks_used"] or 0)
+            is_mand = bool(r["is_mandatory"])
+            missed = max(0, 2 - used) if is_mand else 0
+            items.append({
+                "player_tag": r["player_tag"],
+                "clean_tag": clean_tag(r["player_tag"]),
+                "player_name": r["player_name"],
+                "attacks_used": used,
+                "attacks_required": 2 if is_mand else 0,
+                "attacks_missed": missed,
+                "is_mandatory": is_mand,
+                "is_voluntary": not is_mand,
+                "war_preference": r["war_preference"],
+                "is_excused": bool(r["is_excused"]) if r["is_excused"] is not None else False,
+                "excuse_reason": r["excuse_reason"],
+            })
+
+        return {
+            "war_id": war_id,
+            "ended": True,
+            "date_display": format_date_cz(war["end_time"] or war["start_time"] or war["created_at"], with_time=False),
+            "clan_name": war["clan_name"],
+            "opponent_name": war["opponent_name"] or "Neznámý soupeř",
+            "items": items,
+        }
+
+
 @app.get("/clans/{tag}")
 @app.head("/clans/{tag}")
 def page_clan_detail(
@@ -1725,6 +1970,12 @@ def page_player_detail(
         balance = compute_player_balance(conn, normalized_tag, compact_from, compact_to)
         rw_attack_limit_total = balance["rw_attack_limit"]
         rw_pct = balance["rw_pct"]
+        cw_attack_history = get_player_attack_history(
+            conn, normalized_tag, event_scope="cw", start_compact=compact_from, end_compact=compact_to
+        )
+        cwl_attack_history = get_player_attack_history(
+            conn, normalized_tag, event_scope="cwl", start_compact=compact_from, end_compact=compact_to
+        )
         discord_summary = build_player_discord_summary(
             player, balance, _period_label_cz(effective_period, date_from, date_to)
         )
@@ -1802,6 +2053,8 @@ def page_player_detail(
         "discord_summary": discord_summary,
         "timeline_events": timeline_events,
         "timeline_counts": timeline_counts,
+        "cw_attack_history": cw_attack_history,
+        "cwl_attack_history": cwl_attack_history,
         # CW souhrn & tabulka
         "cw_history": cw_history,
         "cw_mand_attacks_used": cw_mand_attacks_used,
