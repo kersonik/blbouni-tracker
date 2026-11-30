@@ -93,7 +93,7 @@ def _compact_ts_key(s: Optional[str]) -> str:
 def format_date_cz(s: Optional[str], with_time: bool = True) -> str:
     """Formátuje ISO nebo Supercell datum do českého formátu."""
     if not s:
-        return "—"
+        return "-"
     try:
         s = str(s).strip()
         if "T" in s and "-" not in s[:10]:
@@ -119,14 +119,14 @@ def format_date_cz(s: Optional[str], with_time: bool = True) -> str:
 
 
 def is_cg_season_ended(season_str: Optional[str]) -> bool:
-    """Ověří, zda daná sezóna Clan Games (formát YYYY-MM) již skončila (konec je vždy 28. den v měsíci v 08:00 UTC)."""
+    """Ověří, zda daná sezóna Clan Games (formát YYYY-MM) již skončila (sladěno s workerem na 28. den 08:15 UTC)."""
     if not season_str:
         return True
     try:
         now_utc = datetime.now(timezone.utc)
         parts = season_str.split("-")
         year, month = int(parts[0]), int(parts[1])
-        end_dt = datetime(year, month, 28, 8, 0, 0, tzinfo=timezone.utc)
+        end_dt = datetime(year, month, 28, 8, 15, 0, tzinfo=timezone.utc)
         return now_utc >= end_dt
     except Exception:
         return True
@@ -159,11 +159,11 @@ def format_number(val: Optional[int | float]) -> str:
 def format_percent(val: Optional[float], decimals: int = 1) -> str:
     """Formátuje desetinné číslo jako procento s jedním desetinným místem."""
     if val is None:
-        return "—"
+        return "-"
     try:
         return f"{float(val):.{decimals}f} %"
     except (ValueError, TypeError):
-        return "—"
+        return "-"
 
 
 # Oficiální odznaky klanů z CoC CDN
@@ -212,7 +212,6 @@ def format_coc_role(role: Optional[str]) -> str:
     raw = str(role).strip()
     if not raw or raw in {"—", "-"}:
         return "-"
-        return "—"
     key = raw.lower().replace(" ", "")
     return _COC_ROLE_LABELS.get(key, raw)
 
@@ -870,6 +869,29 @@ def compute_player_balance(
         rw_params.append(end_compact)
     rw_row = conn.execute(rw_sql, rw_params).fetchone()
 
+    rw_missed_sql = """
+        SELECT COUNT(*) AS missed_rw_cnt
+        FROM rw_events re
+        JOIN players p ON p.tag = ?
+        WHERE p.is_active = 1
+          AND re.clan_tag = p.current_clan_tag
+          AND re.state = 'ended'
+          AND EXISTS (SELECT 1 FROM rw_results rr2 WHERE rr2.rw_event_id = re.id)
+          AND NOT EXISTS (SELECT 1 FROM rw_results rr3 WHERE rr3.rw_event_id = re.id AND rr3.player_tag = p.tag)
+          AND substr(replace(p.first_seen_at, '-', ''), 1, 8) <= substr(re.end_time, 1, 8)
+    """
+    rw_missed_params: list = [player_tag]
+    if clan_tag:
+        rw_missed_sql += " AND re.clan_tag = ?"
+        rw_missed_params.append(clan_tag)
+    if start_compact:
+        rw_missed_sql += f" AND {rw_date_expr} >= ?"
+        rw_missed_params.append(start_compact)
+    if end_compact:
+        rw_missed_sql += f" AND {rw_date_expr} <= ?"
+        rw_missed_params.append(end_compact)
+    rw_missed_cnt = int(conn.execute(rw_missed_sql, rw_missed_params).fetchone()["missed_rw_cnt"] or 0)
+
     return _finalize_balance_metrics(
         cw_wars_deployed=int(cw_row["cw_wars_deployed"] or 0),
         cw_mand_wars=int(cw_row["cw_mand_wars"] or 0),
@@ -886,15 +908,15 @@ def compute_player_balance(
         cg_seasons_count=int(cg_row["cg_seasons_count"] or 0),
         rw_weekends_count=int(rw_row["rw_weekends_count"] or 0),
         rw_attacks_used=int(rw_row["rw_attacks_used"] or 0),
-        rw_attack_limit=int(rw_row["rw_attack_limit"] or 0),
+        rw_attack_limit=int(rw_row["rw_attack_limit"] or 0) + (rw_missed_cnt * 6),
         rw_capital_gold=int(rw_row["rw_capital_gold"] or 0),
     )
 
 
 def build_player_discord_summary(player, balance: dict, period_label: str) -> str:
     """Sestaví čistý Discord Markdown souhrn bilance hráče bez emoji."""
-    cw_pct_str = format_percent(balance["cw_pct"]) if balance["cw_pct"] is not None else "—"
-    cwl_pct_str = format_percent(balance["cwl_pct"]) if balance["cwl_pct"] is not None else "—"
+    cw_pct_str = format_percent(balance["cw_pct"]) if balance["cw_pct"] is not None else "-"
+    cwl_pct_str = format_percent(balance["cwl_pct"]) if balance["cwl_pct"] is not None else "-"
     rel_str = (
         f"{balance['reliability_label']} ({format_percent(balance['reliability_score'])})"
         if balance["reliability_score"] is not None
@@ -1062,6 +1084,29 @@ def compute_clan_balance(
     rw_sql += " GROUP BY rr.player_tag"
     rw_map = {r["player_tag"]: r for r in conn.execute(rw_sql, rw_params).fetchall()}
 
+    rw_missed_sql = f"""
+        SELECT
+            p.tag AS player_tag,
+            COUNT(re.id) AS missed_rw_cnt
+        FROM players p
+        JOIN rw_events re ON re.clan_tag = p.current_clan_tag
+        WHERE p.is_active = 1
+          AND p.current_clan_tag = ?
+          AND re.state = 'ended'
+          AND EXISTS (SELECT 1 FROM rw_results rr2 WHERE rr2.rw_event_id = re.id)
+          AND NOT EXISTS (SELECT 1 FROM rw_results rr3 WHERE rr3.rw_event_id = re.id AND rr3.player_tag = p.tag)
+          AND substr(replace(p.first_seen_at, '-', ''), 1, 8) <= substr(re.end_time, 1, 8)
+    """
+    rw_missed_params: list = [clan_tag]
+    if start_compact:
+        rw_missed_sql += f" AND {rw_date_expr} >= ?"
+        rw_missed_params.append(start_compact)
+    if end_compact:
+        rw_missed_sql += f" AND {rw_date_expr} <= ?"
+        rw_missed_params.append(end_compact)
+    rw_missed_sql += " GROUP BY p.tag"
+    rw_missed_map = {r["player_tag"]: int(r["missed_rw_cnt"] or 0) for r in conn.execute(rw_missed_sql, rw_missed_params).fetchall()}
+
     members_balance: list[dict] = []
     sum_cw_used = sum_cw_possible = 0
     sum_cwl_done = sum_cwl_deployed = 0
@@ -1076,6 +1121,7 @@ def compute_clan_balance(
         ma = ma_map.get(ptag)
         cg = cg_map.get(ptag)
         rw = rw_map.get(ptag)
+        missed_rw = rw_missed_map.get(ptag, 0)
 
         metrics = _finalize_balance_metrics(
             cw_wars_deployed=int(cw["cw_wars_deployed"] or 0) if cw else 0,
@@ -1093,7 +1139,7 @@ def compute_clan_balance(
             cg_seasons_count=int(cg["cg_seasons_count"] or 0) if cg else 0,
             rw_weekends_count=int(rw["rw_weekends_count"] or 0) if rw else 0,
             rw_attacks_used=int(rw["rw_attacks_used"] or 0) if rw else 0,
-            rw_attack_limit=int(rw["rw_attack_limit"] or 0) if rw else 0,
+            rw_attack_limit=(int(rw["rw_attack_limit"] or 0) if rw else 0) + (missed_rw * 6),
             rw_capital_gold=int(rw["rw_capital_gold"] or 0) if rw else 0,
         )
         members_balance.append({
@@ -1460,8 +1506,8 @@ def export_clan_balance_csv(
     ])
 
     for m in members_balance:
-        cw_pct_str = f"{m['cw_pct']:.1f} %" if m["cw_pct"] is not None else "—"
-        cwl_pct_str = f"{m['cwl_pct']:.1f} %" if m["cwl_pct"] is not None else "—"
+        cw_pct_str = f"{m['cw_pct']:.1f} %" if m["cw_pct"] is not None else "-"
+        cwl_pct_str = f"{m['cwl_pct']:.1f} %" if m["cwl_pct"] is not None else "-"
         rel_str = (
             f"{m['reliability_label']} ({m['reliability_score']:.1f} %)"
             if m["reliability_score"] is not None
@@ -1472,7 +1518,7 @@ def export_clan_balance_csv(
             m["tag"],
             "Momentální" if m["is_active"] else "Bývalý",
             m["role_label"],
-            m["town_hall"] if m["town_hall"] is not None else "—",
+            m["town_hall"] if m["town_hall"] is not None else "-",
             f"{m['cw_attacks_used']}/{m['cw_attacks_possible']}",
             cw_pct_str,
             f"{m['cwl_attacks_done']}/{m['cwl_rounds_deployed']}",
@@ -1677,6 +1723,8 @@ def page_player_detail(
 
         # --- Celková bilance období & Discord souhrn ---
         balance = compute_player_balance(conn, normalized_tag, compact_from, compact_to)
+        rw_attack_limit_total = balance["rw_attack_limit"]
+        rw_pct = balance["rw_pct"]
         discord_summary = build_player_discord_summary(
             player, balance, _period_label_cz(effective_period, date_from, date_to)
         )
@@ -2022,12 +2070,14 @@ def page_cg_detail(request: Request, cg_id: int):
 
         pct = (event["clan_total_points"] / event["target_points"] * 100) if event["target_points"] else 0
         is_ongoing = not is_cg_season_ended(event["season"])
+        individual_cap = 10000 if any((r["points"] or 0) > 4000 for r in results) else 4000
 
     return render(request, "cg_detail.html", {
         "event": event,
         "is_ongoing": is_ongoing,
         "results": results,
         "completion_pct": pct,
+        "individual_cap": individual_cap,
     })
 
 
@@ -2120,7 +2170,12 @@ def page_rw_detail(request: Request, rw_id: int):
         participants_count = sum(1 for r in results if (r["attacks_used"] or 0) > 0 or (r["capital_gold"] or 0) > 0)
         total_gold = sum(r["capital_gold"] for r in results)
         total_attacks = sum(r["attacks_used"] for r in results)
-        total_attack_limit = (len(clan_members) * 6) if clan_members else sum(r["attack_limit"] for r in results)
+        expected_members = (
+            weekend["expected_members_count"]
+            if ("expected_members_count" in weekend.keys() and weekend["expected_members_count"])
+            else len(clan_members)
+        )
+        total_attack_limit = (expected_members * 6) if expected_members else sum(r["attack_limit"] for r in results)
         avg_gold_per_attack = round(total_gold / total_attacks) if total_attacks > 0 else 0
 
         is_ongoing = (weekend["state"] != "ended")
@@ -2206,6 +2261,8 @@ def page_stats(
             rw_params.append(compact_to)
         rw_where = ("WHERE " + " AND ".join(rw_date_clauses)) if rw_date_clauses else ""
 
+        rw_missed_where = " AND ".join(rw_date_clauses)
+
         query = f"""
             WITH cw_stats AS (
                 SELECT 
@@ -2249,6 +2306,19 @@ def page_stats(
                 JOIN rw_events re ON rr.rw_event_id = re.id
                 {rw_where}
                 GROUP BY rr.player_tag
+            ),
+            rw_missed AS (
+                SELECT
+                    p.tag AS player_tag,
+                    COUNT(re.id) * 6 AS missed_attack_limit
+                FROM players p
+                JOIN rw_events re ON re.clan_tag = p.current_clan_tag
+                WHERE p.is_active = 1
+                  AND {rw_missed_where}
+                  AND EXISTS (SELECT 1 FROM rw_results rr2 WHERE rr2.rw_event_id = re.id)
+                  AND NOT EXISTS (SELECT 1 FROM rw_results rr3 WHERE rr3.rw_event_id = re.id AND rr3.player_tag = p.tag)
+                  AND substr(replace(p.first_seen_at, '-', ''), 1, 8) <= substr(re.end_time, 1, 8)
+                GROUP BY p.tag
             )
             SELECT 
                 p.tag,
@@ -2264,7 +2334,7 @@ def page_stats(
                 COALESCE(cwl.cwl_deployed_count, 0) AS cwl_deployed_count,
                 COALESCE(cg.cg_total_points, 0) AS cg_total_points,
                 COALESCE(rw.rw_attacks_used, 0) AS rw_attacks_used,
-                COALESCE(rw.rw_attack_limit, 0) AS rw_attack_limit,
+                COALESCE(rw.rw_attack_limit, 0) + COALESCE(rwm.missed_attack_limit, 0) AS rw_attack_limit,
                 COALESCE(rw.rw_capital_gold, 0) AS rw_capital_gold,
                 COALESCE(rw.rw_weekends_count, 0) AS rw_weekends_count
             FROM players p
@@ -2273,10 +2343,11 @@ def page_stats(
             LEFT JOIN cwl_stats cwl ON p.tag = cwl.player_tag
             LEFT JOIN cg_stats cg ON p.tag = cg.player_tag
             LEFT JOIN rw_stats rw ON p.tag = rw.player_tag
+            LEFT JOIN rw_missed rwm ON p.tag = rwm.player_tag
             WHERE p.is_active = 1
         """
 
-        all_params = [*cw_params, *cwl_params, *cg_params, *rw_params]
+        all_params = [*cw_params, *cwl_params, *cg_params, *rw_params, *rw_params]
         if normalized_clan:
             query += " AND p.current_clan_tag = ?"
             all_params.append(normalized_clan)
@@ -2823,6 +2894,128 @@ def admin_overrides_page(
     })
 
 
+def _sync_missed_attacks_cw(conn: sqlite3.Connection, cw_event_id: int) -> None:
+    """Synchronizuje missed_attacks pro ukončenou CW po ručním admin override."""
+    cw = conn.execute(
+        "SELECT id, clan_tag, state, opponent_name, end_time, created_at FROM cw_events WHERE id = ?",
+        (cw_event_id,),
+    ).fetchone()
+    if not cw or cw["state"] != "warEnded":
+        return
+
+    conn.execute(
+        """
+        DELETE FROM missed_attacks
+        WHERE event_type = 'CW' AND event_id = ?
+          AND player_tag NOT IN (
+              SELECT player_tag FROM cw_participants
+              WHERE cw_event_id = ? AND deployed = 1 AND is_mandatory = 1 AND attacks_used < 2
+          )
+        """,
+        (cw_event_id, cw_event_id),
+    )
+
+    war_end_time = cw["end_time"] or cw["created_at"] or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = conn.execute(
+        """
+        SELECT p.player_tag, COALESCE(pl.name, p.player_tag) AS player_name,
+               p.attacks_used, p.war_preference
+        FROM cw_participants p
+        LEFT JOIN players pl ON pl.tag = p.player_tag
+        WHERE p.cw_event_id = ? AND p.deployed = 1 AND p.is_mandatory = 1 AND p.attacks_used < 2
+        """,
+        (cw_event_id,),
+    ).fetchall()
+    for r in rows:
+        attacks_used = r["attacks_used"] or 0
+        attacks_missed = max(0, 2 - attacks_used)
+        conn.execute(
+            """
+            INSERT INTO missed_attacks (
+                event_type, event_id, clan_tag, player_tag, player_name,
+                opponent_name, cwl_round, attacks_used, attacks_required, attacks_missed,
+                war_opt_in, war_end_time
+            )
+            VALUES ('CW', ?, ?, ?, ?, ?, NULL, ?, 2, ?, ?, ?)
+            ON CONFLICT(event_type, event_id, player_tag) DO UPDATE SET
+                attacks_used = excluded.attacks_used,
+                attacks_missed = excluded.attacks_missed,
+                player_name = excluded.player_name,
+                opponent_name = excluded.opponent_name,
+                war_opt_in = excluded.war_opt_in,
+                war_end_time = excluded.war_end_time
+            """,
+            (
+                cw_event_id, cw["clan_tag"], r["player_tag"], r["player_name"],
+                cw["opponent_name"], attacks_used, attacks_missed, r["war_preference"], war_end_time,
+            ),
+        )
+
+
+def _sync_missed_attacks_cwl(conn: sqlite3.Connection, battle_id: int) -> None:
+    """Synchronizuje missed_attacks pro ukončené CWL kolo po ručním admin override."""
+    battle = conn.execute(
+        """
+        SELECT b.id, b.round_number, b.state, b.opponent_name, b.end_time,
+               e.clan_tag, e.created_at AS event_created_at
+        FROM cwl_battles b
+        JOIN cwl_events e ON e.id = b.cwl_event_id
+        WHERE b.id = ?
+        """,
+        (battle_id,),
+    ).fetchone()
+    if not battle or battle["state"] != "warEnded":
+        return
+
+    conn.execute(
+        """
+        DELETE FROM missed_attacks
+        WHERE event_type = 'CWL' AND event_id = ?
+          AND player_tag NOT IN (
+              SELECT player_tag FROM cwl_participants
+              WHERE battle_id = ? AND deployed = 1 AND COALESCE(attack_done, 0) = 0
+          )
+        """,
+        (battle_id, battle_id),
+    )
+
+    war_end_time = battle["end_time"] or battle["event_created_at"] or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = conn.execute(
+        """
+        SELECT p.player_tag, COALESCE(pl.name, p.player_tag) AS player_name,
+               p.attack_done
+        FROM cwl_participants p
+        LEFT JOIN players pl ON pl.tag = p.player_tag
+        WHERE p.battle_id = ? AND p.deployed = 1 AND COALESCE(p.attack_done, 0) = 0
+        """,
+        (battle_id,),
+    ).fetchall()
+    for r in rows:
+        attacks_used = 1 if r["attack_done"] else 0
+        attacks_missed = 0 if r["attack_done"] else 1
+        conn.execute(
+            """
+            INSERT INTO missed_attacks (
+                event_type, event_id, clan_tag, player_tag, player_name,
+                opponent_name, cwl_round, attacks_used, attacks_required, attacks_missed,
+                war_opt_in, war_end_time
+            )
+            VALUES ('CWL', ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL, ?)
+            ON CONFLICT(event_type, event_id, player_tag) DO UPDATE SET
+                attacks_used = excluded.attacks_used,
+                attacks_missed = excluded.attacks_missed,
+                player_name = excluded.player_name,
+                opponent_name = excluded.opponent_name,
+                war_opt_in = excluded.war_opt_in,
+                war_end_time = excluded.war_end_time
+            """,
+            (
+                battle_id, battle["clan_tag"], r["player_tag"], r["player_name"],
+                battle["opponent_name"], battle["round_number"], attacks_used, attacks_missed, war_end_time,
+            ),
+        )
+
+
 @app.post("/admin/overrides/cw/{participant_id}")
 async def admin_override_cw(request: Request, participant_id: int):
     auth_check = require_admin(request)
@@ -2871,6 +3064,7 @@ async def admin_override_cw(request: Request, participant_id: int):
             ip_address=ip,
             user_agent=ua,
         )
+        _sync_missed_attacks_cw(conn, old_row["cw_event_id"])
         conn.commit()
 
     redirect_url = f"/admin/overrides?event_type=cw&event_id={event_id}&success=updated"
@@ -2923,6 +3117,7 @@ async def admin_override_cwl(request: Request, participant_id: int):
             ip_address=ip,
             user_agent=ua,
         )
+        _sync_missed_attacks_cwl(conn, old_row["battle_id"])
         conn.commit()
 
     redirect_url = f"/admin/overrides?event_type=cwl&event_id={battle_id}&success=updated"
@@ -3028,6 +3223,7 @@ def admin_cg_import_page(
                 p.name COLLATE NOCASE ASC
         """).fetchall()
 
+    default_season = datetime.now(timezone.utc).strftime("%Y-%m")
     return render(request, "admin_cg_import.html", {
         "clans": clans,
         "events": events,
@@ -3036,6 +3232,7 @@ def admin_cg_import_page(
         "success": success,
         "matched": matched,
         "unmatched": unmatched,
+        "default_season": default_season,
         "active_tab": "cg_import",
     })
 

@@ -99,6 +99,10 @@ def init_db(conn: sqlite3.Connection):
         if "town_hall" not in player_cols:
             conn.execute("ALTER TABLE players ADD COLUMN town_hall INTEGER")
 
+    rw_cols = {row[1] for row in conn.execute("PRAGMA table_info(rw_events)").fetchall()}
+    if rw_cols and "expected_members_count" not in rw_cols:
+        conn.execute("ALTER TABLE rw_events ADD COLUMN expected_members_count INTEGER")
+
 
 def get_db() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=30)
@@ -423,6 +427,19 @@ def update_missed_attacks_for_cwl(conn, battle_id: int):
     if not battle or battle["state"] != "warEnded":
         return
 
+    # Smazat případné starší neplatné záznamy pro hráče, kteří byli odnasazeni nebo útok doplnili
+    conn.execute(
+        """
+        DELETE FROM missed_attacks
+        WHERE event_type = 'CWL' AND event_id = ?
+          AND player_tag NOT IN (
+              SELECT player_tag FROM cwl_participants
+              WHERE battle_id = ? AND deployed = 1 AND COALESCE(attack_done, 0) = 0
+          )
+        """,
+        (battle_id, battle_id),
+    )
+
     war_end_time = battle["end_time"] or battle["event_created_at"] or now_iso()
     rows = conn.execute(
         """
@@ -480,6 +497,24 @@ def backfill_missed_attacks(conn):
     conn.commit()
 
 
+def _close_stale_cw_events(conn, clan_tag: str, exclude_war_uid: str = ""):
+    """Uzavře otevřené války klanu (preparation/inWar), kterým již uplynul end_time a API už přešlo na další válku/notInWar."""
+    now_compact = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    rows = conn.execute(
+        """
+        SELECT id, war_uid, end_time
+        FROM cw_events
+        WHERE clan_tag = ? AND state IN ('preparation', 'inWar') AND war_uid != ?
+        """,
+        (clan_tag, exclude_war_uid),
+    ).fetchall()
+    for row in rows:
+        end_digits = "".join(c for c in str(row["end_time"] or "") if c.isdigit())[:14]
+        if end_digits and len(end_digits) >= 12 and end_digits.ljust(14, "0") <= now_compact:
+            conn.execute("UPDATE cw_events SET state = 'warEnded', pref_locked = 1 WHERE id = ?", (row["id"],))
+            update_missed_attacks_for_cw(conn, row["id"])
+
+
 def sync_current_war(conn, client: httpx.Client, clan_tag: str) -> bool:
     enc = quote(clan_tag, safe="")
     cw_path = f"/clans/{enc}/currentwar"
@@ -496,6 +531,7 @@ def sync_current_war(conn, client: httpx.Client, clan_tag: str) -> bool:
 
         state = data.get("state", "notInWar")
         if state == "notInWar":
+            _close_stale_cw_events(conn, clan_tag)
             log_sync(conn, clan_tag, "cw", "ok", "Klan momentálně není ve válce")
             conn.commit()
             return False
@@ -503,6 +539,7 @@ def sync_current_war(conn, client: httpx.Client, clan_tag: str) -> bool:
         opp = data.get("opponent", {})
         prep_start = data.get("preparationStartTime", "")
         war_uid = f"{clan_tag}_{prep_start}_{opp.get('tag', 'UNKNOWN')}"
+        _close_stale_cw_events(conn, clan_tag, exclude_war_uid=war_uid)
         ts = now_iso()
 
         conn.execute(
@@ -612,19 +649,30 @@ def sync_raid_weekends(conn, client: httpx.Client, clan_tag: str):
             return
 
         ts = now_iso()
+        active_members_cnt = conn.execute(
+            "SELECT COUNT(*) FROM players WHERE current_clan_tag = ? AND is_active = 1",
+            (clan_tag,),
+        ).fetchone()[0]
         items = data.get("items", [])
         for season in items:
             start_t = season["startTime"]
             end_t = season["endTime"]
+            has_members = 1 if season.get("members") else 0
+            expected_cnt = active_members_cnt if has_members else None
             conn.execute(
                 """
-                INSERT INTO rw_events (clan_tag, start_time, end_time, state, capital_total_loot, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO rw_events (clan_tag, start_time, end_time, state, capital_total_loot, expected_members_count, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(clan_tag, start_time) DO UPDATE SET
                     state = excluded.state,
-                    capital_total_loot = excluded.capital_total_loot
+                    capital_total_loot = excluded.capital_total_loot,
+                    expected_members_count = CASE
+                        WHEN excluded.expected_members_count IS NOT NULL AND (rw_events.state != 'ended' OR rw_events.expected_members_count IS NULL)
+                        THEN excluded.expected_members_count
+                        ELSE rw_events.expected_members_count
+                    END
                 """,
-                (clan_tag, start_t, end_t, season.get("state"), season.get("capitalTotalLoot", 0), ts),
+                (clan_tag, start_t, end_t, season.get("state"), season.get("capitalTotalLoot", 0), expected_cnt, ts),
             )
             rw_id = conn.execute(
                 "SELECT id FROM rw_events WHERE clan_tag = ? AND start_time = ?",
@@ -701,6 +749,14 @@ def sync_cwl(conn, client: httpx.Client, clan_tag: str) -> bool:
             war_tags = round_item.get("warTags", [])
             for war_tag in war_tags:
                 if not war_tag or war_tag == "#0":
+                    continue
+
+                existing_battle = conn.execute(
+                    "SELECT id, state FROM cwl_battles WHERE war_tag = ?",
+                    (war_tag,),
+                ).fetchone()
+                if existing_battle and existing_battle["state"] == "warEnded":
+                    processed_battles += 1
                     continue
 
                 war_path = f"/clanwarleagues/wars/{quote(war_tag, safe='')}"
@@ -797,31 +853,72 @@ def sync_cwl(conn, client: httpx.Client, clan_tag: str) -> bool:
         return False
 
 
-def is_cg_window_active(now_dt: datetime) -> tuple[bool, str]:
+def get_cg_phase(now_dt: datetime) -> tuple[str, str]:
     """
     Clan Games probíhají vždy od 22. dne v měsíci (08:00 UTC) do 28. dne v měsíci (08:00 UTC).
-    Sběrné okno workeru běží od 22. dne (08:00 UTC) do 28. dne (12:00 UTC).
-    Vrací (is_active, season_str např. '2026-11').
+    - 'pre': od 20. dne (00:00 UTC) do 22. dne (08:00 UTC) - průběžné ukládání čisté pre-CG baseline.
+    - 'active': od 22. dne (08:00 UTC) do 28. dne (08:15 UTC) - sběr CG výsledků bez přepisování baseline.
+    - 'inactive': mimo CG okno.
     """
     season = now_dt.strftime("%Y-%m")
     try:
+        pre_start = now_dt.replace(day=20, hour=0, minute=0, second=0, microsecond=0)
         start_window = now_dt.replace(day=22, hour=8, minute=0, second=0, microsecond=0)
-        end_window = now_dt.replace(day=28, hour=12, minute=0, second=0, microsecond=0)
+        end_window = now_dt.replace(day=28, hour=8, minute=15, second=0, microsecond=0)
     except ValueError:
-        return False, season
+        return "inactive", season
 
-    is_active = (start_window <= now_dt <= end_window)
-    return is_active, season
+    if pre_start <= now_dt < start_window:
+        return "pre", season
+    if start_window <= now_dt <= end_window:
+        return "active", season
+    return "inactive", season
+
+
+def is_cg_window_active(now_dt: datetime) -> tuple[bool, str]:
+    """Vrací (is_active, season_str např. '2026-11') pro aktivní CG okno."""
+    phase, season = get_cg_phase(now_dt)
+    return (phase == "active"), season
 
 
 def sync_clan_games(conn, clan_tag: str):
     try:
         now_dt = datetime.now(timezone.utc)
-        is_active, season = is_cg_window_active(now_dt)
-        if not is_active:
+        phase, season = get_cg_phase(now_dt)
+        if phase == "inactive":
             return
 
         ts = now_iso()
+
+        # Načtení aktivních členů klanu s jejich body Games Champion
+        players = conn.execute(
+            """
+            SELECT tag, cg_achievement_points 
+            FROM players 
+            WHERE current_clan_tag = ? AND is_active = 1
+            """,
+            (clan_tag,),
+        ).fetchall()
+
+        # Fáze 'pre' (20. 00:00 - 22. 08:00 UTC): průběžně aktualizovat pre-CG baseline před startem
+        if phase == "pre":
+            for p in players:
+                ptag = p["tag"]
+                current_cg_pts = p["cg_achievement_points"] or 0
+                conn.execute(
+                    """
+                    INSERT INTO cg_baselines (season, player_tag, start_points, captured_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(season, player_tag) DO UPDATE SET
+                        start_points = excluded.start_points,
+                        captured_at = excluded.captured_at
+                    """,
+                    (season, ptag, current_cg_pts, ts),
+                )
+            conn.commit()
+            return
+
+        # Fáze 'active' (22. 08:00 - 28. 08:15 UTC):
         # 1. Zajištění existence cg_events pro klan a danou sezónu
         conn.execute(
             """
@@ -837,23 +934,13 @@ def sync_clan_games(conn, clan_tag: str):
         ).fetchone()
         cg_id = ev["id"]
 
-        # 2. Načtení aktivních členů klanu s jejich body Games Champion
-        players = conn.execute(
-            """
-            SELECT tag, cg_achievement_points 
-            FROM players 
-            WHERE current_clan_tag = ? AND is_active = 1
-            """,
-            (clan_tag,),
-        ).fetchall()
-
         updated_count = 0
 
         for p in players:
             ptag = p["tag"]
             current_cg_pts = p["cg_achievement_points"] or 0
 
-            # Krok 1: Uložit počáteční body do cg_baselines (INSERT OR IGNORE)
+            # Krok 1: Uložit počáteční body do cg_baselines pouze pokud ještě neexistují (INSERT OR IGNORE)
             conn.execute(
                 """
                 INSERT OR IGNORE INTO cg_baselines (season, player_tag, start_points, captured_at)
@@ -871,6 +958,20 @@ def sync_clan_games(conn, clan_tag: str):
 
             # Krok 2: Výpočet delty (oříznuto na >= 0)
             delta = max(0, current_cg_pts - start_pts)
+
+            # Ochrana proti duplicitnímu započítání při přestupu mezi klany v téže sezóně
+            if delta > 0:
+                other_clan_row = conn.execute(
+                    """
+                    SELECT 1 FROM cg_results cr
+                    JOIN cg_events ce ON cr.cg_event_id = ce.id
+                    WHERE cr.player_tag = ? AND ce.season = ? AND ce.clan_tag != ? AND cr.points > 0
+                    LIMIT 1
+                    """,
+                    (ptag, season, clan_tag),
+                ).fetchone()
+                if other_clan_row:
+                    delta = 0
 
             # Krok 3: Ochrana manuálních zásahů a Discord importů
             existing_res = conn.execute(

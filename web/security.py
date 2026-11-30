@@ -244,6 +244,13 @@ def ensure_security_schema(conn: sqlite3.Connection) -> None:
             ("town_hall", "INTEGER"),
         ),
     )
+    _ensure_columns(
+        conn,
+        "rw_events",
+        (
+            ("expected_members_count", "INTEGER"),
+        ),
+    )
 
     conn.commit()
 

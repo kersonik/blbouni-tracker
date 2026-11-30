@@ -25,10 +25,10 @@
         </div>
 
         <div class="flex items-center gap-4 text-xs font-mono">
-            {% if weekend.state == 'ended' %}
-                <span class="inline-flex items-center gap-1.5 text-[#8b929e] font-semibold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-[#8b929e]"></span>Ukončeno</span>
-            {% else %}
+            {% if is_ongoing %}
                 <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Probíhá</span>
+            {% else %}
+                <span class="inline-flex items-center gap-1.5 text-[#8b929e] font-semibold uppercase"><span class="w-1.5 h-1.5 rounded-full bg-[#8b929e]"></span>Ukončeno</span>
             {% endif %}
             <span class="tabular-nums text-[#8b929e]">{{ weekend.created_at|date_cz }}</span>
         </div>

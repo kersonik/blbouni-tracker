@@ -55,7 +55,7 @@
             ></div>
         </div>
 
-        <div class="grid grid-cols-6 gap-1 text-[11px] text-[#8b929e] pt-2 border-t border-white/[0.06] text-center font-mono">
+        <div class="grid {% if event.target_points > 50000 %}grid-cols-7{% else %}grid-cols-6{% endif %} gap-1 text-[11px] text-[#8b929e] pt-2 border-t border-white/[0.06] text-center font-mono">
             <div>
                 <span class="block font-medium text-[#f3f4f6]">Tier I</span>
                 <span class="text-[10px] tabular-nums">3 000</span>
@@ -77,9 +77,15 @@
                 <span class="text-[10px] tabular-nums">30 000</span>
             </div>
             <div>
-                <span class="block font-semibold text-amber-400">Tier VI</span>
-                <span class="text-[10px] text-amber-400/80 tabular-nums">50 000</span>
+                <span class="block font-medium {% if event.target_points <= 50000 %}text-amber-400 font-semibold{% else %}text-[#f3f4f6]{% endif %}">Tier VI</span>
+                <span class="text-[10px] {% if event.target_points <= 50000 %}text-amber-400/80{% endif %} tabular-nums">50 000</span>
             </div>
+            {% if event.target_points > 50000 %}
+            <div>
+                <span class="block font-semibold text-amber-400">Tier VII</span>
+                <span class="text-[10px] text-amber-400/80 tabular-nums">{{ event.target_points|num_cz }}</span>
+            </div>
+            {% endif %}
         </div>
     </div>
 
@@ -115,14 +121,14 @@
                             <th class="py-2 px-3 w-10 text-right hidden sm:table-cell whitespace-nowrap" data-sort="number">#</th>
                             <th class="py-2 px-3 text-left sticky left-0 bg-[#0b0c0e] z-10 border-r border-white/[0.06] sm:border-r-0 whitespace-nowrap" data-sort="text">Hráč</th>
                             <th class="py-2 px-3 text-right whitespace-nowrap" data-sort="number">Body</th>
-                            <th class="py-2 px-3 text-right whitespace-nowrap" data-sort="percent">Splnění (z 4 000)</th>
+                            <th class="py-2 px-3 text-right whitespace-nowrap" data-sort="percent">Splnění (z {{ individual_cap|num_cz }})</th>
                             <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">Zdroj</th>
                             <th class="py-2 px-3 text-left whitespace-nowrap" data-sort="text">Poznámka</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-white/[0.06]">
                         {% for r in results %}
-                        {% set personal_pct = (r.points / 4000 * 100) %}
+                        {% set personal_pct = (r.points / individual_cap * 100) %}
                         <tr class="hover:bg-[#181b21] transition-colors group">
                             <td class="py-2 px-3 text-right text-[#8b929e] font-mono row-index tabular-nums hidden sm:table-cell">{{ loop.index }}</td>
                             <td class="py-2 px-3 text-left whitespace-nowrap sticky left-0 bg-[#121418] group-hover:bg-[#181b21] z-10 border-r border-white/[0.06] sm:border-r-0">
@@ -138,11 +144,11 @@
                                 <div class="inline-flex items-center justify-end gap-2">
                                     <div class="w-14 h-1.5 rounded-full bg-[#0b0c0e] overflow-hidden border border-white/[0.08]">
                                         <div
-                                            class="h-full rounded-full {% if r.points >= 4000 %}bg-emerald-400{% else %}bg-amber-400{% endif %}"
+                                            class="h-full rounded-full {% if r.points >= individual_cap %}bg-emerald-400{% else %}bg-amber-400{% endif %}"
                                             style="width: {{ personal_pct if personal_pct <= 100 else 100 }}%;"
                                         ></div>
                                     </div>
-                                    <span class="font-mono font-semibold w-10 text-right {% if r.points >= 4000 %}text-emerald-400{% else %}text-[#f3f4f6]{% endif %}">
+                                    <span class="font-mono font-semibold w-10 text-right {% if r.points >= individual_cap %}text-emerald-400{% else %}text-[#f3f4f6]{% endif %}">
                                         {{ personal_pct|round(0)|int }}%
                                     </span>
                                 </div>

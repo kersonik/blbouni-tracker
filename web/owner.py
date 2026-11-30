@@ -44,7 +44,7 @@ except ImportError:
 
 SYNC_PYTHON = "/var/www/blbouni/venv/bin/python"
 SYNC_SCRIPT = "/var/www/blbouni/worker/sync.py"
-SYNC_TIMEOUT_SECONDS = 60
+SYNC_TIMEOUT_SECONDS = 120
 MIN_ADMIN_PASSWORD_LENGTH = 6
 ALLOWED_ADMIN_ROLES = {"leader", "co-leader", "coleader", "elder", "admin", "member"}
 VALID_TABS = {"errors", "audit", "sync", "users"}

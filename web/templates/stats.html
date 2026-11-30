@@ -150,11 +150,11 @@
                                 <span class="text-[#8b929e]">-</span>
                             {% endif %}
                         </td>
-                        <td class="py-2 px-3 text-right font-mono whitespace-nowrap tabular-nums" data-val="{{ p.cg_total_points or p.cg_achievement_points or 0 }}">
+                        <td class="py-2 px-3 text-right font-mono whitespace-nowrap tabular-nums" data-val="{{ p.cg_total_points or 0 }}">
                             {% if p.cg_total_points > 0 %}
                                 <span class="font-semibold text-[#f3f4f6]">{{ p.cg_total_points|num_cz }}</span>
                             {% else %}
-                                <span class="text-[#8b929e]" title="Games Champion: {{ p.cg_achievement_points|num_cz }}">{{ p.cg_achievement_points|num_cz }}*</span>
+                                <span class="text-[#8b929e]">0</span>
                             {% endif %}
                         </td>
                         <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono" data-val="{{ p.rw_pct if p.rw_pct is not none else -1 }}">
@@ -185,10 +185,6 @@
                 </tbody>
             </table>
         </div>
-    </div>
-
-    <div class="text-[11px] text-[#8b929e] font-mono">
-        * Celkové body z achievementu Games Champion.
     </div>
 
 </div>
