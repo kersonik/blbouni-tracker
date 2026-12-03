@@ -82,6 +82,10 @@
                         <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">Stav</th>
                         <th class="py-2.5 px-3 text-left whitespace-nowrap" data-sort="text">War Preference</th>
                         <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number">Games Champion</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="percent">CW %</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="percent">CWL %</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="percent">CG %</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="percent">RW %</th>
                         <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number">Spolehlivost</th>
                     </tr>
                 </thead>
@@ -142,15 +146,30 @@
                             {{ p.cg_achievement_points|num_cz }}
                         </td>
 
+                        <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono {% if p.cw_pct is none %}text-[#8b929e]{% endif %}" data-val="{{ p.cw_pct if p.cw_pct is not none else -1 }}">
+                            {{ p.cw_pct|pct_cz }}
+                        </td>
+                        <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono {% if p.cwl_pct is none %}text-[#8b929e]{% endif %}" data-val="{{ p.cwl_pct if p.cwl_pct is not none else -1 }}">
+                            {{ p.cwl_pct|pct_cz }}
+                        </td>
+                        <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono {% if p.cg_pct is none %}text-[#8b929e]{% endif %}" data-val="{{ p.cg_pct if p.cg_pct is not none else -1 }}">
+                            {{ p.cg_pct|pct_cz }}
+                        </td>
+                        <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono {% if p.rw_pct is none %}text-[#8b929e]{% endif %}" data-val="{{ p.rw_pct if p.rw_pct is not none else -1 }}">
+                            {{ p.rw_pct|pct_cz }}
+                        </td>
+
                         <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono" data-val="{{ p.reliability_score if p.reliability_score is not none else -1 }}">
-                            {% if p.reliability_tier == 'high' %}
-                            <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>{{ p.reliability_label }} {{ p.reliability_score }}%</span>
-                            {% elif p.reliability_tier == 'medium' %}
-                            <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>{{ p.reliability_label }} {{ p.reliability_score }}%</span>
-                            {% elif p.reliability_tier == 'warn' %}
-                            <span class="inline-flex items-center gap-1.5 text-orange-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>{{ p.reliability_label }} {{ p.reliability_score }}%</span>
-                            {% elif p.reliability_tier == 'low' %}
-                            <span class="inline-flex items-center gap-1.5 text-rose-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ p.reliability_label }} {{ p.reliability_score }}%</span>
+                            {% if p.reliability_score is not none %}
+                                {% if p.reliability_tier == 'high' %}
+                                <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>{{ p.reliability_label }} {{ p.reliability_score|pct_cz }} <span class="text-[#8b929e] font-normal">({{ p.reliability_categories_active }}/{{ p.reliability_categories_total }})</span></span>
+                                {% elif p.reliability_tier == 'medium' %}
+                                <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>{{ p.reliability_label }} {{ p.reliability_score|pct_cz }} <span class="text-[#8b929e] font-normal">({{ p.reliability_categories_active }}/{{ p.reliability_categories_total }})</span></span>
+                                {% elif p.reliability_tier == 'warn' %}
+                                <span class="inline-flex items-center gap-1.5 text-orange-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>{{ p.reliability_label }} {{ p.reliability_score|pct_cz }} <span class="text-[#8b929e] font-normal">({{ p.reliability_categories_active }}/{{ p.reliability_categories_total }})</span></span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1.5 text-rose-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ p.reliability_label }} {{ p.reliability_score|pct_cz }} <span class="text-[#8b929e] font-normal">({{ p.reliability_categories_active }}/{{ p.reliability_categories_total }})</span></span>
+                                {% endif %}
                             {% else %}
                             <span class="text-[#8b929e]">-</span>
                             {% endif %}
@@ -158,7 +177,7 @@
                     </tr>
                     {% else %}
                     <tr class="no-filter">
-                        <td colspan="6" class="py-10 text-center text-[#8b929e] text-xs">
+                        <td colspan="10" class="py-10 text-center text-[#8b929e] text-xs">
                             Nenalezen žádný hráč odpovídající zadaným kritériím.
                         </td>
                     </tr>

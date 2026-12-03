@@ -98,6 +98,9 @@
                         <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="number" title="Celkový získaný Capital Gold v období">
                             RW Capital Gold
                         </th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap" data-sort="percent" title="Vážená spolehlivost z aktivních kategorií (CW 35%, CWL 30%, CG 20%, RW 15%)">
+                            Spolehlivost
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#26262e]">
@@ -156,17 +159,18 @@
                                 <span class="text-[#8b929e]">-</span>
                             {% endif %}
                         </td>
-                        <td class="py-2 px-3 text-right font-mono whitespace-nowrap tabular-nums" data-val="{{ p.cg_total_points or 0 }}">
+                        <td class="py-2 px-3 text-right font-mono whitespace-nowrap tabular-nums" data-val="{{ p.cg_pct if p.cg_pct is not none else -1 }}">
                             {% if p.cg_total_points > 0 %}
                                 <span class="font-semibold text-[#f3f4f6]">{{ p.cg_total_points|num_cz }}</span>
+                                <span class="text-[11px] text-[#8b929e] ml-1">({{ p.cg_pct|pct_cz }})</span>
                             {% else %}
-                                <span class="text-[#8b929e]">0</span>
+                                <span class="text-[#8b929e]">-</span>
                             {% endif %}
                         </td>
                         <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono" data-val="{{ p.rw_pct if p.rw_pct is not none else -1 }}">
-                            {% if p.rw_attack_limit > 0 %}
+                            {% if p.rw_attacks_used > 0 %}
                                 <span class="font-semibold {% if p.rw_pct >= 90 %}text-emerald-400{% elif p.rw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %}">
-                                    {{ p.rw_attacks_used }}/{{ p.rw_attack_limit }}
+                                    {{ p.rw_attacks_used }}/{{ p.rw_weekends_count * 6 }}
                                 </span>
                                 <span class="text-[11px] text-[#8b929e] ml-1">({{ p.rw_pct|pct_cz }})</span>
                             {% else %}
@@ -177,13 +181,23 @@
                             {% if p.rw_capital_gold > 0 %}
                                 <span class="text-[#f3f4f6]">{{ p.rw_capital_gold|num_cz }}</span>
                             {% else %}
-                                <span class="text-[#8b929e] font-normal">0</span>
+                                <span class="text-[#8b929e] font-normal">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono" data-val="{{ p.reliability_score if p.reliability_score is not none else -1 }}">
+                            {% if p.reliability_score is not none %}
+                                <span class="font-semibold {% if p.reliability_tier == 'high' %}text-emerald-400{% elif p.reliability_tier == 'medium' %}text-amber-400{% elif p.reliability_tier == 'warn' %}text-orange-400{% else %}text-rose-400{% endif %}">
+                                    {{ p.reliability_score|pct_cz }}
+                                </span>
+                                <span class="text-[11px] text-[#8b929e] ml-1">({{ p.reliability_categories_active }}/{{ p.reliability_categories_total }})</span>
+                            {% else %}
+                                <span class="text-[#8b929e]">-</span>
                             {% endif %}
                         </td>
                     </tr>
                     {% else %}
                     <tr class="no-filter">
-                        <td colspan="9" class="py-10 text-center text-[#8b929e] text-xs">
+                        <td colspan="10" class="py-10 text-center text-[#8b929e] text-xs">
                             Nenalezen žádný hráč odpovídající zadaným kritériím.
                         </td>
                     </tr>

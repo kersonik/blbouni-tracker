@@ -288,11 +288,12 @@
                             {% endif %}
                         </td>
 
-                        <td class="py-2 px-3 text-right whitespace-nowrap font-mono tabular-nums" data-val="{{ m.cg_points_total or 0 }}">
+                        <td class="py-2 px-3 text-right whitespace-nowrap font-mono tabular-nums" data-val="{{ m.cg_pct if m.cg_pct is not none else -1 }}">
                             {% if (m.cg_points_total or 0) > 0 %}
                             <span class="font-semibold text-[#f3f4f6]">{{ m.cg_points_total|num_cz }}</span>
+                            <span class="text-[10px] text-[#8b929e] ml-1">({{ m.cg_pct|pct_cz }})</span>
                             {% else %}
-                            <span class="text-[#8b929e]">0</span>
+                            <span class="text-[#8b929e]">-</span>
                             {% endif %}
                         </td>
 
@@ -300,31 +301,34 @@
                             {% if (m.rw_capital_gold or 0) > 0 %}
                             <span class="font-semibold text-amber-400">{{ m.rw_capital_gold|num_cz }}</span>
                             {% else %}
-                            <span class="text-[#8b929e]">0</span>
+                            <span class="text-[#8b929e]">-</span>
                             {% endif %}
                         </td>
 
                         <td class="py-2 px-3 text-right whitespace-nowrap font-mono tabular-nums" data-val="{{ m.rw_pct if m.rw_pct is not none else -1 }}">
-                            {% if (m.rw_attack_limit or 0) > 0 %}
+                            {% if (m.rw_attacks_used or 0) > 0 %}
                             <span class="font-semibold {% if m.rw_pct is not none and m.rw_pct >= 90 %}text-emerald-400{% elif m.rw_pct is not none and m.rw_pct >= 70 %}text-amber-400{% else %}text-rose-400{% endif %}">
-                                {{ m.rw_attacks_used }}/{{ m.rw_attack_limit }}
+                                {{ m.rw_attacks_used }}/{{ m.rw_weekends_count * 6 }}
                             </span>
+                            <span class="text-[10px] text-[#8b929e] ml-1">({{ m.rw_pct|pct_cz }})</span>
                             {% else %}
                             <span class="text-[#8b929e]">-</span>
                             {% endif %}
                         </td>
 
                         <td class="py-2 px-3 text-right whitespace-nowrap tabular-nums font-mono" data-val="{{ m.reliability_score if m.reliability_score is not none else -1 }}">
-                            {% if m.reliability_tier == 'high' %}
-                            <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>{{ m.reliability_label }}{% if m.reliability_score is not none %} {{ m.reliability_score }}%{% endif %}</span>
-                            {% elif m.reliability_tier == 'medium' %}
-                            <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>{{ m.reliability_label }}{% if m.reliability_score is not none %} {{ m.reliability_score }}%{% endif %}</span>
-                            {% elif m.reliability_tier == 'warn' %}
-                            <span class="inline-flex items-center gap-1.5 text-orange-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>{{ m.reliability_label }}{% if m.reliability_score is not none %} {{ m.reliability_score }}%{% endif %}</span>
-                            {% elif m.reliability_tier == 'low' %}
-                            <span class="inline-flex items-center gap-1.5 text-rose-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ m.reliability_label }}{% if m.reliability_score is not none %} {{ m.reliability_score }}%{% endif %}</span>
+                            {% if m.reliability_score is not none %}
+                                {% if m.reliability_tier == 'high' %}
+                                <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>{{ m.reliability_label }} {{ m.reliability_score|pct_cz }} <span class="text-[#8b929e] font-normal">({{ m.reliability_categories_active }}/{{ m.reliability_categories_total }})</span></span>
+                                {% elif m.reliability_tier == 'medium' %}
+                                <span class="inline-flex items-center gap-1.5 text-amber-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>{{ m.reliability_label }} {{ m.reliability_score|pct_cz }} <span class="text-[#8b929e] font-normal">({{ m.reliability_categories_active }}/{{ m.reliability_categories_total }})</span></span>
+                                {% elif m.reliability_tier == 'warn' %}
+                                <span class="inline-flex items-center gap-1.5 text-orange-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>{{ m.reliability_label }} {{ m.reliability_score|pct_cz }} <span class="text-[#8b929e] font-normal">({{ m.reliability_categories_active }}/{{ m.reliability_categories_total }})</span></span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1.5 text-rose-400 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ m.reliability_label }} {{ m.reliability_score|pct_cz }} <span class="text-[#8b929e] font-normal">({{ m.reliability_categories_active }}/{{ m.reliability_categories_total }})</span></span>
+                                {% endif %}
                             {% else %}
-                            <span class="text-[#8b929e]">{{ m.reliability_label or 'Bez dat' }}</span>
+                            <span class="text-[#8b929e]">-</span>
                             {% endif %}
                         </td>
                     </tr>

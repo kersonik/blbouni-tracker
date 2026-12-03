@@ -674,6 +674,121 @@ def _period_label_cz(effective_period: str, date_from: str = "", date_to: str = 
     return "Vlastní období"
 
 
+# Konfigurovatelné váhy kategorií pro výpočet celkové spolehlivosti
+RELIABILITY_WEIGHTS: dict[str, float] = {
+    "cw": 0.35,   # Clan Wars
+    "cwl": 0.30,  # Clan War Leagues
+    "cg": 0.20,   # Clan Games
+    "rw": 0.15,   # Raid Weekend
+}
+CG_MIN_POINTS_TARGET = 2000
+RW_WEEKEND_ATTACKS_TARGET = 6
+
+
+def compute_category_reliability(
+    *,
+    cw_attacks_used: int = 0,
+    cw_attacks_possible: int = 0,
+    cwl_attacks_done: int = 0,
+    cwl_rounds_deployed: int = 0,
+    cg_pct: Optional[float] = None,
+    cg_points_total: int = 0,
+    cg_seasons_count: int = 0,
+    rw_attacks_used: int = 0,
+    rw_weekends_count: int = 0,
+) -> dict[str, Optional[float]]:
+    """Spočítá spolehlivost (0-100 % nebo None) zvlášť pro každou ze 4 kategorií."""
+    # 1. Clan Wars (CW): poměrově (odehrané / přidělené * 100), 0 přidělených -> None
+    cw_pct = (
+        round((cw_attacks_used / cw_attacks_possible) * 100.0, 1)
+        if cw_attacks_possible > 0
+        else None
+    )
+
+    # 2. Clan War Leagues (CWL): poměrově (odehrané / dny v sestavě * 100), 0 dní -> None
+    cwl_pct = (
+        round((cwl_attacks_done / cwl_rounds_deployed) * 100.0, 1)
+        if cwl_rounds_deployed > 0
+        else None
+    )
+
+    # 3. Clan Games (CG): min. 2000 bodů = 100 %, 0 bodů -> None
+    if cg_pct is not None:
+        resolved_cg_pct = round(min(100.0, max(0.0, float(cg_pct))), 1)
+    elif cg_points_total > 0:
+        seasons = max(1, cg_seasons_count)
+        resolved_cg_pct = round(
+            min(100.0, (cg_points_total / (seasons * CG_MIN_POINTS_TARGET)) * 100.0),
+            1,
+        )
+    else:
+        resolved_cg_pct = None
+
+    # 4. Raid Weekend (RW): 0 útoků -> None; > 0 útoků -> min(100, útoky / (aktivní víkendy * 6) * 100)
+    if rw_attacks_used > 0 and rw_weekends_count > 0:
+        rw_pct = round(
+            min(100.0, (rw_attacks_used / (rw_weekends_count * RW_WEEKEND_ATTACKS_TARGET)) * 100.0),
+            1,
+        )
+    else:
+        rw_pct = None
+
+    return {
+        "cw_pct": cw_pct,
+        "cwl_pct": cwl_pct,
+        "cg_pct": resolved_cg_pct,
+        "rw_pct": rw_pct,
+    }
+
+
+def compute_overall_reliability(
+    cw_pct: Optional[float],
+    cwl_pct: Optional[float],
+    cg_pct: Optional[float],
+    rw_pct: Optional[float],
+) -> dict:
+    """Spočítá celkovou spolehlivost jako vážený průměr pouze z kategorií, které nejsou None."""
+    categories = {
+        "cw": cw_pct,
+        "cwl": cwl_pct,
+        "cg": cg_pct,
+        "rw": rw_pct,
+    }
+    weighted_sum = 0.0
+    weight_total = 0.0
+    active_count = 0
+    total_categories = len(RELIABILITY_WEIGHTS)
+
+    for key, weight in RELIABILITY_WEIGHTS.items():
+        val = categories.get(key)
+        if val is not None:
+            weighted_sum += val * weight
+            weight_total += weight
+            active_count += 1
+
+    if active_count == 0 or weight_total <= 0:
+        score = None
+        label, tier = "-", "none"
+    else:
+        score = round(weighted_sum / weight_total, 1)
+        if score >= 90:
+            label, tier = "Výborná", "high"
+        elif score >= 75:
+            label, tier = "Dobrá", "medium"
+        elif score >= 55:
+            label, tier = "Kolísavá", "warn"
+        else:
+            label, tier = "Nízká", "low"
+
+    return {
+        "reliability_score": score,
+        "reliability_label": label,
+        "reliability_tier": tier,
+        "reliability_categories_active": active_count,
+        "reliability_categories_total": total_categories,
+    }
+
+
 def _finalize_balance_metrics(
     cw_wars_deployed: int,
     cw_mand_wars: int,
@@ -692,28 +807,29 @@ def _finalize_balance_metrics(
     rw_attacks_used: int,
     rw_attack_limit: int,
     rw_capital_gold: int,
+    cg_pct: Optional[float] = None,
 ) -> dict:
-    """Sestaví jednotný slovník bilance včetně procent a skóre spolehlivosti."""
-    cw_pct = round((cw_attacks_used / cw_attacks_possible) * 100, 1) if cw_attacks_possible > 0 else None
-    cwl_pct = round((cwl_attacks_done / cwl_rounds_deployed) * 100, 1) if cwl_rounds_deployed > 0 else None
+    """Sestaví jednotný slovník bilance včetně procent jednotlivých kategorií a vážené spolehlivosti."""
     cg_avg_points = round(cg_points_total / cg_seasons_count) if cg_seasons_count > 0 else 0
     rw_avg_gold = round(rw_capital_gold / rw_weekends_count) if rw_weekends_count > 0 else 0
-    rw_pct = round((rw_attacks_used / rw_attack_limit) * 100, 1) if rw_attack_limit > 0 else None
 
-    total_used = cw_attacks_used + cwl_attacks_done + rw_attacks_used
-    total_possible = cw_attacks_possible + cwl_rounds_deployed + rw_attack_limit
-    reliability_score = round((total_used / total_possible) * 100, 1) if total_possible > 0 else None
-
-    if reliability_score is None:
-        reliability_label, reliability_tier = "Bez dat", "none"
-    elif reliability_score >= 90:
-        reliability_label, reliability_tier = "Výborná", "high"
-    elif reliability_score >= 75:
-        reliability_label, reliability_tier = "Dobrá", "medium"
-    elif reliability_score >= 55:
-        reliability_label, reliability_tier = "Kolísavá", "warn"
-    else:
-        reliability_label, reliability_tier = "Nízká", "low"
+    cat_rel = compute_category_reliability(
+        cw_attacks_used=cw_attacks_used,
+        cw_attacks_possible=cw_attacks_possible,
+        cwl_attacks_done=cwl_attacks_done,
+        cwl_rounds_deployed=cwl_rounds_deployed,
+        cg_pct=cg_pct,
+        cg_points_total=cg_points_total,
+        cg_seasons_count=cg_seasons_count,
+        rw_attacks_used=rw_attacks_used,
+        rw_weekends_count=rw_weekends_count,
+    )
+    overall_rel = compute_overall_reliability(
+        cat_rel["cw_pct"],
+        cat_rel["cwl_pct"],
+        cat_rel["cg_pct"],
+        cat_rel["rw_pct"],
+    )
 
     return {
         "cw_wars_deployed": cw_wars_deployed,
@@ -721,11 +837,11 @@ def _finalize_balance_metrics(
         "cw_attacks_used": cw_attacks_used,
         "cw_attacks_possible": cw_attacks_possible,
         "cw_vol_attacks": cw_vol_attacks,
-        "cw_pct": cw_pct,
+        "cw_pct": cat_rel["cw_pct"],
         "cw_stars": None,
         "cwl_rounds_deployed": cwl_rounds_deployed,
         "cwl_attacks_done": cwl_attacks_done,
-        "cwl_pct": cwl_pct,
+        "cwl_pct": cat_rel["cwl_pct"],
         "cwl_stars": None,
         "unexcused_events": unexcused_events,
         "unexcused_attacks": unexcused_attacks,
@@ -734,15 +850,14 @@ def _finalize_balance_metrics(
         "cg_points_total": cg_points_total,
         "cg_seasons_count": cg_seasons_count,
         "cg_avg_points": cg_avg_points,
+        "cg_pct": cat_rel["cg_pct"],
         "rw_weekends_count": rw_weekends_count,
         "rw_attacks_used": rw_attacks_used,
         "rw_attack_limit": rw_attack_limit,
         "rw_capital_gold": rw_capital_gold,
         "rw_avg_gold": rw_avg_gold,
-        "rw_pct": rw_pct,
-        "reliability_score": reliability_score,
-        "reliability_label": reliability_label,
-        "reliability_tier": reliability_tier,
+        "rw_pct": cat_rel["rw_pct"],
+        **overall_rel,
     }
 
 
@@ -823,10 +938,11 @@ def compute_player_balance(
         ma_params.append(end_compact)
     ma_row = conn.execute(ma_sql, ma_params).fetchone()
 
-    cg_sql = """
+    cg_sql = f"""
         SELECT
             COALESCE(SUM(cr.points), 0) AS cg_points_total,
-            COUNT(*) AS cg_seasons_count
+            COUNT(CASE WHEN cr.points > 0 THEN 1 END) AS cg_seasons_count,
+            AVG(CASE WHEN cr.points > 0 THEN MIN(100.0, (cr.points * 100.0) / {CG_MIN_POINTS_TARGET}) END) AS cg_pct
         FROM cg_results cr
         JOIN cg_events ce ON cr.cg_event_id = ce.id
         WHERE cr.player_tag = ?
@@ -849,9 +965,9 @@ def compute_player_balance(
     rw_date_expr = "substr(replace(re.start_time, '-', ''), 1, 8)"
     rw_sql = """
         SELECT
-            COUNT(*) AS rw_weekends_count,
+            COUNT(CASE WHEN rr.attacks_used > 0 THEN 1 END) AS rw_weekends_count,
             COALESCE(SUM(rr.attacks_used), 0) AS rw_attacks_used,
-            COALESCE(SUM(rr.attack_limit), 0) AS rw_attack_limit,
+            COALESCE(SUM(CASE WHEN rr.attacks_used > 0 THEN rr.attack_limit ELSE 0 END), 0) AS rw_attack_limit,
             COALESCE(SUM(rr.capital_gold), 0) AS rw_capital_gold
         FROM rw_results rr
         JOIN rw_events re ON rr.rw_event_id = re.id
@@ -869,29 +985,6 @@ def compute_player_balance(
         rw_params.append(end_compact)
     rw_row = conn.execute(rw_sql, rw_params).fetchone()
 
-    rw_missed_sql = """
-        SELECT COUNT(*) AS missed_rw_cnt
-        FROM rw_events re
-        JOIN players p ON p.tag = ?
-        WHERE p.is_active = 1
-          AND re.clan_tag = p.current_clan_tag
-          AND re.state = 'ended'
-          AND EXISTS (SELECT 1 FROM rw_results rr2 WHERE rr2.rw_event_id = re.id)
-          AND NOT EXISTS (SELECT 1 FROM rw_results rr3 WHERE rr3.rw_event_id = re.id AND rr3.player_tag = p.tag)
-          AND substr(replace(p.first_seen_at, '-', ''), 1, 8) <= substr(re.end_time, 1, 8)
-    """
-    rw_missed_params: list = [player_tag]
-    if clan_tag:
-        rw_missed_sql += " AND re.clan_tag = ?"
-        rw_missed_params.append(clan_tag)
-    if start_compact:
-        rw_missed_sql += f" AND {rw_date_expr} >= ?"
-        rw_missed_params.append(start_compact)
-    if end_compact:
-        rw_missed_sql += f" AND {rw_date_expr} <= ?"
-        rw_missed_params.append(end_compact)
-    rw_missed_cnt = int(conn.execute(rw_missed_sql, rw_missed_params).fetchone()["missed_rw_cnt"] or 0)
-
     return _finalize_balance_metrics(
         cw_wars_deployed=int(cw_row["cw_wars_deployed"] or 0),
         cw_mand_wars=int(cw_row["cw_mand_wars"] or 0),
@@ -906,9 +999,10 @@ def compute_player_balance(
         excused_attacks=int(ma_row["excused_attacks"] or 0),
         cg_points_total=int(cg_row["cg_points_total"] or 0),
         cg_seasons_count=int(cg_row["cg_seasons_count"] or 0),
+        cg_pct=float(cg_row["cg_pct"]) if cg_row["cg_pct"] is not None else None,
         rw_weekends_count=int(rw_row["rw_weekends_count"] or 0),
         rw_attacks_used=int(rw_row["rw_attacks_used"] or 0),
-        rw_attack_limit=int(rw_row["rw_attack_limit"] or 0) + (rw_missed_cnt * 6),
+        rw_attack_limit=int(rw_row["rw_attack_limit"] or 0),
         rw_capital_gold=int(rw_row["rw_capital_gold"] or 0),
     )
 
@@ -1062,10 +1156,12 @@ def build_player_discord_summary(player, balance: dict, period_label: str) -> st
     """Sestaví čistý Discord Markdown souhrn bilance hráče bez emoji."""
     cw_pct_str = format_percent(balance["cw_pct"]) if balance["cw_pct"] is not None else "-"
     cwl_pct_str = format_percent(balance["cwl_pct"]) if balance["cwl_pct"] is not None else "-"
+    cg_pct_str = format_percent(balance["cg_pct"]) if balance["cg_pct"] is not None else "-"
+    rw_pct_str = format_percent(balance["rw_pct"]) if balance["rw_pct"] is not None else "-"
     rel_str = (
-        f"{balance['reliability_label']} ({format_percent(balance['reliability_score'])})"
+        f"{balance['reliability_label']} ({format_percent(balance['reliability_score'])}, {balance['reliability_categories_active']}/{balance['reliability_categories_total']})"
         if balance["reliability_score"] is not None
-        else "Bez dat"
+        else "-"
     )
     clan_label = player["clan_name"] or "Bez klanu"
     return (
@@ -1073,8 +1169,8 @@ def build_player_discord_summary(player, balance: dict, period_label: str) -> st
         f"- Clan Wars (CW): {balance['cw_attacks_used']}/{balance['cw_attacks_possible']} Attacks ({cw_pct_str}), dobrovolné: {balance['cw_vol_attacks']}\n"
         f"- War League (CWL): {balance['cwl_attacks_done']}/{balance['cwl_rounds_deployed']} Attacks ({cwl_pct_str})\n"
         f"- Absence: Neomluveno {balance['unexcused_attacks']} ({balance['unexcused_events']} akcí) | Omluveno {balance['excused_attacks']} ({balance['excused_events']} akcí)\n"
-        f"- Clan Games: {format_number(balance['cg_points_total'])} b. (průměr {format_number(balance['cg_avg_points'])} b. / {balance['cg_seasons_count']} sez.)\n"
-        f"- Raid Weekend: {format_number(balance['rw_capital_gold'])} Loot ({balance['rw_attacks_used']}/{balance['rw_attack_limit']} Attacks)\n"
+        f"- Clan Games: {format_number(balance['cg_points_total'])} b. ({cg_pct_str}, průměr {format_number(balance['cg_avg_points'])} b. / {balance['cg_seasons_count']} sez.)\n"
+        f"- Raid Weekend: {format_number(balance['rw_capital_gold'])} Loot ({balance['rw_attacks_used']}/{balance['rw_attack_limit']} Attacks, {rw_pct_str})\n"
         f"- Spolehlivost: {rel_str}"
     )
 
@@ -1185,11 +1281,12 @@ def compute_clan_balance(
     ma_sql += " GROUP BY ma.player_tag"
     ma_map = {r["player_tag"]: r for r in conn.execute(ma_sql, ma_params).fetchall()}
 
-    cg_sql = """
+    cg_sql = f"""
         SELECT
             cr.player_tag,
             COALESCE(SUM(cr.points), 0) AS cg_points_total,
-            COUNT(*) AS cg_seasons_count
+            COUNT(CASE WHEN cr.points > 0 THEN 1 END) AS cg_seasons_count,
+            AVG(CASE WHEN cr.points > 0 THEN MIN(100.0, (cr.points * 100.0) / {CG_MIN_POINTS_TARGET}) END) AS cg_pct
         FROM cg_results cr
         JOIN cg_events ce ON cr.cg_event_id = ce.id
         WHERE ce.clan_tag = ?
@@ -1211,9 +1308,9 @@ def compute_clan_balance(
     rw_sql = """
         SELECT
             rr.player_tag,
-            COUNT(*) AS rw_weekends_count,
+            COUNT(CASE WHEN rr.attacks_used > 0 THEN 1 END) AS rw_weekends_count,
             COALESCE(SUM(rr.attacks_used), 0) AS rw_attacks_used,
-            COALESCE(SUM(rr.attack_limit), 0) AS rw_attack_limit,
+            COALESCE(SUM(CASE WHEN rr.attacks_used > 0 THEN rr.attack_limit ELSE 0 END), 0) AS rw_attack_limit,
             COALESCE(SUM(rr.capital_gold), 0) AS rw_capital_gold
         FROM rw_results rr
         JOIN rw_events re ON rr.rw_event_id = re.id
@@ -1229,29 +1326,6 @@ def compute_clan_balance(
     rw_sql += " GROUP BY rr.player_tag"
     rw_map = {r["player_tag"]: r for r in conn.execute(rw_sql, rw_params).fetchall()}
 
-    rw_missed_sql = f"""
-        SELECT
-            p.tag AS player_tag,
-            COUNT(re.id) AS missed_rw_cnt
-        FROM players p
-        JOIN rw_events re ON re.clan_tag = p.current_clan_tag
-        WHERE p.is_active = 1
-          AND p.current_clan_tag = ?
-          AND re.state = 'ended'
-          AND EXISTS (SELECT 1 FROM rw_results rr2 WHERE rr2.rw_event_id = re.id)
-          AND NOT EXISTS (SELECT 1 FROM rw_results rr3 WHERE rr3.rw_event_id = re.id AND rr3.player_tag = p.tag)
-          AND substr(replace(p.first_seen_at, '-', ''), 1, 8) <= substr(re.end_time, 1, 8)
-    """
-    rw_missed_params: list = [clan_tag]
-    if start_compact:
-        rw_missed_sql += f" AND {rw_date_expr} >= ?"
-        rw_missed_params.append(start_compact)
-    if end_compact:
-        rw_missed_sql += f" AND {rw_date_expr} <= ?"
-        rw_missed_params.append(end_compact)
-    rw_missed_sql += " GROUP BY p.tag"
-    rw_missed_map = {r["player_tag"]: int(r["missed_rw_cnt"] or 0) for r in conn.execute(rw_missed_sql, rw_missed_params).fetchall()}
-
     members_balance: list[dict] = []
     sum_cw_used = sum_cw_possible = 0
     sum_cwl_done = sum_cwl_deployed = 0
@@ -1266,7 +1340,6 @@ def compute_clan_balance(
         ma = ma_map.get(ptag)
         cg = cg_map.get(ptag)
         rw = rw_map.get(ptag)
-        missed_rw = rw_missed_map.get(ptag, 0)
 
         metrics = _finalize_balance_metrics(
             cw_wars_deployed=int(cw["cw_wars_deployed"] or 0) if cw else 0,
@@ -1282,9 +1355,10 @@ def compute_clan_balance(
             excused_attacks=int(ma["excused_attacks"] or 0) if ma else 0,
             cg_points_total=int(cg["cg_points_total"] or 0) if cg else 0,
             cg_seasons_count=int(cg["cg_seasons_count"] or 0) if cg else 0,
+            cg_pct=float(cg["cg_pct"]) if (cg and cg["cg_pct"] is not None) else None,
             rw_weekends_count=int(rw["rw_weekends_count"] or 0) if rw else 0,
             rw_attacks_used=int(rw["rw_attacks_used"] or 0) if rw else 0,
-            rw_attack_limit=(int(rw["rw_attack_limit"] or 0) if rw else 0) + (missed_rw * 6),
+            rw_attack_limit=int(rw["rw_attack_limit"] or 0) if rw else 0,
             rw_capital_gold=int(rw["rw_capital_gold"] or 0) if rw else 0,
         )
         members_balance.append({
@@ -1450,7 +1524,8 @@ def page_index(request: Request):
 
 
 def compute_players_reliability_map(conn: sqlite3.Connection) -> dict[str, dict]:
-    """Hromadně spočítá spolehlivost pro všechny hráče (ukončené CW, CWL a RW včetně 0/6)."""
+    """Hromadně spočítá spolehlivost po kategoriích i vážený průměr pro všechny hráče (pouze ukončené eventy)."""
+    active_cg = get_active_cg_season()
     cw_map = {
         r["player_tag"]: (int(r["u"] or 0), int(r["p"] or 0))
         for r in conn.execute(
@@ -1479,13 +1554,28 @@ def compute_players_reliability_map(conn: sqlite3.Connection) -> dict[str, dict]
             """
         ).fetchall()
     }
+    cg_sql = f"""
+        SELECT cr.player_tag,
+               AVG(CASE WHEN cr.points > 0 THEN MIN(100.0, (cr.points * 100.0) / {CG_MIN_POINTS_TARGET}) END) AS cg_pct
+        FROM cg_results cr
+        JOIN cg_events ce ON cr.cg_event_id = ce.id
+    """
+    cg_params: list = []
+    if active_cg:
+        cg_sql += " WHERE ce.season != ?"
+        cg_params.append(active_cg)
+    cg_sql += " GROUP BY cr.player_tag"
+    cg_map = {
+        r["player_tag"]: (float(r["cg_pct"]) if r["cg_pct"] is not None else None)
+        for r in conn.execute(cg_sql, cg_params).fetchall()
+    }
     rw_map = {
-        r["player_tag"]: (int(r["u"] or 0), int(r["l"] or 0))
+        r["player_tag"]: (int(r["u"] or 0), int(r["w"] or 0))
         for r in conn.execute(
             """
             SELECT rr.player_tag,
                    COALESCE(SUM(rr.attacks_used), 0) AS u,
-                   COALESCE(SUM(rr.attack_limit), 0) AS l
+                   COUNT(CASE WHEN rr.attacks_used > 0 THEN 1 END) AS w
             FROM rw_results rr
             JOIN rw_events re ON rr.rw_event_id = re.id
             WHERE re.state = 'ended'
@@ -1493,52 +1583,31 @@ def compute_players_reliability_map(conn: sqlite3.Connection) -> dict[str, dict]
             """
         ).fetchall()
     }
-    rw_missed_map = {
-        r["player_tag"]: int(r["missed_lim"] or 0)
-        for r in conn.execute(
-            """
-            SELECT p.tag AS player_tag,
-                   COUNT(re.id) * 6 AS missed_lim
-            FROM players p
-            JOIN rw_events re ON re.clan_tag = p.current_clan_tag
-            WHERE p.is_active = 1
-              AND re.state = 'ended'
-              AND EXISTS (SELECT 1 FROM rw_results rr2 WHERE rr2.rw_event_id = re.id)
-              AND NOT EXISTS (SELECT 1 FROM rw_results rr3 WHERE rr3.rw_event_id = re.id AND rr3.player_tag = p.tag)
-              AND substr(replace(p.first_seen_at, '-', ''), 1, 8) <= substr(re.end_time, 1, 8)
-            GROUP BY p.tag
-            """
-        ).fetchall()
-    }
 
-    all_tags = set(cw_map) | set(cwl_map) | set(rw_map) | set(rw_missed_map)
+    all_tags = set(cw_map) | set(cwl_map) | set(cg_map) | set(rw_map)
     result: dict[str, dict] = {}
     for tag in all_tags:
         cw_u, cw_p = cw_map.get(tag, (0, 0))
         cwl_d, cwl_c = cwl_map.get(tag, (0, 0))
-        rw_u, rw_l = rw_map.get(tag, (0, 0))
-        rw_l += rw_missed_map.get(tag, 0)
+        cg_pct_raw = cg_map.get(tag)
+        rw_u, rw_w = rw_map.get(tag, (0, 0))
 
-        total_used = cw_u + cwl_d + rw_u
-        total_possible = cw_p + cwl_c + rw_l
-        score = round((total_used / total_possible) * 100, 1) if total_possible > 0 else None
-
-        if score is None:
-            label, tier = "Bez dat", "none"
-        elif score >= 90:
-            label, tier = "Výborná", "high"
-        elif score >= 75:
-            label, tier = "Dobrá", "medium"
-        elif score >= 55:
-            label, tier = "Kolísavá", "warn"
-        else:
-            label, tier = "Nízká", "low"
-
-        result[tag] = {
-            "reliability_score": score,
-            "reliability_label": label,
-            "reliability_tier": tier,
-        }
+        cat_rel = compute_category_reliability(
+            cw_attacks_used=cw_u,
+            cw_attacks_possible=cw_p,
+            cwl_attacks_done=cwl_d,
+            cwl_rounds_deployed=cwl_c,
+            cg_pct=cg_pct_raw,
+            rw_attacks_used=rw_u,
+            rw_weekends_count=rw_w,
+        )
+        overall_rel = compute_overall_reliability(
+            cat_rel["cw_pct"],
+            cat_rel["cwl_pct"],
+            cat_rel["cg_pct"],
+            cat_rel["rw_pct"],
+        )
+        result[tag] = {**cat_rel, **overall_rel}
     return result
 
 
@@ -1575,7 +1644,17 @@ def page_players(request: Request, status: str = "active", clan: Optional[str] =
 
         raw_players = conn.execute(query, params).fetchall()
         rel_map = compute_players_reliability_map(conn)
-        default_rel = {"reliability_score": None, "reliability_label": "Bez dat", "reliability_tier": "none"}
+        default_rel = {
+            "cw_pct": None,
+            "cwl_pct": None,
+            "cg_pct": None,
+            "rw_pct": None,
+            "reliability_score": None,
+            "reliability_label": "-",
+            "reliability_tier": "none",
+            "reliability_categories_active": 0,
+            "reliability_categories_total": len(RELIABILITY_WEIGHTS),
+        }
         players = [
             {**dict(p), **rel_map.get(p["tag"], default_rel)}
             for p in raw_players
@@ -1853,9 +1932,9 @@ def export_clan_balance_csv(
         cw_pct_str = f"{m['cw_pct']:.1f} %" if m["cw_pct"] is not None else "-"
         cwl_pct_str = f"{m['cwl_pct']:.1f} %" if m["cwl_pct"] is not None else "-"
         rel_str = (
-            f"{m['reliability_label']} ({m['reliability_score']:.1f} %)"
+            f"{m['reliability_label']} ({m['reliability_score']:.1f} %, {m['reliability_categories_active']}/{m['reliability_categories_total']})"
             if m["reliability_score"] is not None
-            else m["reliability_label"]
+            else "-"
         )
         writer.writerow([
             m["name"],
@@ -2613,8 +2692,6 @@ def page_stats(
             rw_params.append(compact_to)
         rw_where = ("WHERE " + " AND ".join(rw_date_clauses)) if rw_date_clauses else ""
 
-        rw_missed_where = " AND ".join(rw_date_clauses)
-
         query = f"""
             WITH cw_stats AS (
                 SELECT 
@@ -2641,7 +2718,9 @@ def page_stats(
             cg_stats AS (
                 SELECT 
                     cr.player_tag,
-                    SUM(cr.points) AS cg_total_points
+                    SUM(cr.points) AS cg_total_points,
+                    COUNT(CASE WHEN cr.points > 0 THEN 1 END) AS cg_seasons_count,
+                    AVG(CASE WHEN cr.points > 0 THEN MIN(100.0, (cr.points * 100.0) / {CG_MIN_POINTS_TARGET}) END) AS cg_pct_raw
                 FROM cg_results cr
                 JOIN cg_events ce ON cr.cg_event_id = ce.id
                 {cg_where}
@@ -2651,26 +2730,13 @@ def page_stats(
                 SELECT 
                     rr.player_tag,
                     SUM(rr.attacks_used) AS rw_attacks_used,
-                    SUM(rr.attack_limit) AS rw_attack_limit,
+                    SUM(CASE WHEN rr.attacks_used > 0 THEN rr.attack_limit ELSE 0 END) AS rw_attack_limit,
                     SUM(rr.capital_gold) AS rw_capital_gold,
-                    COUNT(rr.id) AS rw_weekends_count
+                    COUNT(CASE WHEN rr.attacks_used > 0 THEN 1 END) AS rw_weekends_count
                 FROM rw_results rr
                 JOIN rw_events re ON rr.rw_event_id = re.id
                 {rw_where}
                 GROUP BY rr.player_tag
-            ),
-            rw_missed AS (
-                SELECT
-                    p.tag AS player_tag,
-                    COUNT(re.id) * 6 AS missed_attack_limit
-                FROM players p
-                JOIN rw_events re ON re.clan_tag = p.current_clan_tag
-                WHERE p.is_active = 1
-                  AND {rw_missed_where}
-                  AND EXISTS (SELECT 1 FROM rw_results rr2 WHERE rr2.rw_event_id = re.id)
-                  AND NOT EXISTS (SELECT 1 FROM rw_results rr3 WHERE rr3.rw_event_id = re.id AND rr3.player_tag = p.tag)
-                  AND substr(replace(p.first_seen_at, '-', ''), 1, 8) <= substr(re.end_time, 1, 8)
-                GROUP BY p.tag
             )
             SELECT 
                 p.tag,
@@ -2685,8 +2751,10 @@ def page_stats(
                 COALESCE(cwl.cwl_attacks_done, 0) AS cwl_attacks_done,
                 COALESCE(cwl.cwl_deployed_count, 0) AS cwl_deployed_count,
                 COALESCE(cg.cg_total_points, 0) AS cg_total_points,
+                COALESCE(cg.cg_seasons_count, 0) AS cg_seasons_count,
+                cg.cg_pct_raw AS cg_pct_raw,
                 COALESCE(rw.rw_attacks_used, 0) AS rw_attacks_used,
-                COALESCE(rw.rw_attack_limit, 0) + COALESCE(rwm.missed_attack_limit, 0) AS rw_attack_limit,
+                COALESCE(rw.rw_attack_limit, 0) AS rw_attack_limit,
                 COALESCE(rw.rw_capital_gold, 0) AS rw_capital_gold,
                 COALESCE(rw.rw_weekends_count, 0) AS rw_weekends_count
             FROM players p
@@ -2695,11 +2763,10 @@ def page_stats(
             LEFT JOIN cwl_stats cwl ON p.tag = cwl.player_tag
             LEFT JOIN cg_stats cg ON p.tag = cg.player_tag
             LEFT JOIN rw_stats rw ON p.tag = rw.player_tag
-            LEFT JOIN rw_missed rwm ON p.tag = rwm.player_tag
             WHERE p.is_active = 1
         """
 
-        all_params = [*cw_params, *cwl_params, *cg_params, *rw_params, *rw_params]
+        all_params = [*cw_params, *cwl_params, *cg_params, *rw_params]
         if normalized_clan:
             query += " AND p.current_clan_tag = ?"
             all_params.append(normalized_clan)
@@ -2708,28 +2775,29 @@ def page_stats(
 
         raw_players = conn.execute(query, all_params).fetchall()
 
-        # Doplnění vypočtených procent
+        # Doplnění vypočtených procent a vážené spolehlivosti
         processed_players = []
         for r in raw_players:
             d = dict(r)
-            # CW %
-            if d["cw_mand_possible"] > 0:
-                d["cw_pct"] = round((d["cw_mand_used"] / d["cw_mand_possible"]) * 100, 1)
-            else:
-                d["cw_pct"] = None
-
-            # CWL %
-            if d["cwl_deployed_count"] > 0:
-                d["cwl_pct"] = round((d["cwl_attacks_done"] / d["cwl_deployed_count"]) * 100, 1)
-            else:
-                d["cwl_pct"] = None
-
-            # RW %
-            if d["rw_attack_limit"] > 0:
-                d["rw_pct"] = round((d["rw_attacks_used"] / d["rw_attack_limit"]) * 100, 1)
-            else:
-                d["rw_pct"] = None
-
+            cat_rel = compute_category_reliability(
+                cw_attacks_used=int(d["cw_mand_used"] or 0),
+                cw_attacks_possible=int(d["cw_mand_possible"] or 0),
+                cwl_attacks_done=int(d["cwl_attacks_done"] or 0),
+                cwl_rounds_deployed=int(d["cwl_deployed_count"] or 0),
+                cg_pct=float(d["cg_pct_raw"]) if d["cg_pct_raw"] is not None else None,
+                cg_points_total=int(d["cg_total_points"] or 0),
+                cg_seasons_count=int(d["cg_seasons_count"] or 0),
+                rw_attacks_used=int(d["rw_attacks_used"] or 0),
+                rw_weekends_count=int(d["rw_weekends_count"] or 0),
+            )
+            overall_rel = compute_overall_reliability(
+                cat_rel["cw_pct"],
+                cat_rel["cwl_pct"],
+                cat_rel["cg_pct"],
+                cat_rel["rw_pct"],
+            )
+            d.update(cat_rel)
+            d.update(overall_rel)
             processed_players.append(d)
 
     return render(request, "stats.html", {
